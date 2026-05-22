@@ -1,0 +1,25 @@
+{"timestamp": "2026-05-22T22:27:38.231838", "question": "What is batch normalization?", "max_score": 0.4, "min_score": 0.0, "scores": [0.0, 0.4, 0.0, 0.1], "verdict": ""}
+{"timestamp": "2026-05-22T22:27:47.214015", "question": "What is layer normalization?", "max_score": 0.8, "min_score": 0.0, "scores": [0.6, 0.0, 0.0, 0.8], "verdict": ""}
+{"timestamp": "2026-05-22T22:29:57.334192", "question": "Explain the attention mechanism in transformers", "max_score": 0.9, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.9, 0.3, 0.3, 0.3, 0.35, 0.4, 0.3, 0.9, 0.25], "verdict": ""}
+{"timestamp": "2026-05-22T22:31:30.844960", "question": "Batch normalization vs layer normalization", "max_score": 0.3, "min_score": 0.0, "scores": [0.0, 0.0, 0.3, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T22:46:39.621758", "question": "What is batch normalization?", "max_score": 0.7, "min_score": 0.0, "scores": [0.0, 0.7, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T22:49:33.352775", "question": "What is batch normalization?", "max_score": 0.0, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T22:50:06.626608", "question": "What is layer normalization?", "max_score": 0.0, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T22:52:31.534745", "question": "Explain the attention mechanism in transformers", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.62, 0.82, 0.55, 0.62, 0.55, 0.6, 0.35, 0.8, 0.55, 0.55, 0.95, 0.55, 0.55, 0.55], "verdict": ""}
+{"timestamp": "2026-05-22T22:53:51.133660", "question": "Batch normalization vs layer normalization", "max_score": 0.9, "min_score": 0.0, "scores": [0.0, 0.0, 0.9, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:01:15.898191", "question": "What is batch normalization?", "max_score": 0.0, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:01:36.601029", "question": "What is layer normalization?", "max_score": 0.0, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:03:47.287271", "question": "Explain the attention mechanism in transformers", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.95, 0.55, 0.55, 0.55, 0.55, 0.6, 0.55, 0.55, 0.85, 0.55], "verdict": ""}
+{"timestamp": "2026-05-22T23:04:15.117022", "question": "Batch normalization vs layer normalization", "max_score": 0.9, "min_score": 0.0, "scores": [0.0, 0.0, 0.9, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:06:01.612619", "question": "What is batch normalization?", "max_score": 0.0, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:09:34.055394", "question": "What is layer normalization?", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.95, 0.95, 0.95, 0.95, 0.95, 0.0, 0.95, 0.95, 0.95, 0.95], "verdict": ""}
+{"timestamp": "2026-05-22T23:13:07.822947", "question": "Explain the attention mechanism in transformers", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.95, 0.95, 0.0, 0.7], "verdict": ""}
+{"timestamp": "2026-05-22T23:13:59.196953", "question": "Batch normalization vs layer normalization", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.95, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:15:23.313335", "question": "What is batch normalization?", "max_score": 0.95, "min_score": 0.0, "scores": [0.95, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:15:47.080054", "question": "What is layer normalization?", "max_score": 0.0, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:19:23.169850", "question": "Explain the attention mechanism in transformers", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.95, 0.95, 0.95, 0.3, 0.1, 0.7, 0.1, 0.9, 0.1, 0.0, 0.9], "verdict": ""}
+{"timestamp": "2026-05-22T23:21:31.855835", "question": "Batch normalization vs layer normalization", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.55, 0.6, 0.92, 0.55, 0.95, 0.82, 0.95, 0.62, 0.6, 0.78, 0.8], "verdict": ""}
+{"timestamp": "2026-05-22T23:38:04.147997", "question": "What is batch normalization?", "max_score": 0.3, "min_score": 0.0, "scores": [0.3, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:39:00.831629", "question": "What is layer normalization?", "max_score": 0.0, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0], "verdict": ""}
+{"timestamp": "2026-05-22T23:42:41.460408", "question": "Explain the attention mechanism in transformers", "max_score": 0.95, "min_score": 0.0, "scores": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.95, 0.95, 0.1, 0.0, 0.0, 0.95, 0.95, 0.3, 0.7], "verdict": ""}
+{"timestamp": "2026-05-22T23:43:42.861325", "question": "Batch normalization vs layer normalization", "max_score": 0.95, "min_score": 0.0, "scores": [0.95, 0.5, 0.0, 0.0], "verdict": ""}

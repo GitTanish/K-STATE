@@ -2,18 +2,21 @@ langgraph
 langchain
 langchain-groq
 langchain-community
+langchain-huggingface
 sentence-transformers
 faiss-cpu
-chromadb
 duckduckgo-search
 python-dotenv
 pydantic
 tiktoken
-wikipedia
 langchain-text-splitters
-langchain-chroma
 langchain-core
 fastapi
 ddgs
-
+rank_bm25
+redis
+uvicorn
+requests
+rich
+ragas
 
