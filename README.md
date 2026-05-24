@@ -540,7 +540,7 @@ MIT License. See [LICENSE](LICENSE) for details.
 ```bibtex
 @software{kstate2026,
   title   = {K-State: Corrective Retrieval-Augmented Generation with Agentic Search},
-  author  = {Tanishq Gautam},
+  author  = {Tanish},
   year    = {2026},
   url     = {https://github.com/GitTanish/K-STATE}
 }
