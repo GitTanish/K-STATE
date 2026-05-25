@@ -11,6 +11,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_huggingface import HuggingFaceEmbeddings
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
+from tenacity import retry, stop_after_attempt, wait_exponential
 
 from config import config
 from evaluation.router_optimizer import RouterOptimizer
@@ -40,6 +41,7 @@ search_wrapper = DuckDuckGoSearchAPIWrapper(
 )
 
 
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
 def web_search_docs(query: str) -> List[Document]:
     try:
         raw_results = search_wrapper.results(query, num_results=5)
