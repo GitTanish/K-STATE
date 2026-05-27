@@ -28,7 +28,7 @@ class Config:
     books_dir: str = "books"
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
-    llm_model: str = "openai/gpt-oss-120b"
+    llm_model: str = "openai/gpt-oss-20b"
     llm_temperature: float = 0.0
     llm_model_pool: tuple[str, ...] = ()
 
