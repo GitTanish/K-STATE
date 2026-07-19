@@ -19,4 +19,5 @@ uvicorn
 requests
 rich
 ragas
-
+langchain-openai
+langchain-mistralai

@@ -1,4 +1,7 @@
+import asyncio
+import hashlib
 import json
+import logging
 import os
 import pickle
 import re
@@ -11,6 +14,8 @@ from pydantic import BaseModel
 from rank_bm25 import BM25Okapi
 
 from config import config
+
+logger = logging.getLogger(__name__)
 
 
 def build_chunks(books_dir: str) -> List[Document]:
@@ -87,12 +92,25 @@ def load_vector_store(embeddings) -> Tuple[FAISS, List[Document], BM25Okapi]:
     return vector_store, chunks, bm25
 
 
+def get_doc_hash(doc: Document) -> str:
+    """Generates a deterministic MD5 hex signature for a document chunk.
+
+    Incorporates source metadata (e.g. source file + page number) in addition
+    to page_content, so that chunks with genuinely identical text but drawn
+    from different source locations (e.g. repeated boilerplate/license pages
+    across different PDFs) are not silently treated as the same document.
+    """
+    source = str(doc.metadata.get("source", ""))
+    page = str(doc.metadata.get("page", ""))
+    signature = f"{source}|{page}|{doc.page_content}"
+    return hashlib.md5(signature.encode("utf-8")).hexdigest()
+
+
 class HybridRetriever:
     def __init__(self, vector_store: FAISS, chunks: List[Document], bm25: BM25Okapi):
         self.vector_store = vector_store
         self.chunks = chunks
         self.k = config.hybrid_candidates
-
         self.bm25 = bm25
 
     def _tokenize(self, text: str) -> List[str]:
@@ -135,14 +153,16 @@ class HybridRetriever:
         scores: Dict[str, float] = {}
         docs_by_id: Dict[str, Document] = {}
 
+        # Use deterministic MD5 hashing (content + source metadata) to prevent
+        # both title/header rank collisions and cross-document content collisions.
         for rank, (doc, _score) in enumerate(dense_results):
-            doc_id = doc.page_content[:100]
+            doc_id = get_doc_hash(doc)
             scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank + 1)
             docs_by_id[doc_id] = doc
 
         for rank, (idx, _score) in enumerate(sparse_results):
             doc = self.chunks[idx]
-            doc_id = doc.page_content[:100]
+            doc_id = get_doc_hash(doc)
             scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank + 1)
             if doc_id not in docs_by_id:
                 docs_by_id[doc_id] = doc
@@ -159,7 +179,7 @@ class HybridRetriever:
 class AgenticSearchLoop:
     """
     Multi-turn agentic search with query decomposition and self-editing.
-    Implements: Decompose -> Search -> Evaluate -> Refine -> Repeat
+    Implements: Decompose -> Async Parallel Local/Web Retrieval -> Incremental Edit -> Repeat
     """
 
     def __init__(
@@ -168,11 +188,18 @@ class AgenticSearchLoop:
         web_search_func: Callable[[str], List[Document]],
         llm_router,
         max_turns: int = 3,
+        max_concurrent_subqueries: int = 4,
     ):
         self.hybrid_retriever = hybrid_retriever
         self.web_search = web_search_func
         self.llm_router = llm_router
         self.max_turns = max_turns
+
+        # Bounds how many subqueries can run their local+web retrieval
+        # concurrently within a single turn, preventing unbounded fan-out
+        # (thread pool / network connection exhaustion) when the LLM
+        # decomposes a question into many subqueries.
+        self._subquery_semaphore = asyncio.Semaphore(max_concurrent_subqueries)
 
         self.decompose_prompt = ChatPromptTemplate.from_messages(
             [
@@ -184,7 +211,7 @@ class AgenticSearchLoop:
                     "- Independent and searchable\n"
                     "- Covering different aspects of the original question\n"
                     "- Specific enough to get targeted information\n\n"
-                    "Output as JSON: {\"subqueries\": [\"subquery1\", \"subquery2\", ...]}",
+                    "Output as JSON: {{\"subqueries\": [\"subquery1\", \"subquery2\", ...]}}",
                 ),
                 ("human", "Question: {question}\nPrevious answers (if any): {previous}"),
             ]
@@ -214,8 +241,8 @@ class AgenticSearchLoop:
                     "- \"COMPLETE\": Can answer fully\n"
                     "- \"PARTIAL\": Can answer partially, need more\n"
                     "- \"INSUFFICIENT\": Cannot answer, need different information\n\n"
-                    "Output as JSON: {\"status\": \"COMPLETE|PARTIAL|INSUFFICIENT\", "
-                    "\"missing\": \"what's missing\", \"confidence\": 0.0-1.0}",
+                    "Output as JSON: {{\"status\": \"COMPLETE|PARTIAL|INSUFFICIENT\", "
+                    "\"missing\": \"what's missing\", \"confidence\": 0.0-1.0}}",
                 ),
                 ("human", "Question: {question}\nCurrent context:\n{context}"),
             ]
@@ -263,43 +290,78 @@ class AgenticSearchLoop:
         except Exception:
             return {"status": "PARTIAL", "missing": "Unable to evaluate", "confidence": 0.5}
 
-    def agentic_search(self, question: str, initial_docs: List[Document] = None) -> Dict[str, Any]:
+    async def _async_fetch_subquery(self, sq: str) -> List[Document]:
+        """Overlaps CPU hybrid search and network web search concurrently within
+        individual threads, bounded by a semaphore so a large subquery fan-out
+        can't exhaust the thread pool or open unbounded network connections."""
+        async with self._subquery_semaphore:
+            local_task = asyncio.to_thread(self.hybrid_retriever.hybrid_search, sq)
+            web_task = asyncio.to_thread(self.web_search, sq)
+
+            local_docs, web_docs = await asyncio.gather(local_task, web_task)
+            return local_docs + web_docs
+
+    async def agentic_search(self, question: str, initial_docs: List[Document] = None) -> Dict[str, Any]:
+        """Native asynchronous engine running safe sequential inference gates alongside concurrent IO work."""
         all_docs = list(initial_docs) if initial_docs else []
         context = "\n\n".join([d.page_content for d in all_docs])
         previous_subqueries: List[str] = []
 
+        seen_hashes = {get_doc_hash(d) for d in all_docs}
+
+        # Defaults used if max_turns <= 0, so the loop body never executes
+        # and `turn`/`eval_result` are still well-defined below.
+        turn = 0
+        eval_result: Dict[str, Any] = {
+            "status": "INSUFFICIENT",
+            "missing": "No search turns were run (max_turns <= 0)",
+            "confidence": 0.0,
+        }
+
         for turn in range(1, self.max_turns + 1):
             eval_result = self.evaluate_context(question, context)
-
             if eval_result["status"] == "COMPLETE" and eval_result["confidence"] > 0.7:
                 break
 
             missing_info = eval_result.get("missing", "")
             decompose_input = f"Original: {question}\nMissing: {missing_info}"
+
             subqueries = self.decompose_question(decompose_input, "\n".join(previous_subqueries[-3:]))
+            previous_subqueries.extend(subqueries)
 
-            turn_docs: List[Document] = []
-            for sq in subqueries:
-                internal_docs = self.hybrid_retriever.hybrid_search(sq)
-                turn_docs.extend(internal_docs)
+            # Concurrent fan-out across all subqueries, bounded by the semaphore
+            # inside _async_fetch_subquery.
+            tasks = [self._async_fetch_subquery(sq) for sq in subqueries]
 
-                web_docs = self.web_search(sq)
-                turn_docs.extend(web_docs)
+            # Allow individual request failures to bleed through safely without crashing the run
+            fanned_results = await asyncio.gather(*tasks, return_exceptions=True)
 
-                previous_subqueries.append(sq)
+            fresh_turn_docs: List[Document] = []
+            for i, doc_list in enumerate(fanned_results):
+                if isinstance(doc_list, Exception):
+                    logger.warning(
+                        "Subquery task '%s' failed with exception: %s",
+                        subqueries[i],
+                        doc_list,
+                        exc_info=doc_list,
+                    )
+                    continue
 
-            all_docs.extend(turn_docs)
-            raw_context = "\n\n".join([d.page_content for d in all_docs])
-            context = self.self_edit_context(raw_context, question)
+                for d in doc_list:
+                    h = get_doc_hash(d)
+                    if h not in seen_hashes:
+                        seen_hashes.add(h)
+                        fresh_turn_docs.append(d)
+                        all_docs.append(d)
 
-            seen = set()
-            unique_docs = []
-            for d in all_docs:
-                content_hash = hash(d.page_content[:200])
-                if content_hash not in seen:
-                    seen.add(content_hash)
-                    unique_docs.append(d)
-            all_docs = unique_docs
+            if fresh_turn_docs:
+                # Incremental payload processing boundary
+                fresh_context_chunk = "\n\n".join([d.page_content for d in fresh_turn_docs])
+                combined_payload = (
+                    f"=== CURRENT WORKING CONTEXT ===\n{context}\n\n"
+                    f"=== NEW EVIDENCE ===\n{fresh_context_chunk}"
+                )
+                context = self.self_edit_context(combined_payload, question)
 
         return {
             "all_docs": all_docs,
@@ -308,3 +370,7 @@ class AgenticSearchLoop:
             "evaluation": eval_result,
             "subqueries": previous_subqueries,
         }
+
+    def agentic_search_sync(self, question: str, initial_docs: List[Document] = None) -> Dict[str, Any]:
+        """Dedicated synchronous entry point for CLI runs or manual execution scripts."""
+        return asyncio.run(self.agentic_search(question, initial_docs))

@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +20,7 @@ from model_router import ModelRouter
 from models import State
 from retrieval import AgenticSearchLoop, HybridRetriever, load_vector_store
 
+logger = logging.getLogger("k_state.graph")
 
 embeddings = HuggingFaceEmbeddings(
     model_name=config.embedding_model,
@@ -153,7 +155,6 @@ doc_eval_prompt = ChatPromptTemplate.from_messages(
 )
 
 
-
 def decompose_to_sentences(text: str) -> List[str]:
     text = re.sub(r"\s+", " ", text).strip()
     sentences = re.split(r"(?<=[.!?])\s+", text)
@@ -228,6 +229,59 @@ query_type_prompt = ChatPromptTemplate.from_messages(
 )
 
 
+class DomainClassification(BaseModel):
+    domain: str
+    confidence: float
+
+
+domain_prompt = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            "Evaluate if the user's core question maps to standard machine learning, "
+            "deep learning, data science, or pattern recognition textbook literature domains.\n"
+            "Return JSON only: {{\"domain\": \"in_domain|out_of_domain\", \"confidence\": 0.0-1.0}}",
+        ),
+        ("human", "Question: {question}"),
+    ]
+)
+
+
+def check_domain_scope(state: State) -> State:
+    try:
+        result = llm_router.invoke_prompt(
+            domain_prompt,
+            {"question": state["question"]},
+            structured_model=DomainClassification,
+        )
+        domain_val = result.domain if result.domain in {"in_domain", "out_of_domain"} else "out_of_domain"
+        return {
+            **state,
+            "domain": domain_val,
+            "domain_confidence": result.confidence,
+        }
+    except Exception:
+        # Fail CLOSED, not open: route_by_domain only rejects when
+        # domain == "out_of_domain" AND confidence > 0.90. A previous
+        # confidence of 0.0 here meant a classifier failure silently
+        # let every query through as if it were in-domain. Use a
+        # confidence above the rejection threshold so a classification
+        # failure is treated conservatively (reject) rather than
+        # permissively (allow).
+        #
+        # exc_info=True (not the generic message alone) so the actual
+        # underlying error is visible in logs -- e.g. structured-output
+        # parsing failure, router/model outage, timeout, etc. Without
+        # this, every classification failure looks identical regardless
+        # of cause, which is what let this go unnoticed while the
+        # fail-open bug was masking it.
+        logger.warning("Domain classification failed; defaulting to out_of_domain (fail-closed)", exc_info=True)
+        return {
+            **state,
+            "domain": "out_of_domain",
+            "domain_confidence": 1.0,
+        }
+
 
 def classify_query(question: str) -> QueryType:
     try:
@@ -275,11 +329,12 @@ def force_incorrect_if_future(state: State) -> State:
             **state,
             "verdict": "INCORRECT",
             "reason": "Question about future/unreleased event - cannot answer",
-            "answer": "I don't know based on the provided books.",
+            "answer": "This question appears to be outside the scope of the indexed knowledge base.",
             "good_docs": [],
             "doc_scores": [0.0, 0.0, 0.0, 0.0],
         }
     return state
+
 
 def retrieve(state: State) -> State:
     q = state["question"]
@@ -289,13 +344,14 @@ def retrieve(state: State) -> State:
     if query_type == "temporal":
         web_docs = web_search_docs(q)
         return {
+            **state,
             "query_type": query_type,
             "query_confidence": classification.confidence,
             "retrieval_route": "web",
             "docs": [],
             "web_docs": web_docs,
-            "verdict": "WEB_SEARCH" if web_docs else "INCORRECT",
-            "reason": "Temporal query routed to web-first retrieval",
+            "verdict": "AMBIGUOUS" if web_docs else "INCORRECT",
+            "reason": "Temporal query routed directly to web-first retrieval assets",
             "agentic_turns": 0,
             "agentic_context": "",
             "subqueries": [],
@@ -310,8 +366,9 @@ def retrieve(state: State) -> State:
         initial_docs = hybrid_retriever.hybrid_search(q)
 
     if query_type == "complex":
-        agentic_result = agentic_search_loop.agentic_search(q, initial_docs)
+        agentic_result = agentic_search_loop.agentic_search_sync(q, initial_docs)
         return {
+            **state,
             "query_type": query_type,
             "query_confidence": classification.confidence,
             "retrieval_route": route,
@@ -322,6 +379,7 @@ def retrieve(state: State) -> State:
         }
 
     return {
+        **state,
         "query_type": query_type,
         "query_confidence": classification.confidence,
         "retrieval_route": route,
@@ -334,6 +392,18 @@ def retrieve(state: State) -> State:
 
 def eval_each_doc_node(state: State) -> State:
     q = state["question"]
+    docs_to_eval = state.get("docs", [])
+
+    if not docs_to_eval:
+        result = {
+            **state,
+            "good_docs": [],
+            "doc_scores": [],
+            "verdict": "INCORRECT",
+            "reason": "No document chunks provided for context evaluation.",
+        }
+        log_evaluator_calibration(result)
+        return result
 
     thresholds = router_optimizer.adaptive_threshold(q, [])
     upper_th = thresholds["upper_th"]
@@ -341,7 +411,7 @@ def eval_each_doc_node(state: State) -> State:
 
     scores: List[float] = []
     good: List[Document] = []
-    for d in state["docs"]:
+    for d in docs_to_eval:
         raw = llm_router.invoke_text(
             doc_eval_prompt,
             {"question": q, "chunk": d.page_content},
@@ -371,7 +441,7 @@ def eval_each_doc_node(state: State) -> State:
         result["reason"] = f"At least one retrieved chunk scored > {upper_th}."
         return result
 
-    if len(scores) > 0 and all(s < lower_th for s in scores):
+    if all(s < lower_th for s in scores):
         result["verdict"] = "INCORRECT"
         result["good_docs"] = []
         result["reason"] = f"All retrieved chunks scored < {lower_th}."
@@ -404,7 +474,7 @@ def log_evaluator_calibration(state: State) -> None:
 
     question = state.get("question", "").lower()
     if "batch normalization" in question and max(scores) < 0.7:
-        print("WARNING: Basic ML question scored low; check index quality")
+        logger.warning("Basic ML question scored low; check index quality")
 
 
 def rewrite_query_node(state: State) -> State:
@@ -418,7 +488,11 @@ def rewrite_query_node(state: State) -> State:
 
 
 def refine(state: State) -> State:
-    if state.get("verdict") == "CORRECT":
+    agentic_ctx = state.get("agentic_context", "")
+
+    if state.get("query_type") == "complex" and agentic_ctx:
+        context = agentic_ctx.strip()
+    elif state.get("verdict") == "CORRECT":
         source_docs = state.get("good_docs", [])
         context = "\n\n".join(d.page_content for d in source_docs).strip()
     else:
@@ -436,7 +510,6 @@ def refine(state: State) -> State:
         }
 
     strips = decompose_to_sentences(context)
-
     kept: List[str] = []
     for s in strips:
         try:
@@ -464,22 +537,19 @@ def web_search(state: State) -> State:
     question = state.get("web_query") or state["question"]
     web_docs = web_search_docs(question)
 
-    if web_docs:
-        return {**state, "web_docs": web_docs, "verdict": "WEB_SEARCH"}
-
     return {
         **state,
-        "web_docs": [],
-        "verdict": "INCORRECT",
-        "reason": "Search returned zero results",
+        "web_docs": web_docs,
+        "verdict": "AMBIGUOUS" if web_docs else "INCORRECT",
+        "reason": "Web results added to execution context" if web_docs else "Search returned zero results",
     }
 
 
 def generate(state: State) -> State:
-    refined = state.get("agentic_context") or state.get("refined_context", "")
+    refined = state.get("refined_context", "")
     if not refined:
         return {
-            "answer": "I don't know based on the provided books (Refined context was empty).",
+            "answer": "This question appears to be outside the scope of the indexed knowledge base.",
             "total_tokens": 0,
             "prompt_tokens": 0,
             "completion_tokens": 0,
@@ -504,19 +574,62 @@ def generate(state: State) -> State:
 
 
 def fail_node(state: State) -> State:
-    return {**state, "answer": f"FAIL: {state['reason']}"}
+    # `fail` is reached from two paths: the domain gate (out_of_domain,
+    # which never sets `verdict`) and force_incorrect_if_future (which
+    # already sets verdict="INCORRECT"). QueryResponse.verdict is a strict
+    # Literal["CORRECT", "AMBIGUOUS", "INCORRECT"] with no empty-string
+    # member, so any terminal state reaching END must have a valid verdict
+    # or response serialization will raise a validation error. Default to
+    # "INCORRECT" only if nothing upstream already set it.
+    return {
+        **state,
+        "verdict": state.get("verdict") or "INCORRECT",
+        "reason": state.get("reason") or "Question rejected as out-of-domain before context evaluation.",
+        "answer": "This question appears to be outside the scope of the indexed knowledge base.",
+    }
+
+
+def route_by_domain(state: State) -> str:
+    """Gates out-of-domain queries when the classifier maintains high certainty thresholds (>0.90)."""
+    if state.get("domain") == "out_of_domain" and state.get("domain_confidence", 0.0) > 0.90:
+        return "out_of_domain"
+    return "in_domain"
+
+
+def route_after_retrieval(state: State) -> str:
+    """Branches temporal and agentic-complex paths away from the per-document
+    evaluator to optimize latency and avoid discarded LLM calls.
+
+    - temporal queries with no web results short-circuit straight to `fail`,
+      matching how domain/future rejections are handled, instead of silently
+      falling through to `refine`/`generate` with an empty context.
+    - complex queries that already produced non-empty agentic context skip
+      `eval_each_doc`/`rewrite_query`/`web_search` entirely, since `refine()`
+      always prefers `agentic_context` over anything those nodes would
+      produce for a complex query. Running them was pure wasted LLM/network
+      work whose output was thrown away. If the agentic loop produced no
+      context (e.g. it failed or found nothing), we still fall through to
+      `eval_each_doc` as a fallback scoring path.
+    """
+    if state.get("query_type") == "temporal":
+        if state.get("verdict") == "INCORRECT":
+            return "fail"
+        return "refine"
+    if state.get("query_type") == "complex" and state.get("agentic_context"):
+        return "refine"
+    return "eval_each_doc"
 
 
 def route_after_eval(state: State) -> str:
-    if state.get("query_type") == "temporal" and state.get("web_docs"):
-        return "refine"
-    if state["verdict"] == "CORRECT":
+    """Decides operational control actions strictly based on context evaluation states."""
+    if state.get("verdict") == "CORRECT":
         return "refine"
     return "rewrite_query"
 
 
 def build_graph():
     g = StateGraph(State)
+    g.add_node("check_domain_scope", check_domain_scope)
     g.add_node("force_incorrect", force_incorrect_if_future)
     g.add_node("retrieve", retrieve)
     g.add_node("eval_each_doc", eval_each_doc_node)
@@ -526,7 +639,16 @@ def build_graph():
     g.add_node("fail", fail_node)
     g.add_node("web_search", web_search)
 
-    g.add_edge(START, "force_incorrect")
+    g.add_edge(START, "check_domain_scope")
+    g.add_conditional_edges(
+        "check_domain_scope",
+        route_by_domain,
+        {
+            "out_of_domain": "fail",
+            "in_domain": "force_incorrect",
+        },
+    )
+
     g.add_conditional_edges(
         "force_incorrect",
         lambda state: "end" if state.get("verdict") == "INCORRECT" else "retrieve",
@@ -535,7 +657,17 @@ def build_graph():
             "retrieve": "retrieve",
         },
     )
-    g.add_edge("retrieve", "eval_each_doc")
+
+    g.add_conditional_edges(
+        "retrieve",
+        route_after_retrieval,
+        {
+            "eval_each_doc": "eval_each_doc",
+            "refine": "refine",
+            "fail": "fail",
+        },
+    )
+
     g.add_conditional_edges(
         "eval_each_doc",
         route_after_eval,
@@ -559,8 +691,10 @@ app = build_graph()
 def build_initial_state(question: str) -> State:
     return {
         "question": question,
-        "query_type": "",
+        "query_type": "",  # Empty initial string proxy variant mirrors non-classified reality
         "query_confidence": 0.0,
+        "domain": "",
+        "domain_confidence": 0.0,
         "retrieval_route": "",
         "docs": [],
         "good_docs": [],
@@ -571,7 +705,12 @@ def build_initial_state(question: str) -> State:
         "strips": [],
         "kept_strips": [],
         "refined_context": "",
-        "refined_strips": [],
+        # NOTE: "refined_strips" was previously initialized here but no node
+        # in this graph ever reads or writes it (refine() only produces
+        # "strips", "kept_strips", and "refined_context"). Removed as dead
+        # state. If models.State still declares this field, it can be
+        # dropped there too, or re-added here if a consumer outside this
+        # file depends on it.
         "web_docs": [],
         "web_query": "",
         "answer": "",

@@ -43,6 +43,14 @@ def interactive_cli(api_url: str, mode: str) -> None:
         if question.lower() in {"q", "quit", "exit"}:
             return
 
+        # Guard against blank input reaching the graph/API. Without this,
+        # an empty question flows all the way into web_search_docs(""),
+        # DuckDuckGo rejects the empty query, and tenacity's @retry on
+        # web_search_docs exhausts into an unhandled-looking RetryError.
+        if not question:
+            console.print("[dim]Please enter a question (or 'q' to quit).[/]")
+            continue
+
         try:
             if mode == "api":
                 result = run_api(question, api_url)
@@ -62,6 +70,9 @@ def main() -> None:
 
     if args.mode == "api":
         if args.question:
+            if not args.question.strip():
+                console.print("--question cannot be empty/whitespace")
+                sys.exit(1)
             result = run_api(args.question, args.api_url)
             print(json.dumps(result, indent=2))
         else:
@@ -69,7 +80,7 @@ def main() -> None:
         return
 
     if args.mode == "direct":
-        if not args.question:
+        if not args.question or not args.question.strip():
             console.print("Provide --question for direct mode")
             sys.exit(1)
         result = run_direct(args.question)

@@ -421,6 +421,52 @@ class Config:
 
 ---
 
+## Benchmarking & Evaluation
+
+- Iterations: ran the `tests/golden_set.py` benchmark after incremental improvements (adaptive thresholds, evaluator calibration, retriever routing).
+- Latest golden set: 7 questions — **5 passed, 2 failed** (pass rate ~71%).
+- Metrics and logs:
+  - Query logs: `metrics/queries.jsonl`
+  - Evaluator calibration traces: `metrics/calibration.jsonl`
+
+Reproduce the golden-set benchmark locally:
+
+```bash
+# activate venv (Windows PowerShell)
+.venv\Scripts\Activate.ps1
+setx GROQ_MODEL_POOL "llama-3.1-8b-instant,openai/gpt-oss-120b"
+python -u -c "from tests.golden_set import GoldenSet; from evaluation.experience_store import metrics_logger; print(GoldenSet().run(verbose=False, delay_seconds=1.0)); print(metrics_logger.get_health_check()); print(metrics_logger.analyze_thresholds())"
+```
+
+Notes:
+- If you change embeddings or retrievers, rebuild the index files: `faiss_index/`, `bm25_index.pkl`, `chunks.pkl`.
+- To experiment with thresholds, edit `config.py` (`upper_th`, `lower_th`) or rely on the adaptive router in `evaluation/router_optimizer.py`.
+- Benchmark corpus (documents used in the golden-set runs):
+  - `books/book1.pdf` — "Deep Learning" by Ian Goodfellow et al.
+  - `books/book2.pdf` — "Pattern Recognition and Machine Learning" by Christopher Bishop
+  - `books/book3.pdf` — "Hands-On Machine Learning with Scikit-Learn and TensorFlow" by Aurélien Géron
+  - `books/sample.txt` — auxiliary sample content
+
+### Results Summary
+
+| Metric | Value |
+|---|---:|
+| Golden set size | 7 questions |
+| Pass rate | 71% (5/7) |
+| CORRECT path (local only) | 4 |
+| AMBIGUOUS path (merged local+web) | 1 |
+| INCORRECT / WEB_FALLBACK | 2 |
+| Avg latency (CORRECT path) | ~3–5s |
+| Avg latency (INCORRECT / WEB path) | ~7–10s |
+
+### Why the 2 failures occurred
+
+- Case 1 — `What is layer normalization?`: routed to web search in one run because the retrieved local chunks had low evaluator scores; investigation suggests incomplete chunk coverage for this topic in the indexed corpus (index coverage issue).
+- Case 2 — `Batch norm vs layer norm` (comparison): classified as `CORRECT` rather than the expected `AMBIGUOUS` because the evaluator favored a synthesized comparative answer when the benchmark expected a conservative ambiguous verdict (evaluator calibration / decision policy mismatch).
+
+Notes: these failure explanations are intentionally brief — they point to root causes (index quality vs evaluator policy) we can act on: rebuild/index more targeted sections for layer normalization, or adjust evaluator few‑shot examples / decision rules for comparison questions.
+
+
 ## Project Structure
 
 ```
@@ -565,6 +611,5 @@ MIT License. See [LICENSE](LICENSE) for details.
 
 ---
 
-Made with 🧠 by Tanish 😂
 
 </div>

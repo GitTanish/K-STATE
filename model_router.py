@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Type
+import os
 
 from langchain_core.messages import BaseMessage
 from langchain_core.prompts import ChatPromptTemplate
@@ -14,22 +15,63 @@ class ModelRouter:
         self._models = [m for m in model_pool if m]
         if not self._models:
             raise ValueError("Model pool must contain at least one model")
+        # parse optional GROQ_API_KEYS env var as comma-separated list
+        raw_keys = os.getenv("GROQ_API_KEYS", "").strip()
+        keys = [k.strip() for k in raw_keys.split(",") if k.strip()]
+        # if no explicit comma-separated list provided, gather GROQ_API_KEY, GROQ_API_KEY2... from environment
+        if not keys:
+            env_keys = []
+            for name, val in os.environ.items():
+                if name.startswith("GROQ_API_KEY") and name != "GROQ_API_KEYS":
+                    env_keys.append((name, val))
+            if env_keys:
+                # sort to keep deterministic order (GROQ_API_KEY, GROQ_API_KEY2, ...)
+                env_keys.sort()
+                keys = [v for _n, v in env_keys if v]
+            else:
+                single = os.getenv("GROQ_API_KEY")
+                keys = [single] if single else [None]
+
+        self._api_keys = keys
         self._temperature = temperature
+        # index rotates across model/key combinations
         self._index = 0
-        self._clients: Dict[str, ChatGroq] = {}
+        # clients keyed by (model, key_index)
+        self._clients: Dict[Tuple[str, int], ChatGroq] = {}
 
-    def _get_client(self, model: str) -> ChatGroq:
-        if model not in self._clients:
-            self._clients[model] = ChatGroq(model=model, temperature=self._temperature)
-        return self._clients[model]
+    def _get_client(self, model: str, key_idx: int) -> ChatGroq:
+        key = (model, key_idx)
+        if key not in self._clients:
+            api_key = self._api_keys[key_idx] if key_idx < len(self._api_keys) else None
+            # max_retries=0 prevents Groq SDK from sleeping internally on 429,
+            # so the error surfaces immediately and our rotation logic can handle it.
+            if api_key:
+                self._clients[key] = ChatGroq(
+                    model=model, temperature=self._temperature,
+                    api_key=api_key, max_retries=0,
+                )
+            else:
+                self._clients[key] = ChatGroq(
+                    model=model, temperature=self._temperature, max_retries=0,
+                )
+        return self._clients[key]
 
-    def _iter_models(self) -> Iterable[str]:
+    def _iter_models(self) -> Iterable[Tuple[str, int]]:
+        # iterate over the Cartesian product of models x api_keys starting at current index
+        total = len(self._models) * max(1, len(self._api_keys))
         start = self._index
-        for offset in range(len(self._models)):
-            yield self._models[(start + offset) % len(self._models)]
+        for offset in range(total):
+            idx = (start + offset) % total
+            model_idx = idx % len(self._models)
+            key_idx = (idx // len(self._models)) % max(1, len(self._api_keys))
+            yield (self._models[model_idx], key_idx)
 
     def _rotate(self) -> None:
-        self._index = (self._index + 1) % len(self._models)
+        total = len(self._models) * max(1, len(self._api_keys))
+        self._index = (self._index + 1) % total
+        model_idx = self._index % len(self._models)
+        key_idx = (self._index // len(self._models)) % max(1, len(self._api_keys))
+        print(f"[ModelRouter] Rotating to key {key_idx + 1}/{len(self._api_keys)}, model: {self._models[model_idx]}")
 
     def _should_rotate(self, exc: Exception) -> bool:
         msg = str(exc).lower()
@@ -45,8 +87,8 @@ class ModelRouter:
         structured_model: Optional[Type[Any]] = None,
     ) -> Any:
         last_error: Optional[Exception] = None
-        for model in self._iter_models():
-            client = self._get_client(model)
+        for model, key_idx in self._iter_models():
+            client = self._get_client(model, key_idx)
             try:
                 if structured_model is not None:
                     return client.with_structured_output(structured_model).invoke(messages)
@@ -55,6 +97,8 @@ class ModelRouter:
                 if not self._should_rotate(exc):
                     raise
                 last_error = exc
+                import time
+                time.sleep(3)
                 self._rotate()
                 continue
         if last_error:
