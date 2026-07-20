@@ -23,7 +23,6 @@ with patch("langchain_huggingface.HuggingFaceEmbeddings", return_value=mock_embe
         is_future_event,
         decompose_to_sentences,
         check_domain_scope,
-        force_incorrect_if_future,
         retrieve,
         eval_each_doc_node,
         rewrite_query_node,
@@ -32,7 +31,8 @@ with patch("langchain_huggingface.HuggingFaceEmbeddings", return_value=mock_embe
         generate,
         fail_node,
         route_by_domain,
-        route_after_retrieval,
+        route_by_retrieval_quality,
+        route_by_evaluation_verdict,
         web_search_docs,
         app,
     )
@@ -86,14 +86,13 @@ async def test_check_domain_scope_fallback(mock_ainvoke):
     assert res["domain_confidence"] == 1.0
 
 @pytest.mark.anyio
-async def test_force_incorrect_if_future():
-    state_future = {"question": "What is the release date of GPT-5?"}
-    res_future = await force_incorrect_if_future(state_future)
-    assert res_future["verdict"] == "INCORRECT"
+async def test_retrieve_future_short_circuit():
+    state = {"question": "What is the release date of GPT-6?"}
+    res = await retrieve(state, MagicMock())
     
-    state_normal = {"question": "What is SGD?"}
-    res_normal = await force_incorrect_if_future(state_normal)
-    assert "verdict" not in res_normal
+    assert res["verdict"] == "UNSUPPORTED"
+    assert res["query_type"] == "temporal"
+    assert "future" in res["reason"].lower()
 
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
@@ -129,22 +128,6 @@ async def test_retrieve_factual(mock_search, mock_ainvoke):
     
     assert res["query_type"] == "factual"
     assert res["docs"] == [doc]
-    assert res["agentic_turns"] == 0
-
-@pytest.mark.anyio
-@patch("graph.router.ainvoke_prompt")
-@patch("graph.web_search_docs")
-async def test_retrieve_temporal(mock_web_search, mock_ainvoke):
-    mock_ainvoke.return_value = QueryTypeClassification(type="temporal", confidence=0.95)
-    doc = Document(page_content="temporal web chunk")
-    mock_web_search.return_value = [doc]
-    
-    state = {"question": "temporal question"}
-    res = await retrieve(state, MagicMock())
-    
-    assert res["query_type"] == "temporal"
-    assert res["web_docs"] == [doc]
-    assert res["verdict"] == "AMBIGUOUS"
     assert res["agentic_turns"] == 0
 
 @pytest.mark.anyio
@@ -203,7 +186,6 @@ async def test_web_search(mock_web_docs):
     res = await web_search(state)
     
     assert res["web_docs"] == [doc]
-    assert res["verdict"] == "AMBIGUOUS"
 
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
@@ -257,10 +239,15 @@ async def test_generate_fallback(mock_ainvoke):
 
 @pytest.mark.anyio
 async def test_fail_node():
-    state = {"verdict": "AMBIGUOUS"}
+    state = {"verdict": "AMBIGUOUS", "domain": "out_of_domain"}
     res = await fail_node(state)
     assert res["verdict"] == "AMBIGUOUS"
-    assert "scope of the indexed knowledge base" in res["answer"]
+    assert "outside my target domain scope" in res["answer"]
+    
+    state_future = {"reason": "future released"}
+    res_future = await fail_node(state_future)
+    assert res_future["verdict"] == "UNSUPPORTED"
+    assert "future or unreleased AI horizons" in res_future["answer"]
 
 @pytest.mark.anyio
 @patch("graph.DuckDuckGoSearchAPIWrapper.results")
@@ -280,12 +267,16 @@ async def test_web_search_fallback(mock_ddgs_class, mock_wrapper_results):
     assert "fallback body" in results[0].page_content
 
 def test_routes():
-    assert route_by_domain({"domain": "out_of_domain", "domain_confidence": 0.95}) == "out_of_domain"
-    assert route_by_domain({"domain": "in_domain", "domain_confidence": 0.95}) == "in_domain"
+    assert route_by_domain({"domain": "out_of_domain"}) == "out_of_domain"
+    assert route_by_domain({"domain": "in_domain"}) == "in_domain"
     
-    assert route_after_retrieval({"query_type": "temporal", "verdict": "INCORRECT"}) == "fail"
-    assert route_after_retrieval({"query_type": "complex", "agentic_context": "some context"}) == "refine"
-    assert route_after_retrieval({"query_type": "factual"}) == "eval_each_doc"
+    assert route_by_retrieval_quality({"verdict": "UNSUPPORTED"}) == "fail"
+    assert route_by_retrieval_quality({"agentic_context": "context"}) == "refine"
+    assert route_by_retrieval_quality({"verdict": "CORRECT"}) == "eval_each_doc"
+    
+    assert route_by_evaluation_verdict({"verdict": "CORRECT"}) == "refine"
+    assert route_by_evaluation_verdict({"verdict": "AMBIGUOUS"}) == "rewrite_query"
+    assert route_by_evaluation_verdict({"verdict": "INCORRECT"}) == "fail"
 
 def test_app_compiles():
     assert app is not None

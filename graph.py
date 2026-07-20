@@ -26,6 +26,7 @@ from retrieval import AgenticSearchLoop, HybridRetriever, load_vector_store
 
 logger = logging.getLogger("k_state.graph")
 
+# Vector Infrastructure Initializations
 embeddings = HuggingFaceEmbeddings(
     model_name=config.embedding_model,
     model_kwargs={"device": "cpu"},
@@ -50,8 +51,9 @@ async def web_search_docs(query: str) -> List[Document]:
         for r in raw_results:
             formatted_content = f"[SOURCE: {r.get('title', 'N/A')}]\n{r.get('link', 'N/A')}\n\n{r.get('snippet', 'No content')}"
             web_docs.append(Document(page_content=formatted_content, metadata={"source": "duckduckgo"}))
-        if web_docs: return web_docs
-        raise RuntimeError("No wrapper data found")
+        if web_docs: 
+            return web_docs
+        raise RuntimeError("Wrapper empty")
     except Exception:
         def scrape_fallback():
             with DDGS() as ddgs:
@@ -70,7 +72,7 @@ agentic_search_loop = AgenticSearchLoop(
     max_turns=config.max_agentic_turns,
 )
 
-# --- Prompts ---
+# --- Systematic Prompt Topographies ---
 domain_prompt = ChatPromptTemplate.from_messages([
     ("system", "Evaluate if the question maps to standard machine learning/data science literature. Output JSON conforming to schema properties."),
     ("human", "Question: {question}"),
@@ -104,12 +106,14 @@ def decompose_to_sentences(text: str) -> List[str]:
 
 def is_future_event(question: str) -> bool:
     q = question.lower()
-    if "gpt-5" in q or "gpt5" in q: return True
-    if any(ind in q for ind in ["upcoming", "future", "next year", "latest"]): return True
+    if "gpt-5" in q or "gpt5" in q or "gpt-6" in q or "gpt-7" in q: 
+        return True
+    if any(ind in q for ind in ["upcoming", "future", "next year", "latest"]): 
+        return True
     return bool(re.findall(r"20(2[6-9]|3[0-9])", q))
 
 
-# --- Async Graph Nodes ---
+# --- Optimized Asynchronous Node Operations ---
 
 async def check_domain_scope(state: State, config: RunnableConfig) -> State:
     try:
@@ -121,36 +125,39 @@ async def check_domain_scope(state: State, config: RunnableConfig) -> State:
         return {**state, "domain": "out_of_domain", "domain_confidence": 1.0}
 
 
-async def force_incorrect_if_future(state: State) -> State:
-    if is_future_event(state["question"]):
-        return {
-            **state,
-            "verdict": "INCORRECT",
-            "reason": "Question targets future or unreleased horizon limits.",
-            "answer": "This question appears to be outside the scope of the indexed knowledge base.",
-        }
-    return state
-
-
 async def retrieve(state: State, config: RunnableConfig) -> State:
     q = state["question"]
+    
+    # Core Protection: Short-circuit tracking metrics if query points to unavailable horizons
+    if is_future_event(q):
+        return {
+            **state,
+            "query_type": "temporal",
+            "verdict": "UNSUPPORTED",
+            "reason": "Query targets future unreleased software horizons."
+        }
+
     try:
         class_res: QueryTypeClassification = await router.ainvoke_prompt(
             Stage.INTENT, query_type_prompt, {"question": q}, QueryTypeClassification, config=config
         )
         q_type = class_res.type
     except Exception:
-        q_type = "complex"
+        q_type = "factual"
 
-    if q_type == "temporal":
-        web_docs = await web_search_docs(q)
-        return {**state, "query_type": q_type, "web_docs": web_docs, "verdict": "AMBIGUOUS" if web_docs else "INCORRECT", "agentic_turns": 0}
-
+    # Offload index traversal processing safely to background thread pools
     docs = await asyncio.to_thread(hybrid_retriever.hybrid_search, q)
 
     if q_type == "complex":
         agentic_res = await agentic_search_loop.agentic_search(q, docs, config_run=config)
-        return {**state, "query_type": q_type, "docs": agentic_res["all_docs"], "agentic_turns": agentic_res["turns"], "agentic_context": agentic_res["context"], "subqueries": agentic_res["subqueries"]}
+        return {
+            **state, 
+            "query_type": q_type, 
+            "docs": agentic_res["all_docs"], 
+            "agentic_turns": agentic_res["turns"], 
+            "agentic_context": agentic_res["context"], 
+            "subqueries": agentic_res["subqueries"]
+        }
 
     return {**state, "query_type": q_type, "docs": docs, "agentic_turns": 0}
 
@@ -159,9 +166,9 @@ async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
     q = state["question"]
     docs_to_eval = state.get("docs", [])
     if not docs_to_eval:
-        return {**state, "good_docs": [], "doc_scores": [], "verdict": "INCORRECT", "reason": "No document chunks."}
+        return {**state, "good_docs": [], "doc_scores": [], "verdict": "INCORRECT", "reason": "No document chunks retrieved."}
 
-    # BATCHED PROMPT CONTEXT BUILDING
+    # Compress cross-chunk validations into one clean batched payload
     formatted_chunks = "\n\n".join(f"--- CHUNK INDEX {i} ---\n{d.page_content}" for i, d in enumerate(docs_to_eval))
     try:
         batch_res: BatchedDocEval = await router.ainvoke_prompt(
@@ -179,8 +186,10 @@ async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
         good = []
 
     verdict = "INCORRECT"
-    if any(s > state["upper_th"] for s in scores): verdict = "CORRECT"
-    elif any(s > state["lower_th"] for s in scores): verdict = "AMBIGUOUS"
+    if any(s > state["upper_th"] for s in scores): 
+        verdict = "CORRECT"
+    elif any(s > state["lower_th"] for s in scores): 
+        verdict = "AMBIGUOUS"
 
     return {**state, "good_docs": good, "doc_scores": scores, "verdict": verdict}
 
@@ -198,13 +207,13 @@ async def rewrite_query_node(state: State, config: RunnableConfig) -> State:
 async def web_search(state: State) -> State:
     q = state.get("web_query") or state["question"]
     web_docs = await web_search_docs(q)
-    return {**state, "web_docs": web_docs, "verdict": "AMBIGUOUS" if web_docs else "INCORRECT"}
+    return {**state, "web_docs": web_docs}
 
 
 async def refine(state: State, config: RunnableConfig) -> State:
     ctx = state.get("agentic_context", "")
-    if state.get("query_type") != "complex" or not ctx:
-        source_docs = state.get("good_docs", []) if state.get("verdict") == "CORRECT" else (state.get("good_docs", []) + state.get("web_docs", []))
+    if not ctx:
+        source_docs = state.get("good_docs", []) + state.get("web_docs", [])
         ctx = "\n\n".join(d.page_content for d in source_docs).strip()
 
     if not ctx:
@@ -214,7 +223,6 @@ async def refine(state: State, config: RunnableConfig) -> State:
     if not strips:
         return {**state, "refined_context": ctx}
 
-    # BATCHED SENTENCE FILTER CONVERSIONS
     formatted_sentences = "\n".join(f"- {s}" for s in strips)
     try:
         filter_res: BatchedSentenceFilter = await router.ainvoke_prompt(
@@ -230,7 +238,7 @@ async def refine(state: State, config: RunnableConfig) -> State:
 async def generate(state: State, config: RunnableConfig) -> State:
     refined = state.get("refined_context", "")
     if not refined:
-        return {**state, "answer": "This question appears to be outside the scope of the indexed knowledge base."}
+        return {**state, "answer": "I'm specialized in machine learning and AI, but no matching context was found to support an accurate answer."}
     try:
         out = await router.ainvoke_prompt(Stage.FINAL, answer_prompt, {"question": state["question"], "refined_context": refined}, config=config)
         return {**state, "answer": getattr(out, "content", str(out))}
@@ -239,46 +247,113 @@ async def generate(state: State, config: RunnableConfig) -> State:
 
 
 async def fail_node(state: State) -> State:
+    """Unified operational funnel processing all system exclusions predictably."""
+    reason = state.get("reason")
+    if state.get("domain") == "out_of_domain":
+        ans = "I'm specialized in machine learning and AI architecture. This question is outside my target domain scope."
+    elif reason and "future" in reason.lower():
+        ans = "This query targets future or unreleased AI horizons that are currently unsupported by my indexing baseline."
+    else:
+        ans = "I am unable to resolve this request with sufficient confidence within my verified parameters."
+        
     return {
         **state,
-        "verdict": state.get("verdict") or "INCORRECT",
-        "answer": "This question appears to be outside the scope of the indexed knowledge base.",
+        "verdict": state.get("verdict") or "UNSUPPORTED",
+        "answer": ans
     }
 
-# --- Routing Logics ---
-def route_by_domain(state: State) -> str:
-    return "out_of_domain" if (state.get("domain") == "out_of_domain" and state.get("domain_confidence", 0.0) > 0.90) else "in_domain"
 
-def route_after_retrieval(state: State) -> str:
-    if state.get("query_type") == "temporal":
-        return "fail" if state.get("verdict") == "INCORRECT" else "refine"
-    if state.get("query_type") == "complex" and state.get("agentic_context"):
+# --- Evidence-Driven Corrective Routing Filters ---
+
+def route_by_domain(state: State) -> str:
+    """Strict Domain firewall routing gatekeeper."""
+    if state.get("domain") == "out_of_domain":
+        return "out_of_domain"
+    return "in_domain"
+
+
+def route_by_retrieval_quality(state: State) -> str:
+    """Core CRAG Branching Matrix: Evaluates strictly based on evidence quality."""
+    if state.get("verdict") == "UNSUPPORTED":
+        return "fail"
+        
+    # If a complex agent turn already compiled an integrated context patch, proceed straight to refinement
+    if state.get("agentic_context"):
         return "refine"
+        
     return "eval_each_doc"
+
+
+def route_by_evaluation_verdict(state: State) -> str:
+    """Routes execution paths by measuring evidence density scores."""
+    verdict = state.get("verdict")
+    if verdict == "CORRECT":
+        return "refine"
+    elif verdict == "AMBIGUOUS":
+        # Missing context components for relevant queries triggered web recovery
+        return "rewrite_query"
+    return "fail"
+
 
 def build_graph():
     g = StateGraph(State)
+    
+    # Register Node Elements
     g.add_node("check_domain_scope", check_domain_scope)
-    g.add_node("force_incorrect", force_incorrect_if_future)
     g.add_node("retrieve", retrieve)
     g.add_node("eval_each_doc", eval_each_doc_node)
     g.add_node("rewrite_query", rewrite_query_node)
+    g.add_node("web_search", web_search)
     g.add_node("refine", refine)
     g.add_node("generate", generate)
     g.add_node("fail", fail_node)
-    g.add_node("web_search", web_search)
 
+    # Topological Flows Construction
     g.add_edge(START, "check_domain_scope")
-    g.add_conditional_edges("check_domain_scope", route_by_domain, {"out_of_domain": "fail", "in_domain": "force_incorrect"})
-    g.add_conditional_edges("force_incorrect", lambda s: "end" if s.get("verdict") == "INCORRECT" else "retrieve", {"end": END, "retrieve": "retrieve"})
-    g.add_conditional_edges("retrieve", route_after_retrieval, {"eval_each_doc": "eval_each_doc", "refine": "refine", "fail": "fail"})
-    g.add_conditional_edges("eval_each_doc", lambda s: "refine" if s.get("verdict") == "CORRECT" else "rewrite_query", {"refine": "refine", "rewrite_query": "rewrite_query"})
+    
+    # 1. Domain Guardrail Execution Path
+    g.add_conditional_edges(
+        "check_domain_scope",
+        route_by_domain,
+        {
+            "out_of_domain": "fail",
+            "in_domain": "retrieve"
+        }
+    )
+    
+    # 2. Retrieval Transition Mapping
+    g.add_conditional_edges(
+        "retrieve",
+        route_by_retrieval_quality,
+        {
+            "eval_each_doc": "eval_each_doc",
+            "refine": "refine",
+            "fail": "fail"
+        }
+    )
+    
+    # 3. Post-Evaluation Branching (Corrective RAG Core Decision Matrix)
+    g.add_conditional_edges(
+        "eval_each_doc",
+        route_by_evaluation_verdict,
+        {
+            "refine": "refine",
+            "rewrite_query": "rewrite_query",
+            "fail": "fail"
+        }
+    )
+    
+    # 4. Data Extraction Extension Pathways
     g.add_edge("rewrite_query", "web_search")
     g.add_edge("web_search", "refine")
     g.add_edge("refine", "generate")
+    
+    # 5. Safe System Enclosures Funneling through Unified Outputs
     g.add_edge("generate", END)
     g.add_edge("fail", END)
+    
     return g.compile()
+
 
 app = build_graph()
 

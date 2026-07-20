@@ -7,7 +7,7 @@ import sys
 
 import uvicorn
 
-# Configure runtime engine logging metrics
+# Configure runtime engine logging metrics once globally at the app entrypoint
 logger = logging.getLogger("k_state.main")
 logging.basicConfig(level=logging.INFO)
 
@@ -45,9 +45,10 @@ def parse_arguments() -> argparse.Namespace:
 
 async def execute_cli_probe(question: str):
     """Executes a diagnostic local query directly against the async graph pipeline."""
-    logger.info(f"Initializing local CLI test transaction for probe: '{question}'")
+    # 1. Deferred log formatting to optimize overhead processing windows
+    logger.info("Initializing local CLI test transaction for probe: '%s'", question)
     
-    # Secure runtime dependency imports locally inside runtime hooks
+    # Secure runtime dependency imports locally inside runtime hooks (Lazy Loading)
     from graph import app as crag_app
     from graph import build_initial_state
     
@@ -55,7 +56,6 @@ async def execute_cli_probe(question: str):
     initial_state = build_initial_state(question)
     
     try:
-        # Direct execution cross validation using native asynchronous graph invocation
         logger.info("Traversing CRAG state graph nodes asynchronously...")
         result = await crag_app.ainvoke(initial_state)
         
@@ -65,8 +65,10 @@ async def execute_cli_probe(question: str):
         print(f"ENGINE RESPONSE: {result.get('answer')}")
         print("="*50 + "\n")
         
-    except Exception as err:
-        logger.error(f"CLI Terminal Probe Pipeline Failure: {err}", exc_info=True)
+    except Exception:
+        # 4. Enforce clean non-zero exit signatures to alert continuous testing engines
+        logger.exception("CLI terminal probe pipeline trace execution failed.")
+        raise SystemExit(1)
 
 
 def main():
@@ -75,7 +77,6 @@ def main():
 
     # Enforce token validation check constraints early before initializing client contexts
     if not os.getenv("CRAG_SECRET_TOKEN"):
-        # Warn the context during terminal sessions, but enforce strictly when opening sockets
         if args.mode == "server":
             print(
                 "CRITICAL STARTUP FAILURE: 'CRAG_SECRET_TOKEN' environment variable is missing. "
@@ -86,15 +87,16 @@ def main():
             logger.warning("Running CLI without active CRAG_SECRET_TOKEN environment variable values.")
 
     if args.mode == "server":
-        logger.info(f"Starting production asynchronous API server context on {args.host}:{args.port}")
+        # Deferred formatting used for server string metrics initialization
+        logger.info("Starting production asynchronous API server context on %s:%s", args.host, args.port)
         
-        # Configure uvicorn using high-concurrency event loops (uvloop/httptools proxies)
+        # Configure uvicorn using high-concurrency event loops
         uvicorn.run(
             "api:app",
             host=args.host,
             port=args.port,
-            workers=1,            # Set workers to 1 or spin via Gunicorn to prevent double init locks
-            loop="asyncio",       # Use standard asyncio or 'uvloop' on Linux deployment images
+            workers=1,            # Fixed at 1 worker to ensure clean state machine and checkpoint memory isolation
+            loop="asyncio",
             reload=False,         # Disabled in production environments to avoid multi-thread state resets
         )
     else:
