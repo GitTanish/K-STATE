@@ -1,0 +1,281 @@
+import os
+import sys
+from unittest.mock import patch, MagicMock, AsyncMock
+import pytest
+import asyncio
+from langchain_core.documents import Document
+
+# Ensure ROOT_DIR is in path
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from retrieval import (
+    tokenize_text,
+    get_doc_hash,
+    HybridRetriever,
+    AgenticSearchLoop,
+)
+from models import ContextEvaluationStatus, DecomposedSubqueries
+from policy import Stage
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+def test_tokenize_text():
+    assert tokenize_text("Hello, World! 123") == ["hello", "world", "123"]
+
+def test_get_doc_hash():
+    doc1 = Document(page_content="content", metadata={"source": "file1.pdf", "page": 2})
+    doc2 = Document(page_content="content", metadata={"source": "file1.pdf", "page": 2})
+    doc3 = Document(page_content="different content", metadata={"source": "file1.pdf", "page": 2})
+    
+    assert get_doc_hash(doc1) == get_doc_hash(doc2)
+    assert get_doc_hash(doc1) != get_doc_hash(doc3)
+
+def test_rrf_fusion_ordering():
+    retriever = HybridRetriever(MagicMock(), [], MagicMock())
+    
+    doc_a = Document(page_content="doc a", metadata={"source": "a"})
+    doc_b = Document(page_content="doc b", metadata={"source": "b"})
+    
+    # Dense results: doc_a is rank 1, doc_b is rank 2
+    dense_results = [(doc_a, 0.9), (doc_b, 0.8)]
+    
+    # Sparse results: index 0 (doc_b) is rank 1, index 1 (doc_a) is rank 3 (not in list or low rank)
+    retriever.chunks = [doc_b, doc_a]
+    sparse_results = [(0, 0.95)]  # Only doc_b matches sparse search
+    
+    fused = retriever._rrf_fusion(dense_results, sparse_results, k=60)
+    
+    # RRF scores check:
+    # doc_a: dense=0, sparse=None => 1/61 = 0.01639
+    # doc_b: dense=1, sparse=0 => 1/62 + 1/61 = 0.03252
+    # Therefore doc_b should be ordered first
+    assert fused[0] == doc_b
+    assert fused[1] == doc_a
+
+def test_hybrid_retriever_search():
+    mock_vs = MagicMock()
+    mock_bm25 = MagicMock()
+    
+    doc_dense = Document(page_content="dense doc text", metadata={"source": "a"})
+    doc_sparse = Document(page_content="sparse doc text", metadata={"source": "b"})
+    
+    mock_vs.similarity_search_with_score.return_value = [(doc_dense, 0.8)]
+    mock_bm25.get_scores.return_value = [0.0, 1.5]
+    
+    chunks = [doc_dense, doc_sparse]
+    retriever = HybridRetriever(mock_vs, chunks, mock_bm25)
+    
+    mock_vs.similarity_search.return_value = [doc_dense]
+    assert retriever.dense_search("query") == [doc_dense]
+    assert retriever.sparse_search("query", k=1) == [doc_sparse]
+    
+    results = retriever.hybrid_search("query")
+    assert len(results) > 0
+    assert doc_dense in results or doc_sparse in results
+
+@pytest.mark.anyio
+async def test_agentic_search_loop_decompose():
+    mock_retriever = MagicMock()
+    mock_router = MagicMock()
+    mock_router.ainvoke_prompt = AsyncMock(
+        return_value=DecomposedSubqueries(subqueries=["subquery 1", "subquery 2"])
+    )
+    
+    loop = AgenticSearchLoop(mock_retriever, AsyncMock(), mock_router)
+    res = await loop.decompose_question("main question")
+    
+    assert res == ["subquery 1", "subquery 2"]
+    mock_router.ainvoke_prompt.assert_called_once_with(
+        stage=Stage.QUERY_REWRITE,
+        prompt=loop.decompose_prompt,
+        payload={"question": "main question", "previous": ""},
+        structured_model=DecomposedSubqueries,
+        config=None
+    )
+
+@pytest.mark.anyio
+async def test_agentic_search_loop_decompose_failure_fallback():
+    mock_retriever = MagicMock()
+    mock_router = MagicMock()
+    mock_router.ainvoke_prompt = AsyncMock(side_effect=Exception("API limit"))
+    
+    loop = AgenticSearchLoop(mock_retriever, AsyncMock(), mock_router)
+    res = await loop.decompose_question("main question")
+    
+    # Verify fallback returns the input question
+    assert res == ["main question"]
+
+@pytest.mark.anyio
+async def test_agentic_search_loop_self_edit():
+    mock_retriever = MagicMock()
+    mock_router = MagicMock()
+    mock_router.ainvoke_text = AsyncMock(return_value="edited context content")
+    
+    loop = AgenticSearchLoop(mock_retriever, MagicMock(), mock_router)
+    res = await loop.self_edit_context("raw context", "original question")
+    
+    assert res == "edited context content"
+    mock_router.ainvoke_text.assert_called_once_with(
+        stage=Stage.REFINEMENT,
+        prompt=loop.edit_prompt,
+        payload={"original_question": "original question", "context": "raw context"},
+        config=None
+    )
+
+@pytest.mark.anyio
+async def test_agentic_search_loop_evaluate():
+    mock_retriever = MagicMock()
+    mock_router = MagicMock()
+    mock_router.ainvoke_prompt = AsyncMock(
+        return_value=ContextEvaluationStatus(status="COMPLETE", missing="none", confidence=0.95)
+    )
+    
+    loop = AgenticSearchLoop(mock_retriever, MagicMock(), mock_router)
+    res = await loop.evaluate_context("question", "context")
+    
+    assert res == {"status": "COMPLETE", "missing": "none", "confidence": 0.95}
+    mock_router.ainvoke_prompt.assert_called_once_with(
+        stage=Stage.INTENT,
+        prompt=loop.eval_prompt,
+        payload={"question": "question", "context": "context"},
+        structured_model=ContextEvaluationStatus,
+        config=None
+    )
+
+@pytest.mark.anyio
+async def test_agentic_search_loop_evaluate_failure_fallback():
+    mock_retriever = MagicMock()
+    mock_router = MagicMock()
+    mock_router.ainvoke_prompt = AsyncMock(side_effect=Exception("Failed connection"))
+    
+    loop = AgenticSearchLoop(mock_retriever, MagicMock(), mock_router)
+    res = await loop.evaluate_context("question", "context")
+    
+    assert res == {"status": "PARTIAL", "missing": "Evaluation failure fallback", "confidence": 0.5}
+
+@pytest.mark.anyio
+async def test_agentic_search_loop_fetch_subquery():
+    mock_retriever = MagicMock()
+    mock_web_search = AsyncMock()
+    mock_router = MagicMock()
+    
+    doc_local = Document(page_content="local text")
+    doc_web = Document(page_content="web text")
+    
+    mock_retriever.hybrid_search.return_value = [doc_local]
+    mock_web_search.return_value = [doc_web]
+    
+    loop = AgenticSearchLoop(mock_retriever, mock_web_search, mock_router)
+    docs = await loop._async_fetch_subquery("subquery")
+    
+    assert doc_local in docs
+    assert doc_web in docs
+    mock_retriever.hybrid_search.assert_called_once_with("subquery")
+    mock_web_search.assert_called_once_with("subquery")
+
+@pytest.mark.anyio
+async def test_semaphore_concurrency_limit():
+    mock_retriever = MagicMock()
+    mock_router = MagicMock()
+    
+    active_count = 0
+    max_active = 0
+    
+    async def slow_web_search(sq):
+        nonlocal active_count, max_active
+        active_count += 1
+        max_active = max(max_active, active_count)
+        await asyncio.sleep(0.01)
+        active_count -= 1
+        return []
+        
+    loop = AgenticSearchLoop(
+        mock_retriever,
+        slow_web_search,
+        mock_router,
+        max_concurrent_subqueries=2
+    )
+    
+    tasks = [loop._async_fetch_subquery(f"sq {i}") for i in range(4)]
+    await asyncio.gather(*tasks)
+    
+    assert max_active <= 2
+
+@pytest.mark.anyio
+async def test_duplicate_document_removal():
+    mock_retriever = MagicMock()
+    mock_router = MagicMock()
+    
+    doc_init = Document(page_content="doc text", metadata={"source": "doc1.pdf", "page": 1})
+    doc_duplicate = Document(page_content="doc text", metadata={"source": "doc1.pdf", "page": 1})
+    
+    mock_router.ainvoke_prompt = AsyncMock()
+    mock_router.ainvoke_prompt.side_effect = [
+        ContextEvaluationStatus(status="INSUFFICIENT", missing="info", confidence=0.1),
+        DecomposedSubqueries(subqueries=["sub 1"]),
+        ContextEvaluationStatus(status="COMPLETE", missing="", confidence=0.9),
+    ]
+    mock_router.ainvoke_text = AsyncMock(return_value="edited")
+    mock_retriever.hybrid_search.return_value = [doc_duplicate]
+    
+    loop = AgenticSearchLoop(mock_retriever, AsyncMock(return_value=[]), mock_router, max_turns=2)
+    res = await loop.agentic_search("question", initial_docs=[doc_init])
+    
+    # Verify duplicates are dropped (only 1 doc remains in list)
+    assert len(res["all_docs"]) == 1
+
+@pytest.mark.anyio
+async def test_agentic_search_max_turns_zero():
+    loop = AgenticSearchLoop(MagicMock(), AsyncMock(), MagicMock(), max_turns=0)
+    res = await loop.agentic_search("q")
+    
+    assert res["turns"] == 0
+    assert res["all_docs"] == []
+    assert res["context"] == ""
+
+@pytest.mark.anyio
+async def test_agentic_search_initial_docs_none():
+    mock_router = MagicMock()
+    mock_router.ainvoke_prompt = AsyncMock(
+        return_value=ContextEvaluationStatus(status="COMPLETE", missing="", confidence=0.99)
+    )
+    
+    loop = AgenticSearchLoop(MagicMock(), AsyncMock(), mock_router, max_turns=1)
+    res = await loop.agentic_search("q", initial_docs=None)
+    
+    assert res["all_docs"] == []
+    assert res["context"] == ""
+    assert res["turns"] == 1
+
+@pytest.mark.anyio
+async def test_agentic_search_full_rag_loop():
+    mock_retriever = MagicMock()
+    mock_web_search = AsyncMock(return_value=[])
+    mock_router = MagicMock()
+    
+    loop = AgenticSearchLoop(mock_retriever, mock_web_search, mock_router, max_turns=2)
+    
+    doc_init = Document(page_content="initial doc text")
+    doc_fresh = Document(page_content="fresh evidence text")
+    
+    mock_router.ainvoke_prompt = AsyncMock()
+    mock_router.ainvoke_prompt.side_effect = [
+        ContextEvaluationStatus(status="INSUFFICIENT", missing="missing info", confidence=0.2),
+        DecomposedSubqueries(subqueries=["sub 1"]),
+        ContextEvaluationStatus(status="COMPLETE", missing="", confidence=0.85),
+    ]
+    
+    mock_router.ainvoke_text = AsyncMock(return_value="final merged context")
+    mock_retriever.hybrid_search.return_value = [doc_fresh]
+    
+    res = await loop.agentic_search("question", initial_docs=[doc_init])
+    
+    assert res["context"] == "final merged context"
+    assert res["turns"] == 2
+    assert res["evaluation"]["status"] == "COMPLETE"
+    assert doc_init in res["all_docs"]
+    assert doc_fresh in res["all_docs"]

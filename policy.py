@@ -21,7 +21,9 @@ WORKFLOW_POLICY = {
     Stage.DOC_GRADING: "mistral:mistral-large-latest",
     
     # Uses your dedicated external Morph space to prevent local rate limit overlaps
-    Stage.REFINEMENT: "morph:glm-5.2",
+    Stage.REFINEMENT: [
+        "morph:morph-dsv4flash"  # Fixed the model identifier to match the valid endpoint configuration
+    ],
     
     # 30 RPM / 1K RPD - Exceptional reasoning accuracy reserved strictly for final answer output
     Stage.FINAL: "groq:llama-3.3-70b-versatile",

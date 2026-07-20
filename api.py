@@ -1,19 +1,46 @@
 import asyncio
 import json
+import logging
+import os
 import time
-import traceback
 from contextlib import asynccontextmanager
-from pathlib import Path
+from typing import AsyncGenerator
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.security import APIKeyHeader
 
 from caching import CacheTier, cache_manager
-from evaluation.experience_store import metrics_logger
 from graph import app as crag_app
 from graph import build_initial_state
 from models import QueryRequest, QueryResponse
+
+# Configure structured runtime logging
+logger = logging.getLogger("k_state.api")
+logging.basicConfig(level=logging.INFO)
+
+API_KEY_HEADER = APIKeyHeader(name="X-API-KEY", auto_error=False)
+
+# 1. Defend Against Insecure Deployments: Enforce environment variables explicitly on initialization
+SECRET_TOKEN = os.getenv("CRAG_SECRET_TOKEN")
+if not SECRET_TOKEN:
+    raise RuntimeError(
+        "CRITICAL ERROR: 'CRAG_SECRET_TOKEN' environment variable is missing. "
+        "Server startup terminated to prevent unauthorized fallback vulnerabilities."
+    )
+
+
+async def verify_api_key(api_key: str = Depends(API_KEY_HEADER)):
+    """FastAPI Dependency Injection credential verification gate.
+    
+    4. Enforce Strict Authentication: Rejects missing (None) or mismatched keys uniformly.
+    """
+    if api_key != SECRET_TOKEN:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Invalid or missing API security credentials."
+        )
 
 
 @asynccontextmanager
@@ -21,258 +48,108 @@ async def lifespan(app: FastAPI):
     yield
 
 
-api = FastAPI(
-    title="CRAG API",
-    description="RAG system with hybrid retrieval and agentic search",
-    version="2.0.0",
-    lifespan=lifespan,
-)
+app = FastAPI(title="CRAG Async API Server", version="3.0.0", lifespan=lifespan)
 
-api.add_middleware(
+# 5. Correct CORS Policies: Disabled credential passage to align cleanly with wildcard restrictions
+app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-BASE_DIR = Path(__file__).resolve().parent
-UI_HTML = BASE_DIR / "UserInterface" / "k_state_corrective_rag_runner.html"
+
+# --- Secure Global Exception Mapping Handlers ---
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    return JSONResponse(
+        status_code=exc.status_code, 
+        content={"error": "ClientRequestError", "detail": exc.detail}
+    )
 
 
-@api.middleware("http")
-async def timeout_middleware(request: Request, call_next):
-    try:
-        return await call_next(request)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        return JSONResponse(
-            status_code=500,
-            content={
-                "error": str(exc),
-                "traceback": traceback.format_exc(),
-            },
-        )
+@app.exception_handler(Exception)
+async def global_generic_exception_handler(request: Request, exc: Exception):
+    """3. Eliminate Exception Leakage: Mask raw stack traces from client exposure while logging internally."""
+    logger.error(f"UNHANDLED BACKGROUND SYSTEM EXCEPTION: {str(exc)}", exc_info=True)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"error": "InternalServerError"}
+    )
 
 
-@api.get("/")
+@app.get("/")
 async def root():
-    return {
-        "service": "CRAG API",
-        "status": "healthy",
-        "cache_enabled": cache_manager.enabled,
-        "version": "2.0.0",
-    }
+    return {"service": "CRAG Async API Engine", "status": "healthy", "cache_enabled": cache_manager.enabled}
 
 
-@api.get("/gui", response_class=HTMLResponse)
-async def gui():
-    if not UI_HTML.exists():
-        raise HTTPException(status_code=404, detail="UI HTML not found")
-    return UI_HTML.read_text(encoding="utf-8")
-
-
-@api.post("/query", response_model=QueryResponse)
+@app.post("/query", response_model=QueryResponse, dependencies=[Depends(verify_api_key)])
 async def query(request: QueryRequest, background_tasks: BackgroundTasks):
-    start_time = time.time()
-
+    # 2. Precision Latency Telemetry: Utilizing counter clocks for monotonic precision
+    start_time = time.perf_counter()
+    
     if not request.question or len(request.question.strip()) < 3:
         raise HTTPException(status_code=400, detail="Question must be at least 3 characters")
 
-    cached = None
     if request.use_cache and cache_manager.enabled:
         cached = cache_manager.get(request.question)
-
-    if cached:
-        return QueryResponse(
-            question=request.question,
-            answer=cached.answer,
-            verdict=cached.verdict,
-            reason="Cached response",
-            agentic_turns=cached.agentic_turns,
-            cached=True,
-            latency_ms=(time.time() - start_time) * 1000,
-        )
-
-    try:
-        loop = asyncio.get_event_loop()
-        result = await loop.run_in_executor(
-            None,
-            lambda: crag_app.invoke(build_initial_state(request.question)),
-        )
-
-        response = QueryResponse(
-            question=request.question,
-            answer=result.get("answer", "No answer generated"),
-            verdict=result.get("verdict", "UNKNOWN"),
-            reason=result.get("reason", ""),
-            agentic_turns=result.get("agentic_turns", 0),
-            cached=False,
-            latency_ms=(time.time() - start_time) * 1000,
-            tokens_used=result.get("total_tokens", 0),
-        )
-
-        try:
-            metrics_logger.log_query(result, latency_ms=response.latency_ms)
-        except Exception:
-            pass
-
-        if request.use_cache and cache_manager.enabled:
-            background_tasks.add_task(
-                cache_manager.set,
-                request.question,
-                response,
-                CacheTier.HOT,
-            )
-
-        return response
-    except Exception as exc:
-        print(f"Error processing query: {exc}")
-        print(traceback.format_exc())
-        raise HTTPException(status_code=500, detail=f"Internal error: {exc}")
-
-
-@api.post("/query/stream")
-async def query_stream(request: QueryRequest):
-    async def generate():
-        start_time = time.time()
-
-        def emit(payload: dict) -> str:
-            return f"data: {json.dumps(payload)}\n\n"
-
-        if not request.question or len(request.question.strip()) < 3:
-            yield emit({"type": "error", "message": "Question must be at least 3 characters"})
-            return
-
-        yield emit({"type": "start"})
-        yield emit({"type": "stage", "node": "cache_check"})
-
-        cached = None
-        if request.use_cache and cache_manager.enabled:
-            cached = cache_manager.get(request.question)
-
         if cached:
-            response = QueryResponse(
+            return QueryResponse(
                 question=request.question,
                 answer=cached.answer,
                 verdict=cached.verdict,
                 reason="Cached response",
                 agentic_turns=cached.agentic_turns,
                 cached=True,
-                latency_ms=(time.time() - start_time) * 1000,
-            )
-            yield emit({"type": "cache_hit"})
-            yield emit({"type": "result", "payload": response.model_dump()})
-            yield emit({"type": "end"})
-            return
-
-        initial_state = build_initial_state(request.question)
-        queue: asyncio.Queue = asyncio.Queue()
-        loop = asyncio.get_running_loop()
-
-        def push(item: dict | None) -> None:
-            loop.call_soon_threadsafe(queue.put_nowait, item)
-
-        def run_stream() -> None:
-            try:
-                if hasattr(crag_app, "stream"):
-                    for event in crag_app.stream(initial_state, stream_mode="updates"):
-                        push(event)
-                else:
-                    result = crag_app.invoke(initial_state)
-                    push({"__final__": result})
-            except Exception as exc:
-                push({"__error__": str(exc), "__traceback__": traceback.format_exc()})
-            finally:
-                push(None)
-
-        loop.run_in_executor(None, run_stream)
-
-        final_state = dict(initial_state)
-        while True:
-            event = await queue.get()
-            if event is None:
-                break
-            if "__error__" in event:
-                yield emit({"type": "error", "message": event.get("__error__", "Stream error")})
-                return
-            if "__final__" in event:
-                if isinstance(event["__final__"], dict):
-                    final_state.update(event["__final__"])
-                break
-            if isinstance(event, dict):
-                for node_name, node_update in event.items():
-                    yield emit({"type": "stage", "node": node_name})
-                    if isinstance(node_update, dict):
-                        final_state.update(node_update)
-                        verdict = node_update.get("verdict")
-                        if verdict:
-                            yield emit({"type": "verdict", "verdict": verdict})
-
-        try:
-            response = QueryResponse(
-                question=request.question,
-                answer=final_state.get("answer", "No answer generated"),
-                verdict=final_state.get("verdict", "UNKNOWN"),
-                reason=final_state.get("reason", ""),
-                agentic_turns=final_state.get("agentic_turns", 0),
-                cached=False,
-                latency_ms=(time.time() - start_time) * 1000,
-                tokens_used=final_state.get("total_tokens", 0),
+                latency_ms=(time.perf_counter() - start_time) * 1000,
             )
 
-            try:
-                metrics_logger.log_query(final_state, latency_ms=response.latency_ms)
-            except Exception:
-                pass
+    # Execute workflow graph asynchronously on the single-thread event loop
+    result = await crag_app.ainvoke(build_initial_state(request.question))
 
-            if request.use_cache and cache_manager.enabled:
-                try:
-                    cache_manager.set(request.question, response, CacheTier.HOT)
-                except Exception:
-                    pass
-
-            payload = response.model_dump() if hasattr(response, "model_dump") else response.dict()
-            yield emit({"type": "result", "payload": payload})
-            yield emit({"type": "end"})
-        except Exception as exc:
-            yield emit({"type": "error", "message": str(exc)})
-
-    return StreamingResponse(generate(), media_type="text/event-stream")
-
-
-@api.get("/cache/stats")
-async def cache_stats():
-    return cache_manager.get_stats()
-
-
-@api.delete("/cache/{tier}")
-async def clear_cache(tier: str):
-    valid_tiers = ["hot", "warm", "cold", "session"]
-    if tier not in valid_tiers:
-        raise HTTPException(400, f"Invalid tier. Use: {valid_tiers}")
-
-    cache_manager.clear_tier(CacheTier(tier.upper()))
-    return {"message": f"Cleared {tier} cache"}
-
-
-@api.get("/health")
-async def health():
-    return {
-        "status": "healthy",
-        "redis": cache_manager.enabled,
-        "graph": "loaded",
-    }
-
-
-if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run(
-        "api:api",
-        host="0.0.0.0",
-        port=8000,
-        reload=True,
-        log_level="info",
+    response = QueryResponse(
+        question=request.question,
+        answer=result.get("answer", "No answer generated"),
+        verdict=result.get("verdict", "INCORRECT"),
+        reason=result.get("reason", ""),
+        agentic_turns=result.get("agentic_turns", 0),
+        cached=False,
+        latency_ms=(time.perf_counter() - start_time) * 1000,
+        tokens_used=result.get("total_tokens", 0),
     )
+
+    # Save to cache tier via a non-blocking background task worker
+    if request.use_cache and cache_manager.enabled:
+        background_tasks.add_task(cache_manager.set, request.question, response, CacheTier.HOT)
+
+    return response
+
+
+@app.post("/query/stream", dependencies=[Depends(verify_api_key)])
+async def query_stream(request: QueryRequest):
+    """Asynchronous Streaming endpoint using native Server-Sent Events (SSE)."""
+    
+    async def event_generator() -> AsyncGenerator[str, None]:
+        def emit(event_type: str, data: dict) -> str:
+            return f"data: {json.dumps({'type': event_type, **data})}\n\n"
+
+        yield emit("start", {})
+        initial_state = build_initial_state(request.question)
+        
+        try:
+            # Native async streaming iteration over active LangGraph graph updates
+            async for chunk in crag_app.astream(initial_state, stream_mode="updates"):
+                for node_name, node_update in chunk.items():
+                    yield emit("stage", {"node": node_name})
+                    if "verdict" in node_update:
+                        yield emit("verdict", {"verdict": node_update["verdict"]})
+                    if "answer" in node_update:
+                        yield emit("result", {"answer": node_update["answer"]})
+            yield emit("end", {})
+        except Exception as err:
+            logger.error(f"STREAM PROCESSING ERROR: {str(err)}", exc_info=True)
+            yield emit("error", {})  # 3. Mask trace data in streaming channels
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")

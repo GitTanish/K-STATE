@@ -1,31 +1,24 @@
 from typing import List, Optional, TypedDict, Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from langchain_core.documents import Document
 
-# Concurrency Primitive Bound: Not applicable (pure data structures, 0 concurrent operations).
-# Loop Iteration Audit: Not applicable (no iterative processing logic present).
-
 class State(TypedDict, total=False):
-    """Represents the complete incremental state machine data schema.
-
-    Setting total=False allows individual nodes to update subset fields
-    without requiring all fields to be populated at START.
-    """
+    """Represents the complete incremental state machine data schema."""
     question: str
-    query_type: Literal["factual", "complex", "temporal", ""]  # Supports empty initial state
+    query_type: Literal["factual", "complex", "temporal", ""]
     query_confidence: float
-    domain: Literal["in_domain", "out_of_domain", ""]  # Required for check_domain_scope state retention
-    domain_confidence: float  # Required for high-confidence threshold gates in route_by_domain
+    domain: Literal["in_domain", "out_of_domain", ""]
+    domain_confidence: float
     retrieval_route: Literal["sparse", "dense", "hybrid", "web", ""]
     docs: List[Document]
     good_docs: List[Document]
-    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT", ""]  # Strict tracking of context quality
+    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT", ""]
     reason: str
     upper_th: float
     lower_th: float
     strips: List[str]
     kept_strips: List[str]
-    refined_context: str  # Pruned dead refined_strips field to eliminate unused channels
+    refined_context: str
     web_docs: List[Document]
     web_query: str
     answer: str
@@ -38,19 +31,67 @@ class State(TypedDict, total=False):
     doc_scores: List[float]
 
 
+# --- FastAPI Request/Response Enforcements ---
+
 class QueryRequest(BaseModel):
     question: str
     session_id: Optional[str] = None
     use_cache: bool = True
     max_turns: Optional[int] = None
 
-
 class QueryResponse(BaseModel):
     question: str
     answer: str
-    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT"]  # Enforces strict API serialization limits
+    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT"]
     reason: str
     agentic_turns: int
     cached: bool
     latency_ms: float
     tokens_used: Optional[int] = None
+
+
+# --- Pydantic LLM Validation Schemas ---
+
+class DomainClassification(BaseModel):
+    """Gating classification schema for standard ML literature domain verification."""
+    domain: Literal["in_domain", "out_of_domain"]
+    confidence: float = Field(..., ge=0.0, le=1.0)
+
+class QueryTypeClassification(BaseModel):
+    """Routes query logic pipelines by target complexity profile."""
+    type: Literal["factual", "complex", "temporal"]
+    confidence: float = Field(..., ge=0.0, le=1.0)
+
+class WebSearchQuery(BaseModel):
+    """Terse optimized query generated for web engine fallbacks."""
+    query: str
+
+class DecomposedSubqueries(BaseModel):
+    """Deconstruction target schema for multi-turn agentic planning."""
+    subqueries: List[str] = Field(..., description="List of 2-3 specific, searchable sub-questions.")
+
+class ContextEvaluationStatus(BaseModel):
+    """Agentic loop termination gate metadata check."""
+    status: Literal["COMPLETE", "PARTIAL", "INSUFFICIENT"]
+    missing: str = Field(..., description="Detailed description of what facts are missing.")
+    confidence: float = Field(..., ge=0.0, le=1.0)
+
+
+# --- Batched Performance Optimization Schemas ---
+
+class SingleDocScore(BaseModel):
+    """Individual relevance score tracking for a chunk index mapping."""
+    index: int = Field(..., description="Zero-based index of the target document chunk.")
+    score: float = Field(..., ge=0.0, le=1.0, description="Strict chunk relevance score.")
+    reason: str = Field(..., description="Direct factual justification for the score assignment.")
+
+class BatchedDocEval(BaseModel):
+    """Batches all document chunk lookups into one LLM execution window."""
+    evaluations: List[SingleDocScore]
+
+class BatchedSentenceFilter(BaseModel):
+    """Batches sentence reduction to prevent row-by-row iteration bottlenecks."""
+    kept_sentences: List[str] = Field(
+        ..., 
+        description="List of exact strings from the input sentence pool that are relevant to keep."
+    )

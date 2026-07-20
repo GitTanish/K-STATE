@@ -1,93 +1,105 @@
+# main.py
 import argparse
-import json
+import asyncio
+import logging
+import os
 import sys
-from typing import Any, Dict
 
-import requests
-from rich.console import Console
-from rich.table import Table
+import uvicorn
 
-from graph import app as crag_app
-from graph import build_initial_state
+# Configure runtime engine logging metrics
+logger = logging.getLogger("k_state.main")
+logging.basicConfig(level=logging.INFO)
 
 
-console = Console()
+def parse_arguments() -> argparse.Namespace:
+    """Parses system configuration command parameters."""
+    parser = argparse.ArgumentParser(
+        description="CRAG Engine Orchestration Entrypoint Protocol Launcher."
+    )
+    parser.add_argument(
+        "--mode",
+        choices=["server", "cli"],
+        default="server",
+        help="Execution space topology target. Launch production API server or run terminal tests.",
+    )
+    parser.add_argument(
+        "--host",
+        default="0.0.0.0",
+        help="Target IP socket boundary assignment for network bindings.",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Network listening port binding vector.",
+    )
+    parser.add_argument(
+        "--question",
+        type=str,
+        default="What is batch normalization?",
+        help="CLI evaluation probe text string used if mode is set to cli.",
+    )
+    return parser.parse_args()
 
 
-def run_direct(question: str) -> Dict[str, Any]:
-    return crag_app.invoke(build_initial_state(question))
+async def execute_cli_probe(question: str):
+    """Executes a diagnostic local query directly against the async graph pipeline."""
+    logger.info(f"Initializing local CLI test transaction for probe: '{question}'")
+    
+    # Secure runtime dependency imports locally inside runtime hooks
+    from graph import app as crag_app
+    from graph import build_initial_state
+    
+    # Formulate base state footprints
+    initial_state = build_initial_state(question)
+    
+    try:
+        # Direct execution cross validation using native asynchronous graph invocation
+        logger.info("Traversing CRAG state graph nodes asynchronously...")
+        result = await crag_app.ainvoke(initial_state)
+        
+        print("\n" + "="*50)
+        print(f"PROBE QUESTION : {result.get('question')}")
+        print(f"GRAPH VERDICT  : {result.get('verdict')}")
+        print(f"ENGINE RESPONSE: {result.get('answer')}")
+        print("="*50 + "\n")
+        
+    except Exception as err:
+        logger.error(f"CLI Terminal Probe Pipeline Failure: {err}", exc_info=True)
 
 
-def run_api(question: str, api_url: str) -> Dict[str, Any]:
-    response = requests.post(f"{api_url}/query", json={"question": question, "use_cache": True})
-    response.raise_for_status()
-    return response.json()
+def main():
+    """Application bootstrapper."""
+    args = parse_arguments()
 
-
-def print_result(result: Dict[str, Any]) -> None:
-    verdict = result.get("verdict", "UNKNOWN")
-    table = Table(title="Retrieval Info", box=None)
-    table.add_column("Metric", style="cyan")
-    table.add_column("Value")
-    table.add_row("Verdict", verdict)
-    table.add_row("Cached", "Yes" if result.get("cached") else "No")
-    table.add_row("Latency", f"{result.get('latency_ms', 0):.0f}ms")
-    table.add_row("Agentic Turns", str(result.get("agentic_turns", 0)))
-    console.print(table)
-    console.print(result.get("answer", ""))
-
-
-def interactive_cli(api_url: str, mode: str) -> None:
-    while True:
-        question = console.input("\nYour question (or 'q' to quit): ").strip()
-        if question.lower() in {"q", "quit", "exit"}:
-            return
-
-        # Guard against blank input reaching the graph/API. Without this,
-        # an empty question flows all the way into web_search_docs(""),
-        # DuckDuckGo rejects the empty query, and tenacity's @retry on
-        # web_search_docs exhausts into an unhandled-looking RetryError.
-        if not question:
-            console.print("[dim]Please enter a question (or 'q' to quit).[/]")
-            continue
-
-        try:
-            if mode == "api":
-                result = run_api(question, api_url)
-            else:
-                result = run_direct(question)
-            print_result(result)
-        except Exception as exc:
-            console.print(f"Error: {exc}")
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["cli", "api", "direct"], default="cli")
-    parser.add_argument("--api-url", default="http://localhost:8000")
-    parser.add_argument("--question", default="")
-    args = parser.parse_args()
-
-    if args.mode == "api":
-        if args.question:
-            if not args.question.strip():
-                console.print("--question cannot be empty/whitespace")
-                sys.exit(1)
-            result = run_api(args.question, args.api_url)
-            print(json.dumps(result, indent=2))
-        else:
-            interactive_cli(args.api_url, mode="api")
-        return
-
-    if args.mode == "direct":
-        if not args.question or not args.question.strip():
-            console.print("Provide --question for direct mode")
+    # Enforce token validation check constraints early before initializing client contexts
+    if not os.getenv("CRAG_SECRET_TOKEN"):
+        # Warn the context during terminal sessions, but enforce strictly when opening sockets
+        if args.mode == "server":
+            print(
+                "CRITICAL STARTUP FAILURE: 'CRAG_SECRET_TOKEN' environment variable is missing. "
+                "Execution aborted to prevent unauthenticated web listener exposures."
+            )
             sys.exit(1)
-        result = run_direct(args.question)
-        print(json.dumps(result, indent=2))
-        return
+        else:
+            logger.warning("Running CLI without active CRAG_SECRET_TOKEN environment variable values.")
 
-    interactive_cli(args.api_url, mode="direct")
+    if args.mode == "server":
+        logger.info(f"Starting production asynchronous API server context on {args.host}:{args.port}")
+        
+        # Configure uvicorn using high-concurrency event loops (uvloop/httptools proxies)
+        uvicorn.run(
+            "api:app",
+            host=args.host,
+            port=args.port,
+            workers=1,            # Set workers to 1 or spin via Gunicorn to prevent double init locks
+            loop="asyncio",       # Use standard asyncio or 'uvloop' on Linux deployment images
+            reload=False,         # Disabled in production environments to avoid multi-thread state resets
+        )
+    else:
+        # Initialize loop lifecycle context manager to run command line probes
+        asyncio.run(execute_cli_probe(args.question))
 
 
 if __name__ == "__main__":
