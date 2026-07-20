@@ -4,6 +4,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Central Observability Configurations
+os.environ['LANGCHAIN_PROJECT'] = 'K-state'
+os.environ['LANGCHAIN_TRACING_V2'] = os.getenv('LANGCHAIN_TRACING_V2', 'false')
+os.environ['LANGCHAIN_API_KEY'] = os.getenv('LANGCHAIN_API_KEY', '')
+
 
 @dataclass
 class Config:
@@ -28,22 +33,7 @@ class Config:
     books_dir: str = "books"
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
-    llm_model: str = "llama-3.1-8b-instant"
     llm_temperature: float = 0.0
-    llm_model_pool: tuple[str, ...] = ()
 
 
 config = Config()
-
-
-def _parse_model_pool(default_model: str) -> tuple[str, ...]:
-    raw = os.getenv("GROQ_MODEL_POOL", "").strip()
-    if raw:
-        models = tuple(m.strip() for m in raw.split(",") if m.strip())
-        if models:
-            return models
-    return (default_model,)
-
-
-if not config.llm_model_pool:
-    config.llm_model_pool = _parse_model_pool(config.llm_model)
