@@ -16,6 +16,7 @@ from model_router import ModelRouter
 from models import (
     BatchedDocEval,
     BatchedSentenceFilter,
+    DecomposedSubqueries,
     DomainClassification,
     QueryTypeClassification,
     State,
@@ -74,11 +75,22 @@ agentic_search_loop = AgenticSearchLoop(
 
 # --- Systematic Prompt Topographies ---
 domain_prompt = ChatPromptTemplate.from_messages([
-    ("system", "Evaluate if the question maps to standard machine learning/data science literature. Output JSON conforming to schema properties."),
+    ("system", (
+        "Evaluate if the question maps to standard machine learning/data science literature or technologies.\n"
+        "Classify the question into one of three exact categories:\n"
+        "- 'AI_THEORY': Mathematical concepts, algorithms, research theory (e.g., backpropagation, transformers, optimization).\n"
+        "- 'AI_INFRASTRUCTURE': Software, frameworks, runtimes, vector databases, deployment systems, and GPUs.\n"
+        "- 'OUT_OF_SCOPE': General software engineering or non-AI questions.\n"
+        "Output JSON conforming strictly to schema properties."
+    )),
     ("human", "Question: {question}"),
 ])
 query_type_prompt = ChatPromptTemplate.from_messages([
     ("system", "Classify the question as factual, complex, or temporal. Output JSON conforming to schema properties."),
+    ("human", "Question: {question}"),
+])
+decompose_prompt = ChatPromptTemplate.from_messages([
+    ("system", "You are an expert at breaking down complex questions into sub-questions.\nOutput JSON adhering strictly to the schema properties."),
     ("human", "Question: {question}"),
 ])
 doc_eval_prompt = ChatPromptTemplate.from_messages([
@@ -104,15 +116,6 @@ def decompose_to_sentences(text: str) -> List[str]:
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if len(s.strip()) >= 25]
 
 
-def is_future_event(question: str) -> bool:
-    q = question.lower()
-    if "gpt-5" in q or "gpt5" in q or "gpt-6" in q or "gpt-7" in q: 
-        return True
-    if any(ind in q for ind in ["upcoming", "future", "next year", "latest"]): 
-        return True
-    return bool(re.findall(r"20(2[6-9]|3[0-9])", q))
-
-
 # --- Optimized Asynchronous Node Operations ---
 
 async def check_domain_scope(state: State, config: RunnableConfig) -> State:
@@ -122,20 +125,12 @@ async def check_domain_scope(state: State, config: RunnableConfig) -> State:
         )
         return {**state, "domain": res.domain, "domain_confidence": res.confidence}
     except Exception:
-        return {**state, "domain": "out_of_domain", "domain_confidence": 1.0}
+        logger.exception("Domain classification failed.")
+        return {**state, "domain": "OUT_OF_SCOPE", "domain_confidence": 1.0, "reason": "classification_error"}
 
 
 async def retrieve(state: State, config: RunnableConfig) -> State:
     q = state["question"]
-    
-    # Core Protection: Short-circuit tracking metrics if query points to unavailable horizons
-    if is_future_event(q):
-        return {
-            **state,
-            "query_type": "temporal",
-            "verdict": "UNSUPPORTED",
-            "reason": "Query targets future unreleased software horizons."
-        }
 
     try:
         class_res: QueryTypeClassification = await router.ainvoke_prompt(
@@ -147,19 +142,42 @@ async def retrieve(state: State, config: RunnableConfig) -> State:
 
     # Offload index traversal processing safely to background thread pools
     docs = await asyncio.to_thread(hybrid_retriever.hybrid_search, q)
-
-    if q_type == "complex":
-        agentic_res = await agentic_search_loop.agentic_search(q, docs, config_run=config)
-        return {
-            **state, 
-            "query_type": q_type, 
-            "docs": agentic_res["all_docs"], 
-            "agentic_turns": agentic_res["turns"], 
-            "agentic_context": agentic_res["context"], 
-            "subqueries": agentic_res["subqueries"]
-        }
-
     return {**state, "query_type": q_type, "docs": docs, "agentic_turns": 0}
+
+
+async def decompose_subqueries_node(state: State, config: RunnableConfig) -> State:
+    """Decomposes a complex query into targeted sub-questions for multi-turn retrieval."""
+    q = state["question"]
+    try:
+        res: DecomposedSubqueries = await router.ainvoke_prompt(
+            Stage.QUERY_REWRITE, decompose_prompt, {"question": q}, DecomposedSubqueries, config=config
+        )
+        subqueries = res.subqueries
+    except Exception:
+        subqueries = [q]
+
+    return {**state, "subqueries": subqueries, "agentic_turns": 0}
+
+
+async def execute_agentic_turn_node(state: State, config: RunnableConfig) -> State:
+    """Executes one iteration of subquery retrieval and appends hits to agentic_context."""
+    turns = state.get("agentic_turns", 0) + 1
+    subqueries = state.get("subqueries", [])
+    current_q = subqueries[turns - 1] if 0 < turns <= len(subqueries) else state["question"]
+
+    # Execute hybrid search for the subquery
+    sub_docs = await asyncio.to_thread(hybrid_retriever.hybrid_search, current_q)
+    all_docs = state.get("docs", []) + sub_docs
+
+    # Compile updated context string
+    new_context = "\n\n".join(d.page_content for d in all_docs)
+
+    return {
+        **state,
+        "docs": all_docs,
+        "agentic_turns": turns,
+        "agentic_context": new_context
+    }
 
 
 async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
@@ -249,8 +267,10 @@ async def generate(state: State, config: RunnableConfig) -> State:
 async def fail_node(state: State) -> State:
     """Unified operational funnel processing all system exclusions predictably."""
     reason = state.get("reason")
-    if state.get("domain") == "out_of_domain":
-        ans = "I'm specialized in machine learning and AI architecture. This question is outside my target domain scope."
+    if reason == "classification_error":
+        ans = "I'm temporarily unable to determine whether this question is within my supported domain."
+    elif state.get("domain") == "OUT_OF_SCOPE":
+        ans = "This question is outside my supported AI domain."
     elif reason and "future" in reason.lower():
         ans = "This query targets future or unreleased AI horizons that are currently unsupported by my indexing baseline."
     else:
@@ -267,7 +287,7 @@ async def fail_node(state: State) -> State:
 
 def route_by_domain(state: State) -> str:
     """Strict Domain firewall routing gatekeeper."""
-    if state.get("domain") == "out_of_domain":
+    if state.get("domain") == "OUT_OF_SCOPE":
         return "out_of_domain"
     return "in_domain"
 
@@ -277,21 +297,35 @@ def route_by_retrieval_quality(state: State) -> str:
     if state.get("verdict") == "UNSUPPORTED":
         return "fail"
         
-    # If a complex agent turn already compiled an integrated context patch, proceed straight to refinement
-    if state.get("agentic_context"):
-        return "refine"
+    if state.get("query_type") == "complex":
+        return "decompose_subqueries"
         
     return "eval_each_doc"
 
 
+def route_agentic_turn(state: State) -> str:
+    """Routes multi-turn agentic decomposition iterations."""
+    turns = state.get("agentic_turns", 0)
+    subqueries = state.get("subqueries", [])
+    max_turns = min(config.max_agentic_turns, len(subqueries)) if subqueries else 1
+    if turns < max_turns:
+        return "execute_agentic_turn"
+    return "eval_each_doc"
+
+
 def route_by_evaluation_verdict(state: State) -> str:
-    """Routes execution paths by measuring evidence density scores."""
+    """Corrective RAG Decision Matrix:
+    
+    - CORRECT: High-density local context -> Proceed to refine and generate.
+    - AMBIGUOUS: Partial local context -> Rewrite query & fetch web search to augment.
+    - INCORRECT: Zero/garbage local context -> Rewrite query & fetch web search as full fallback.
+    """
     verdict = state.get("verdict")
     if verdict == "CORRECT":
         return "refine"
-    elif verdict == "AMBIGUOUS":
-        # Missing context components for relevant queries triggered web recovery
+    elif verdict in ("AMBIGUOUS", "INCORRECT"):
         return "rewrite_query"
+    
     return "fail"
 
 
@@ -301,6 +335,8 @@ def build_graph():
     # Register Node Elements
     g.add_node("check_domain_scope", check_domain_scope)
     g.add_node("retrieve", retrieve)
+    g.add_node("decompose_subqueries", decompose_subqueries_node)
+    g.add_node("execute_agentic_turn", execute_agentic_turn_node)
     g.add_node("eval_each_doc", eval_each_doc_node)
     g.add_node("rewrite_query", rewrite_query_node)
     g.add_node("web_search", web_search)
@@ -326,13 +362,25 @@ def build_graph():
         "retrieve",
         route_by_retrieval_quality,
         {
+            "decompose_subqueries": "decompose_subqueries",
             "eval_each_doc": "eval_each_doc",
-            "refine": "refine",
             "fail": "fail"
         }
     )
+
+    # 3. Multi-Turn Subquery Agentic Decomposition Loop
+    g.add_edge("decompose_subqueries", "execute_agentic_turn")
+
+    g.add_conditional_edges(
+        "execute_agentic_turn",
+        route_agentic_turn,
+        {
+            "execute_agentic_turn": "execute_agentic_turn",
+            "eval_each_doc": "eval_each_doc"
+        }
+    )
     
-    # 3. Post-Evaluation Branching (Corrective RAG Core Decision Matrix)
+    # 4. Post-Evaluation Branching (Corrective RAG Core Decision Matrix)
     g.add_conditional_edges(
         "eval_each_doc",
         route_by_evaluation_verdict,
@@ -343,7 +391,7 @@ def build_graph():
         }
     )
     
-    # 4. Data Extraction Extension Pathways
+    # 5. Data Extraction Extension Pathways
     g.add_edge("rewrite_query", "web_search")
     g.add_edge("web_search", "refine")
     g.add_edge("refine", "generate")
@@ -361,7 +409,7 @@ def build_initial_state(question: str) -> State:
     return {
         "question": question, "query_type": "", "query_confidence": 0.0, "domain": "", "domain_confidence": 0.0,
         "retrieval_route": "", "docs": [], "good_docs": [], "verdict": "", "reason": "",
-        "upper_th": config.upper_th, "lower_th": config.lower_th, "strips": [], "kept_strips": [],
+        "upper_th": config.upper_th, "lower_th": config.lower_th,
         "refined_context": "", "web_docs": [], "web_query": "", "answer": "", "agentic_turns": 0,
         "agentic_context": "", "subqueries": [], "total_tokens": 0, "prompt_tokens": 0, "completion_tokens": 0, "doc_scores": []
     }

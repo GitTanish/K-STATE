@@ -78,7 +78,8 @@ def load_bm25(chunks: List[Document]) -> BM25Okapi:
 
 
 def load_vector_store(embeddings) -> Tuple[FAISS, List[Document], BM25Okapi]:
-    if os.path.exists(config.faiss_persist_dir):
+    faiss_file = os.path.join(config.faiss_persist_dir, "index.faiss")
+    if os.path.exists(config.faiss_persist_dir) and os.path.exists(faiss_file):
         vector_store = FAISS.load_local(
             config.faiss_persist_dir,
             embeddings,
@@ -112,16 +113,17 @@ class HybridRetriever:
     def _tokenize(self, text: str) -> List[str]:
         return tokenize_text(text)
 
-    def hybrid_search(self, query: str) -> List[Document]:
-        dense_results = self.vector_store.similarity_search_with_score(query, k=self.k)
+    def hybrid_search(self, query: str, k: int | None = None) -> List[Document]:
+        target_k = k or self.k
+        dense_results = self.vector_store.similarity_search_with_score(query, k=target_k)
         tokenized_query = self._tokenize(query)
         bm25_scores = self.bm25.get_scores(tokenized_query)
         sparse_results = sorted(
             enumerate(bm25_scores),
             key=lambda x: x[1],
             reverse=True,
-        )[: self.k]
-        return self._rrf_fusion(dense_results, sparse_results)
+        )[: target_k]
+        return self._rrf_fusion(dense_results, sparse_results, target_k=target_k)
 
     def dense_search(self, query: str, k: int | None = None) -> List[Document]:
         target_k = k or config.top_k
@@ -142,20 +144,21 @@ class HybridRetriever:
         self,
         dense_results: List[Tuple[Document, float]],
         sparse_results: List[Tuple[int, float]],
-        k: int = 60,
+        rrf_k: int = 60,
+        target_k: int | None = None,
     ) -> List[Document]:
         scores: Dict[str, float] = {}
         docs_by_id: Dict[str, Document] = {}
 
         for rank, (doc, _) in enumerate(dense_results):
             doc_id = get_doc_hash(doc)
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank + 1)
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank + 1)
             docs_by_id[doc_id] = doc
 
         for rank, (idx, _) in enumerate(sparse_results):
             doc = self.chunks[idx]
             doc_id = get_doc_hash(doc)
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank + 1)
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank + 1)
             if doc_id not in docs_by_id:
                 docs_by_id[doc_id] = doc
 
@@ -164,7 +167,8 @@ class HybridRetriever:
             key=lambda x: x[1],
             reverse=True,
         )
-        return [doc for doc, _ in sorted_docs[: config.top_k]]
+        limit = target_k or config.top_k
+        return [doc for doc, _ in sorted_docs[:limit]]
 
 
 class AgenticSearchLoop:
@@ -248,46 +252,13 @@ class AgenticSearchLoop:
             return out_docs
 
     async def agentic_search(self, question: str, initial_docs: List[Document] = None, config_run: Optional[RunnableConfig] = None) -> Dict[str, Any]:
+        """Legacy helper function; multi-turn execution is now native in StateGraph nodes."""
         all_docs = list(initial_docs) if initial_docs else []
         context = "\n\n".join([d.page_content for d in all_docs])
-        previous_subqueries: List[str] = []
-        seen_hashes = {get_doc_hash(d) for d in all_docs}
-
-        turn = 0
-        eval_result = {"status": "INSUFFICIENT", "missing": "Initial execution initialization.", "confidence": 0.0}
-
-        for turn in range(1, self.max_turns + 1):
-            eval_result = await self.evaluate_context(question, context, config_run=config_run)
-            if eval_result["status"] == "COMPLETE" and eval_result["confidence"] > 0.7:
-                break
-
-            missing_info = eval_result.get("missing", "")
-            decompose_input = f"Original: {question}\nMissing: {missing_info}"
-            subqueries = await self.decompose_question(decompose_input, "\n".join(previous_subqueries[-3:]), config_run=config_run)
-            previous_subqueries.extend(subqueries)
-
-            tasks = [self._async_fetch_subquery(sq, config_run=config_run) for sq in subqueries]
-            fanned_results = await asyncio.gather(*tasks, return_exceptions=True)
-
-            fresh_turn_docs: List[Document] = []
-            for doc_list in fanned_results:
-                if isinstance(doc_list, Exception): continue
-                for d in doc_list:
-                    h = get_doc_hash(d)
-                    if h not in seen_hashes:
-                        seen_hashes.add(h)
-                        fresh_turn_docs.append(d)
-                        all_docs.append(d)
-
-            if fresh_turn_docs:
-                fresh_context_chunk = "\n\n".join([d.page_content for d in fresh_turn_docs])
-                combined_payload = f"=== CURRENT WORKING CONTEXT ===\n{context}\n\n=== NEW EVIDENCE ===\n{fresh_context_chunk}"
-                context = await self.self_edit_context(combined_payload, question, config_run=config_run)
-
         return {
             "all_docs": all_docs,
             "context": context,
-            "turns": turn,
-            "evaluation": eval_result,
-            "subqueries": previous_subqueries,
+            "turns": 1,
+            "evaluation": {"status": "COMPLETE"},
+            "subqueries": [question],
         }

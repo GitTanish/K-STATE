@@ -1,0 +1,754 @@
+{
+  "questions": [
+    {
+      "id": "q001",
+      "question": "How does the sum-of-squares error function penalize the difference between model predictions and target values in polynomial curve fitting?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          5,
+          5
+        ]
+      ],
+      "expected_evidence": "One simple choice of error function, which is widely used, is given by the sum of the squares of the errors between the predictions",
+      "difficulty": "easy",
+      "chapter": "Introduction",
+      "topic": "Polynomial Curve Fitting"
+    },
+    {
+      "id": "q002",
+      "question": "How are the sum rule and product rule defined in formal probability theory?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          14,
+          14
+        ]
+      ],
+      "expected_evidence": "Here p(X, Y ) is a joint probability and is verbalized as “the probability of X and Y ”.",
+      "difficulty": "easy",
+      "chapter": "Introduction",
+      "topic": "Probability Theory"
+    },
+    {
+      "id": "q003",
+      "question": "How is the Kullback-Leibler (KL) divergence defined between two probability distributions?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          55,
+          55
+        ]
+      ],
+      "expected_evidence": "This is known as the relative entropy or Kullback-Leibler divergence, or KL divergence (Kullback and Leibler, 1951), between the distributions p(x) and q(x).",
+      "difficulty": "easy",
+      "chapter": "Introduction",
+      "topic": "Information Theory"
+    },
+    {
+      "id": "q004",
+      "question": "How does the K-means clustering algorithm partition the training set?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          424,
+          424
+        ]
+      ],
+      "expected_evidence": "The K-means clustering algorithm divides the training set into K different clusters of examples that are near each other.",
+      "difficulty": "easy",
+      "chapter": "Mixture Models and EM",
+      "topic": "K-Means Clustering"
+    },
+    {
+      "id": "q005",
+      "question": "What is the condition for a function to be considered a valid kernel in kernel methods?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          294,
+          294
+        ]
+      ],
+      "expected_evidence": "A function k(x, x′) is a valid kernel if it corresponds to an inner product in some feature space.",
+      "difficulty": "easy",
+      "chapter": "Kernel Methods",
+      "topic": "Kernel Construction"
+    },
+    {
+      "id": "q006",
+      "question": "How does the maximum likelihood framework estimate the variance of a Gaussian distribution?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          27,
+          27
+        ]
+      ],
+      "expected_evidence": "The maximum likelihood solution for the variance in the form of a sample variance measured with respect to the sample mean",
+      "difficulty": "medium",
+      "chapter": "Introduction",
+      "topic": "Gaussian Distribution"
+    },
+    {
+      "id": "q007",
+      "question": "Why is the Dirichlet distribution considered the conjugate prior for the multinomial distribution?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          76,
+          76
+        ]
+      ],
+      "expected_evidence": "By inspection of the form of the multinomial distribution, we see that the conjugate prior is given by",
+      "difficulty": "medium",
+      "chapter": "Probability Distributions",
+      "topic": "Dirichlet Distribution"
+    },
+    {
+      "id": "q008",
+      "question": "How does Student's t-distribution provide robustness against outliers compared to a standard Gaussian?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          103,
+          103
+        ]
+      ],
+      "expected_evidence": "This gives the t-distribution an important property called robustness, which means that it is much less sensitive than the Gaussian to the presence of a few data points which are outliers.",
+      "difficulty": "medium",
+      "chapter": "Probability Distributions",
+      "topic": "Student's t-distribution"
+    },
+    {
+      "id": "q009",
+      "question": "How is the cross-entropy error function derived for logistic regression through maximum likelihood estimation?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          206,
+          206
+        ]
+      ],
+      "expected_evidence": "which gives the cross-entropy error function in the form",
+      "difficulty": "medium",
+      "chapter": "Probabilistic Discriminative Models",
+      "topic": "Logistic Regression"
+    },
+    {
+      "id": "q010",
+      "question": "How are marginal distributions simplified for partitioned multivariate Gaussians?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          88,
+          88
+        ]
+      ],
+      "expected_evidence": "The marginal distribution over a subset of the components of a Gaussian random vector takes a particularly simple form when expressed in terms of the partitioned covariance matrix.",
+      "difficulty": "hard",
+      "chapter": "Probability Distributions",
+      "topic": "Partitioned Gaussians"
+    },
+    {
+      "id": "q011",
+      "question": "How is the von Mises distribution derived to model continuous periodic variables?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          107,
+          107
+        ]
+      ],
+      "expected_evidence": "The von Mises distribution can be derived by considering a two-dimensional Gaussian of the form (2.173), whose density contours are shown in blue and conditioning on the unit circle shown in red.",
+      "difficulty": "hard",
+      "chapter": "Probability Distributions",
+      "topic": "Periodic Variables"
+    },
+    {
+      "id": "q012",
+      "question": "How is the expected squared loss decomposed in the bias-variance tradeoff?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          149,
+          149
+        ]
+      ],
+      "expected_evidence": "We see that the expected squared difference between y(x;D) and the regression function h(x) can be expressed as the sum of two terms.",
+      "difficulty": "hard",
+      "chapter": "The Bias-Variance Decomposition",
+      "topic": "Bias-Variance Tradeoff"
+    },
+    {
+      "id": "q013",
+      "question": "How does the Newton-Raphson optimization method apply to iterative reweighted least squares?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          207,
+          207
+        ]
+      ],
+      "expected_evidence": "The Newton-Raphson update, for minimizing a function E(w), takes the form (Fletcher, 1987; Bishop and Nabney, 2008) w(new) = w(old) − H−1∇E(w).",
+      "difficulty": "hard",
+      "chapter": "Probabilistic Discriminative Models",
+      "topic": "IRLS Optimization"
+    },
+    {
+      "id": "q014",
+      "question": "How do Gaussian processes for regression define predictive distributions without parametric weight estimation?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          306,
+          306
+        ]
+      ],
+      "expected_evidence": "Here we consider the application of Gaussian processes to regression problems.",
+      "difficulty": "hard",
+      "chapter": "Kernel Methods",
+      "topic": "Gaussian Process Regression"
+    },
+    {
+      "id": "q015",
+      "question": "How does the general EM algorithm formulation use latent variables to maximize marginal likelihood?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          450,
+          450
+        ]
+      ],
+      "expected_evidence": "The expectation-maximization (EM) algorithm is an iterative method for finding maximum likelihood estimates",
+      "difficulty": "hard",
+      "chapter": "Mixture Models and EM",
+      "topic": "General EM Algorithm"
+    },
+    {
+      "id": "q016",
+      "question": "How does variational inference approximate intractable posterior distributions?",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          462,
+          462
+        ]
+      ],
+      "expected_evidence": "The central idea behind variational inference is to approximate the true posterior distribution p(Z|X) by a simpler distribution q(Z).",
+      "difficulty": "hard",
+      "chapter": "Approximate Inference",
+      "topic": "Variational Inference"
+    },
+    {
+      "id": "q017",
+      "question": "How does numerical overflow and underflow impact the stable computation of the softmax function?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          81,
+          81
+        ]
+      ],
+      "expected_evidence": "One example of a function that must be stabilized against underflow and overflow is the softmax function.",
+      "difficulty": "easy",
+      "chapter": "Numerical Computation",
+      "topic": "Overflow and Underflow"
+    },
+    {
+      "id": "q018",
+      "question": "What are the implications of the No Free Lunch theorem for machine learning algorithms?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          116,
+          116
+        ]
+      ],
+      "expected_evidence": "The no free lunch theorem for machine learning (Wolpert 1996, ) states that, averaged over all possible data generating distributions, every classification algorithm has the same error rate",
+      "difficulty": "easy",
+      "chapter": "Machine Learning Basics",
+      "topic": "No Free Lunch Theorem"
+    },
+    {
+      "id": "q019",
+      "question": "What is the structural difference between Singular Value Decomposition (SVD) and Eigendecomposition?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          44,
+          44
+        ]
+      ],
+      "expected_evidence": "The singular value decomposition (SVD) provides another way to factorize a matrix, into singular vectors and singular values.",
+      "difficulty": "medium",
+      "chapter": "Linear Algebra",
+      "topic": "Matrix Decomposition"
+    },
+    {
+      "id": "q020",
+      "question": "How do first-order and second-order optimization algorithms differ in their usage of gradient and Hessian information?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          92,
+          92
+        ]
+      ],
+      "expected_evidence": "Optimization algorithms that use only the gradient, such as gradient descent, are called first-order optimization algorithms.",
+      "difficulty": "medium",
+      "chapter": "Numerical Computation",
+      "topic": "Gradient-Based Optimization"
+    },
+    {
+      "id": "q021",
+      "question": "How do L1 and L2 parameter norm penalties produce different regularization effects including sparsity versus shrinkage?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          232,
+          232
+        ]
+      ],
+      "expected_evidence": "The L1 norm is commonly used in machine learning when the difference between zero and nonzero elements is very important.",
+      "difficulty": "medium",
+      "chapter": "Regularization for Deep Learning",
+      "topic": "Parameter Norm Penalties"
+    },
+    {
+      "id": "q022",
+      "question": "How does dropout regularization approximate ensemble training by randomly disabling hidden units during forward propagation?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          258,
+          258
+        ]
+      ],
+      "expected_evidence": "Dropout provides a computationally inexpensive but powerful method of regularizing a broad family of models.",
+      "difficulty": "medium",
+      "chapter": "Regularization for Deep Learning",
+      "topic": "Dropout"
+    },
+    {
+      "id": "q023",
+      "question": "How do adaptive learning rate optimizers like Adam combine momentum and per-parameter scaling for efficient training?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          308,
+          308
+        ]
+      ],
+      "expected_evidence": "Adam can be viewed as a combination of RMSProp and momentum",
+      "difficulty": "medium",
+      "chapter": "Optimization for Training Deep Models",
+      "topic": "Adam Optimizer"
+    },
+    {
+      "id": "q024",
+      "question": "How does the convolution operation achieve parameter sharing and translation equivariance in convolutional neural networks?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          335,
+          335
+        ]
+      ],
+      "expected_evidence": "Convolutional neural networks are a specialized kind of neural network for processing data that has a known, grid-like topology.",
+      "difficulty": "medium",
+      "chapter": "Convolutional Networks",
+      "topic": "Convolution Motivation"
+    },
+    {
+      "id": "q025",
+      "question": "How does pooling in convolutional networks provide invariance to small translations and reduce computational cost?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          339,
+          339
+        ]
+      ],
+      "expected_evidence": "The pooling operation can be thought of as replacing a set of parameters with their maximum or average.",
+      "difficulty": "medium",
+      "chapter": "Convolutional Networks",
+      "topic": "Pooling Operations"
+    },
+    {
+      "id": "q026",
+      "question": "How do denoising autoencoders learn robust representations by reconstructing clean inputs from corrupted observations?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          510,
+          510
+        ]
+      ],
+      "expected_evidence": "A denoising autoencoder is trained to reconstruct the original input from a corrupted version of it.",
+      "difficulty": "medium",
+      "chapter": "Autoencoders",
+      "topic": "Denoising Autoencoders"
+    },
+    {
+      "id": "q027",
+      "question": "How do Monte Carlo methods approximate expectations and integrals through random sampling from probability distributions?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          590,
+          590
+        ]
+      ],
+      "expected_evidence": "Monte Carlo methods are a broad class of algorithms that use repeated random sampling to obtain numerical results.",
+      "difficulty": "medium",
+      "chapter": "Monte Carlo Methods",
+      "topic": "Monte Carlo Sampling"
+    },
+    {
+      "id": "q028",
+      "question": "What are the Karush-Kuhn-Tucker (KKT) conditions required for constrained optimization?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          94,
+          94
+        ]
+      ],
+      "expected_evidence": "The Karush–Kuhn–Tucker (KKT) approach1 provides a very general solution to constrained optimization.",
+      "difficulty": "hard",
+      "chapter": "Numerical Computation",
+      "topic": "Constrained Optimization"
+    },
+    {
+      "id": "q029",
+      "question": "How does the universal approximation theorem relate network depth to the efficiency of representing complex functions?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          198,
+          198
+        ]
+      ],
+      "expected_evidence": "The universal approximation theorem (Hornik et al., 1989; Cybenko, 1989) states that a feedforward network with a linear output layer and at least one hidden layer with any “squashing” activation function",
+      "difficulty": "hard",
+      "chapter": "Deep Feedforward Networks",
+      "topic": "Universal Approximation"
+    },
+    {
+      "id": "q030",
+      "question": "What are the primary challenges in neural network optimization including ill-conditioning, local minima, and saddle points?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          283,
+          283
+        ]
+      ],
+      "expected_evidence": "For many high-dimensional non-convex functions, local minima are actually much less of a problem than saddle points.",
+      "difficulty": "hard",
+      "chapter": "Optimization for Training Deep Models",
+      "topic": "Optimization Challenges"
+    },
+    {
+      "id": "q031",
+      "question": "How does the encoder-decoder architecture enable variable-length sequence-to-sequence mapping for tasks like machine translation?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          396,
+          396
+        ]
+      ],
+      "expected_evidence": "The encoder-decoder architecture is a general framework for mapping variable-length sequences to variable-length sequences.",
+      "difficulty": "hard",
+      "chapter": "Sequence Modeling: Recurrent and Recursive Nets",
+      "topic": "Encoder-Decoder Architecture"
+    },
+    {
+      "id": "q032",
+      "question": "How do Markov chain Monte Carlo methods construct ergodic chains that converge to specified target distributions?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          595,
+          595
+        ]
+      ],
+      "expected_evidence": "In Markov chain Monte Carlo methods, we construct a Markov chain that has the desired distribution as its stationary distribution.",
+      "difficulty": "hard",
+      "chapter": "Monte Carlo Methods",
+      "topic": "MCMC Methods"
+    },
+    {
+      "id": "q033",
+      "question": "How do LSTM cells and gated recurrent units use gating mechanisms to control information flow and mitigate vanishing gradients?",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          408,
+          408
+        ]
+      ],
+      "expected_evidence": "The long short-term memory (LSTM) network is one of the most successful recurrent neural networks",
+      "difficulty": "hard",
+      "chapter": "Sequence Modeling: Recurrent and Recursive Nets",
+      "topic": "LSTM and Gated RNNs"
+    },
+    {
+      "id": "q034",
+      "question": "What are the key operational differences between supervised, unsupervised, and reinforcement learning systems?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          8,
+          8
+        ]
+      ],
+      "expected_evidence": "In supervised learning, the training data you feed to the algorithm includes the desired solutions, called labels",
+      "difficulty": "easy",
+      "chapter": "The Machine Learning Landscape",
+      "topic": "Learning Paradigms"
+    },
+    {
+      "id": "q035",
+      "question": "How does stratified sampling eliminate sampling bias during dataset train/test splits?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          51,
+          51
+        ]
+      ],
+      "expected_evidence": "the population is divided into homogeneous subgroups called strata, and the right number of instances is sampled from each stratum to guarantee that the test set is representative of the overall population.",
+      "difficulty": "easy",
+      "chapter": "End-to-End Machine Learning Project",
+      "topic": "Stratified Sampling"
+    },
+    {
+      "id": "q036",
+      "question": "How are precision, recall, and the F1 score calculated and interpreted in binary classification?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          86,
+          86
+        ]
+      ],
+      "expected_evidence": "precision is the accuracy of the positive predictions",
+      "difficulty": "easy",
+      "chapter": "Classification",
+      "topic": "Precision and Recall"
+    },
+    {
+      "id": "q037",
+      "question": "How do Batch Gradient Descent, Stochastic Gradient Descent, and Mini-batch Gradient Descent differ in convergence and computation?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          114,
+          114
+        ]
+      ],
+      "expected_evidence": "Batch Gradient Descent uses the whole training set to compute the gradients at every step",
+      "difficulty": "easy",
+      "chapter": "Training Models",
+      "topic": "Gradient Descent Variants"
+    },
+    {
+      "id": "q038",
+      "question": "How do hard voting and soft voting classifiers combine predictions from diverse machine learning models?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          181,
+          181
+        ]
+      ],
+      "expected_evidence": "the majority-vote classification is called hard voting",
+      "difficulty": "easy",
+      "chapter": "Ensemble Learning and Random Forests",
+      "topic": "Voting Classifiers"
+    },
+    {
+      "id": "q039",
+      "question": "How does K-fold cross-validation provide a more reliable estimate of generalization performance than a single train-test split?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          69,
+          69
+        ]
+      ],
+      "expected_evidence": "K-fold cross-validation is a technique that splits the training set into K distinct subsets called folds",
+      "difficulty": "easy",
+      "chapter": "End-to-End Machine Learning Project",
+      "topic": "Cross-Validation"
+    },
+    {
+      "id": "q040",
+      "question": "How do Scikit-Learn transformation pipelines chain data preprocessing steps including imputation, scaling, and feature engineering?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          66,
+          66
+        ]
+      ],
+      "expected_evidence": "Many data transformation steps need to be executed in the right order. Fortunately, Scikit-Learn provides the Pipeline class to help with such sequences of transformations.",
+      "difficulty": "easy",
+      "chapter": "End-to-End Machine Learning Project",
+      "topic": "Transformation Pipelines"
+    },
+    {
+      "id": "q041",
+      "question": "How does the ROC curve visualize the tradeoff between true positive rate and false positive rate across classification thresholds?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          91,
+          91
+        ]
+      ],
+      "expected_evidence": "The ROC curve plots the true positive rate (another name for recall) against the false positive rate.",
+      "difficulty": "easy",
+      "chapter": "Classification",
+      "topic": "ROC Curve Analysis"
+    },
+    {
+      "id": "q042",
+      "question": "How do Ridge Regression, Lasso Regression, and Elastic Net regularize linear model weights?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          127,
+          127
+        ]
+      ],
+      "expected_evidence": "Ridge Regression is a regularized version of Linear Regression",
+      "difficulty": "medium",
+      "chapter": "Training Models",
+      "topic": "Regularized Linear Models"
+    },
+    {
+      "id": "q043",
+      "question": "How do Support Vector Machines construct soft margin decision boundaries and apply polynomial kernels?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          146,
+          146
+        ]
+      ],
+      "expected_evidence": "The objective is to find a good balance between keeping the street as large as possible and limiting the margin violations",
+      "difficulty": "medium",
+      "chapter": "Support Vector Machines",
+      "topic": "Kernelized SVM"
+    },
+    {
+      "id": "q044",
+      "question": "How does Gini Impurity compare to Entropy as a splitting criterion in the CART algorithm for Decision Trees?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          171,
+          171
+        ]
+      ],
+      "expected_evidence": "The CART training algorithm first splits the training set in two subsets using a single feature k and a threshold tk",
+      "difficulty": "medium",
+      "chapter": "Decision Trees",
+      "topic": "CART Algorithm"
+    },
+    {
+      "id": "q045",
+      "question": "How do Bagging, Pasting, and Random Forests reduce variance across decision tree ensembles?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          189,
+          189
+        ]
+      ],
+      "expected_evidence": "A Random Forest is an ensemble of Decision Trees, generally trained via the bagging method",
+      "difficulty": "medium",
+      "chapter": "Ensemble Learning and Random Forests",
+      "topic": "Random Forests"
+    },
+    {
+      "id": "q046",
+      "question": "How does Principal Component Analysis preserve variance when projecting data to lower dimensions?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          211,
+          211
+        ]
+      ],
+      "expected_evidence": "It seems reasonable to select the axis that preserves the maximum amount of variance, as it will most likely lose less information than the other projections.",
+      "difficulty": "medium",
+      "chapter": "Dimensionality Reduction",
+      "topic": "PCA Variance Preservation"
+    },
+    {
+      "id": "q047",
+      "question": "How does AdaBoost sequentially train weak learners with instance weight updates to minimize exponential loss?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          192,
+          192
+        ]
+      ],
+      "expected_evidence": "The relative weight of misclassified instances is then increased.",
+      "difficulty": "medium",
+      "chapter": "Ensemble Learning and Random Forests",
+      "topic": "AdaBoost"
+    },
+    {
+      "id": "q048",
+      "question": "How does gradient boosting fit new predictors to the residual errors of previous models in an additive ensemble?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          195,
+          195
+        ]
+      ],
+      "expected_evidence": "this method tries to fit the new predictor to the residual errors made by the previous predictor.",
+      "difficulty": "medium",
+      "chapter": "Ensemble Learning and Random Forests",
+      "topic": "Gradient Boosting"
+    },
+    {
+      "id": "q049",
+      "question": "How does deep Q-learning combine Q-value estimation with deep neural networks for reinforcement learning in complex environments?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          460,
+          460
+        ]
+      ],
+      "expected_evidence": "The Deep Q-Network (DQN) algorithm was developed by DeepMind",
+      "difficulty": "hard",
+      "chapter": "Reinforcement Learning",
+      "topic": "Deep Q-Learning"
+    },
+    {
+      "id": "q050",
+      "question": "What is Batch Normalization and how does it optimize deep neural network training?",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          282,
+          282
+        ]
+      ],
+      "expected_evidence": "The technique consists of adding an operation in the model just before the activation function of each layer, simply zero-centering and normalizing the inputs",
+      "difficulty": "medium",
+      "chapter": "Training Deep Neural Nets",
+      "topic": "Batch Normalization"
+    }
+  ]
+}

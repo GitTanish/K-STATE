@@ -66,12 +66,12 @@ def test_decompose_to_sentences():
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
 async def test_check_domain_scope(mock_ainvoke):
-    mock_ainvoke.return_value = DomainClassification(domain="in_domain", confidence=0.98)
+    mock_ainvoke.return_value = DomainClassification(domain="AI_THEORY", confidence=0.98)
     
     state = {"question": "What is SGD?"}
     res = await check_domain_scope(state, MagicMock())
     
-    assert res["domain"] == "in_domain"
+    assert res["domain"] == "AI_THEORY"
     assert res["domain_confidence"] == 0.98
 
 @pytest.mark.anyio
@@ -82,8 +82,9 @@ async def test_check_domain_scope_fallback(mock_ainvoke):
     state = {"question": "What is SGD?"}
     res = await check_domain_scope(state, MagicMock())
     
-    assert res["domain"] == "out_of_domain"
+    assert res["domain"] == "OUT_OF_SCOPE"
     assert res["domain_confidence"] == 1.0
+    assert res["reason"] == "classification_error"
 
 @pytest.mark.anyio
 async def test_retrieve_future_short_circuit():
@@ -239,10 +240,14 @@ async def test_generate_fallback(mock_ainvoke):
 
 @pytest.mark.anyio
 async def test_fail_node():
-    state = {"verdict": "AMBIGUOUS", "domain": "out_of_domain"}
+    state_err = {"verdict": "UNSUPPORTED", "reason": "classification_error"}
+    res_err = await fail_node(state_err)
+    assert "temporarily unable to determine" in res_err["answer"]
+
+    state = {"verdict": "AMBIGUOUS", "domain": "OUT_OF_SCOPE"}
     res = await fail_node(state)
     assert res["verdict"] == "AMBIGUOUS"
-    assert "outside my target domain scope" in res["answer"]
+    assert "outside my supported AI domain" in res["answer"]
     
     state_future = {"reason": "future released"}
     res_future = await fail_node(state_future)
@@ -267,8 +272,8 @@ async def test_web_search_fallback(mock_ddgs_class, mock_wrapper_results):
     assert "fallback body" in results[0].page_content
 
 def test_routes():
-    assert route_by_domain({"domain": "out_of_domain"}) == "out_of_domain"
-    assert route_by_domain({"domain": "in_domain"}) == "in_domain"
+    assert route_by_domain({"domain": "OUT_OF_SCOPE"}) == "out_of_domain"
+    assert route_by_domain({"domain": "AI_THEORY"}) == "in_domain"
     
     assert route_by_retrieval_quality({"verdict": "UNSUPPORTED"}) == "fail"
     assert route_by_retrieval_quality({"agentic_context": "context"}) == "refine"

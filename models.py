@@ -7,17 +7,15 @@ class State(TypedDict, total=False):
     question: str
     query_type: Literal["factual", "complex", "temporal", ""]
     query_confidence: float
-    domain: Literal["in_domain", "out_of_domain", ""]
+    domain: Literal["AI_THEORY", "AI_INFRASTRUCTURE", "OUT_OF_SCOPE", ""]
     domain_confidence: float
     retrieval_route: Literal["sparse", "dense", "hybrid", "web", ""]
     docs: List[Document]
     good_docs: List[Document]
-    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT", ""]
+    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT", "UNSUPPORTED", ""]
     reason: str
     upper_th: float
     lower_th: float
-    strips: List[str]
-    kept_strips: List[str]
     refined_context: str
     web_docs: List[Document]
     web_query: str
@@ -42,7 +40,7 @@ class QueryRequest(BaseModel):
 class QueryResponse(BaseModel):
     question: str
     answer: str
-    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT"]
+    verdict: Literal["CORRECT", "AMBIGUOUS", "INCORRECT", "UNSUPPORTED"]
     reason: str
     agentic_turns: int
     cached: bool
@@ -54,7 +52,11 @@ class QueryResponse(BaseModel):
 
 class DomainClassification(BaseModel):
     """Gating classification schema for standard ML literature domain verification."""
-    domain: Literal["in_domain", "out_of_domain"]
+    domain: Literal[
+        "AI_THEORY",
+        "AI_INFRASTRUCTURE",
+        "OUT_OF_SCOPE"
+    ]
     confidence: float = Field(..., ge=0.0, le=1.0)
 
 class QueryTypeClassification(BaseModel):

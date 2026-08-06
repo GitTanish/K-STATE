@@ -72,8 +72,19 @@ class ModelRouter:
             
         return provider, model.strip()
 
-    def _build_client(self, provider: str, model: str, api_key: Optional[str]) -> BaseChatModel:
+    def _get_model_extra_params(self, model_str: str) -> dict:
+        """Configures model-specific reasoning efforts."""
+        extra_params = {}
+        if "qwen3.6-27b" in model_str:
+            extra_params["reasoning_format"] = "none"  # Reasoning OFF
+        elif "gpt-oss" in model_str:
+            extra_params["reasoning_effort"] = "low"   # Reasoning LOW
+        return extra_params
+
+    def _build_client(self, provider: str, model: str, api_key: Optional[str], model_str: str = "") -> BaseChatModel:
         base_kwargs = {"temperature": self._temperature, "max_retries": 0}
+        extra_params = self._get_model_extra_params(model_str)
+        base_kwargs.update(extra_params)
 
         if provider == "nvidia":
             return init_chat_model(
@@ -101,7 +112,7 @@ class ModelRouter:
             keys = self._provider_keys.get(provider, [])
             api_key = keys[key_idx] if key_idx < len(keys) else None
             
-            client = self._build_client(provider, model, api_key)
+            client = self._build_client(provider, model, api_key, model_str=model_str)
             self._clients[key] = client
             
             if len(self._clients) > self._max_cached_clients:

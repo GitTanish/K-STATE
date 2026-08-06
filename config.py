@@ -34,6 +34,13 @@ class Config:
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     llm_temperature: float = 0.0
+    eval_page_window: int = 2
+
+    domain_name: str = os.getenv("KSTATE_DOMAIN_NAME", "Machine Learning & AI")
+    domain_scope: str = os.getenv(
+        "KSTATE_DOMAIN_SCOPE", 
+        "AI theory, algorithms, software frameworks, vector databases, deployment systems, and hardware acceleration."
+    )
 
 
 config = Config()

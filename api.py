@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import time
+import uuid
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
@@ -106,13 +107,23 @@ async def query(request: QueryRequest, background_tasks: BackgroundTasks):
                 latency_ms=(time.perf_counter() - start_time) * 1000,
             )
 
+    session_id = request.session_id or str(uuid.uuid4())
+    config = {"configurable": {"thread_id": session_id}}
+
     # Execute workflow graph asynchronously on the single-thread event loop
-    result = await crag_app.ainvoke(build_initial_state(request.question))
+    result = await crag_app.ainvoke(build_initial_state(request.question), config=config)
+
+    raw_verdict = result.get("verdict")
+    final_verdict = (
+        raw_verdict 
+        if raw_verdict in ("CORRECT", "AMBIGUOUS", "INCORRECT", "UNSUPPORTED") 
+        else "UNSUPPORTED"
+    )
 
     response = QueryResponse(
         question=request.question,
         answer=result.get("answer", "No answer generated"),
-        verdict=result.get("verdict", "INCORRECT"),
+        verdict=final_verdict,
         reason=result.get("reason", ""),
         agentic_turns=result.get("agentic_turns", 0),
         cached=False,
@@ -138,9 +149,12 @@ async def query_stream(request: QueryRequest):
         yield emit("start", {})
         initial_state = build_initial_state(request.question)
         
+        session_id = request.session_id or str(uuid.uuid4())
+        config = {"configurable": {"thread_id": session_id}}
+
         try:
             # Native async streaming iteration over active LangGraph graph updates
-            async for chunk in crag_app.astream(initial_state, stream_mode="updates"):
+            async for chunk in crag_app.astream(initial_state, config=config, stream_mode="updates"):
                 for node_name, node_update in chunk.items():
                     yield emit("stage", {"node": node_name})
                     if "verdict" in node_update:

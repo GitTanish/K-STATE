@@ -1,3 +1,4 @@
+import os
 from enum import Enum, auto
 
 
@@ -9,22 +10,20 @@ class Stage(Enum):
     FINAL = auto()
 
 
-# Policy map routing workflows to completely independent Groq, Mistral, and Morph rate pools
+# Policy map routing workflows to environment variables or optimized Groq rate pools
 WORKFLOW_POLICY = {
-    # 30 RPM / 14.4K RPD - Massive daily quota pool for high-frequency entry routing
-    Stage.INTENT: "groq:llama-3.1-8b-instant",
-    
-    # 30 RPM / 1K RPD - Decoupled model limits to handle intermediate web search rewrites
-    Stage.QUERY_REWRITE: "groq:openai/gpt-oss-20b",
-    
-    # Offloads token-heavy document ingestion entirely onto Mistral's separate infrastructure
-    Stage.DOC_GRADING: "mistral:mistral-large-latest",
-    
-    # Uses your dedicated external Morph space to prevent local rate limit overlaps
-    Stage.REFINEMENT: [
-        "morph:morph-dsv4flash"  # Fixed the model identifier to match the valid endpoint configuration
-    ],
-    
-    # 30 RPM / 1K RPD - Exceptional reasoning accuracy reserved strictly for final answer output
-    Stage.FINAL: "groq:llama-3.3-70b-versatile",
+    # Easiest task -> Llama 3.1 8B
+    Stage.INTENT: os.getenv("STAGE_INTENT_MODEL", "groq:llama-3.1-8b-instant"),
+
+    # Low reasoning -> GPT OSS 20B
+    Stage.QUERY_REWRITE: os.getenv("STAGE_REWRITE_MODEL", "groq:openai/gpt-oss-20b"),
+
+    # Low reasoning -> GPT OSS 120B
+    Stage.DOC_GRADING: os.getenv("STAGE_GRADING_MODEL", "groq:openai/gpt-oss-120b"),
+
+    # Reasoning OFF -> Qwen 3.6 27B
+    Stage.REFINEMENT: os.getenv("STAGE_REFINEMENT_MODEL", "groq:qwen/qwen3.6-27b"),
+
+    # Final synthesis -> Llama 3.3 70B
+    Stage.FINAL: os.getenv("STAGE_FINAL_MODEL", "groq:llama-3.3-70b-versatile"),
 }
