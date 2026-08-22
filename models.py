@@ -27,6 +27,8 @@ class State(TypedDict, total=False):
     prompt_tokens: int
     completion_tokens: int
     doc_scores: List[float]
+    retrieval_confidence: float
+    grader_certainty: float
 
 
 # --- FastAPI Request/Response Enforcements ---
@@ -90,6 +92,10 @@ class SingleDocScore(BaseModel):
 class BatchedDocEval(BaseModel):
     """Batches all document chunk lookups into one LLM execution window."""
     evaluations: List[SingleDocScore]
+    certainty: float = Field(
+        0.75, ge=0.0, le=1.0,
+        description="Grader's overall confidence in this batch of judgments."
+    )
 
 class BatchedSentenceFilter(BaseModel):
     """Batches sentence reduction to prevent row-by-row iteration bottlenecks."""

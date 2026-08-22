@@ -20,7 +20,6 @@ with patch("langchain_huggingface.HuggingFaceEmbeddings", return_value=mock_embe
      patch("retrieval.load_vector_store", mock_load_vs):
      
     from graph import (
-        is_future_event,
         decompose_to_sentences,
         check_domain_scope,
         retrieve,
@@ -32,6 +31,7 @@ with patch("langchain_huggingface.HuggingFaceEmbeddings", return_value=mock_embe
         fail_node,
         route_by_domain,
         route_by_retrieval_quality,
+        route_agentic_turn,
         route_by_evaluation_verdict,
         web_search_docs,
         app,
@@ -49,12 +49,6 @@ from models import (
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
-
-def test_is_future_event():
-    assert is_future_event("What are the capabilities of GPT-5?") is True
-    assert is_future_event("Tell me about upcoming features in python") is True
-    assert is_future_event("What happened in 2028?") is True
-    assert is_future_event("How does linear regression work?") is False
 
 def test_decompose_to_sentences():
     text = "This is first sentence. This is second sentence! And third?"
@@ -87,34 +81,36 @@ async def test_check_domain_scope_fallback(mock_ainvoke):
     assert res["reason"] == "classification_error"
 
 @pytest.mark.anyio
-async def test_retrieve_future_short_circuit():
+@patch("graph.router.ainvoke_prompt")
+@patch("graph.hybrid_retriever.hybrid_search")
+async def test_retrieve_temporal(mock_search, mock_ainvoke):
+    mock_ainvoke.return_value = QueryTypeClassification(type="temporal", confidence=0.9)
+    doc = Document(page_content="temporal chunk")
+    mock_search.return_value = [doc]
+
     state = {"question": "What is the release date of GPT-6?"}
     res = await retrieve(state, MagicMock())
-    
-    assert res["verdict"] == "UNSUPPORTED"
+
     assert res["query_type"] == "temporal"
-    assert "future" in res["reason"].lower()
+    assert res["docs"] == [doc]
+    assert res["agentic_turns"] == 0
 
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
-@patch("graph.agentic_search_loop.agentic_search")
-async def test_retrieve_complex(mock_agentic, mock_ainvoke):
+@patch("graph.hybrid_retriever.hybrid_search")
+async def test_retrieve_complex(mock_search, mock_ainvoke):
     mock_ainvoke.return_value = QueryTypeClassification(type="complex", confidence=0.9)
-    
-    mock_agentic.return_value = {
-        "all_docs": [Document(page_content="doc")],
-        "turns": 2,
-        "context": "merged context",
-        "subqueries": ["sub"]
-    }
-    
+    doc = Document(page_content="complex chunk")
+    mock_search.return_value = [doc]
+
     state = {"question": "complex question"}
     res = await retrieve(state, MagicMock())
-    
+
+    # Complex queries are flagged here; decomposition happens downstream
+    # via route_by_retrieval_quality -> decompose_subqueries node.
     assert res["query_type"] == "complex"
-    assert len(res["docs"]) == 1
-    assert res["agentic_turns"] == 2
-    assert res["agentic_context"] == "merged context"
+    assert res["docs"] == [doc]
+    assert res["agentic_turns"] == 0
 
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
@@ -219,23 +215,29 @@ async def test_refine_factual(mock_ainvoke):
     assert "This is a long sentence" in res["refined_context"]
 
 @pytest.mark.anyio
-@patch("graph.router.ainvoke_prompt")
-async def test_generate(mock_ainvoke):
-    mock_ainvoke.return_value = MagicMock(content="final generated answer payload")
-    
+@patch("graph.router.astream_text")
+async def test_generate(mock_astream):
+    async def _fake_stream(*args, **kwargs):
+        yield "final generated "
+        yield "answer payload"
+    mock_astream.side_effect = _fake_stream
+
     state = {"question": "q", "refined_context": "valid context"}
     res = await generate(state, MagicMock())
-    
+
     assert res["answer"] == "final generated answer payload"
 
 @pytest.mark.anyio
-@patch("graph.router.ainvoke_prompt")
-async def test_generate_fallback(mock_ainvoke):
-    mock_ainvoke.side_effect = Exception("LLM generation error")
-    
+@patch("graph.router.astream_text")
+async def test_generate_fallback(mock_astream):
+    async def _boom(*args, **kwargs):
+        raise Exception("LLM generation error")
+        yield  # pragma: no cover - makes this an async generator
+    mock_astream.side_effect = _boom
+
     state = {"question": "q", "refined_context": "valid context"}
     res = await generate(state, MagicMock())
-    
+
     assert res["answer"] == "Generation error fallback channel triggered."
 
 @pytest.mark.anyio
@@ -255,33 +257,57 @@ async def test_fail_node():
     assert "future or unreleased AI horizons" in res_future["answer"]
 
 @pytest.mark.anyio
-@patch("graph.DuckDuckGoSearchAPIWrapper.results")
 @patch("graph.DDGS")
-async def test_web_search_fallback(mock_ddgs_class, mock_wrapper_results):
-    mock_wrapper_results.side_effect = Exception("wrapper rate limit")
-    
-    # Mock the context manager for DDGS
+async def test_web_search_fallback(mock_ddgs_class):
+    # Primary 'auto' backend dies; secondary 'html' backend recovers.
     mock_ddgs_inst = MagicMock()
     mock_ddgs_class.return_value.__enter__.return_value = mock_ddgs_inst
-    mock_ddgs_inst.text.return_value = [{"title": "fallback title", "body": "fallback body"}]
-    
+    mock_ddgs_inst.text.side_effect = [
+        Exception("primary backend rate limit"),
+        [{"title": "fallback title", "body": "fallback body", "href": ""}],
+    ]
+
     results = await web_search_docs("query")
-    
+
     assert len(results) == 1
     assert "fallback title" in results[0].page_content
     assert "fallback body" in results[0].page_content
 
+@pytest.mark.anyio
+@patch("graph.web_search_docs")
+async def test_web_search_temporal_recency(mock_web_docs):
+    # Temporal-classified queries search with a recency window (verified via
+    # the node passing timelimit through); factual queries search all time.
+    doc = Document(page_content="web result")
+    mock_web_docs.return_value = [doc]
+
+    state = {"web_query": "search query", "query_type": "temporal"}
+    res = await web_search(state)
+    assert res["web_docs"] == [doc]
+    _, kwargs = mock_web_docs.call_args
+    assert kwargs.get("timelimit") == "m"
+
+    mock_web_docs.reset_mock()
+    state = {"web_query": "search query", "query_type": "factual"}
+    await web_search(state)
+    _, kwargs = mock_web_docs.call_args
+    assert kwargs.get("timelimit") == ""
+
 def test_routes():
     assert route_by_domain({"domain": "OUT_OF_SCOPE"}) == "out_of_domain"
     assert route_by_domain({"domain": "AI_THEORY"}) == "in_domain"
-    
+
     assert route_by_retrieval_quality({"verdict": "UNSUPPORTED"}) == "fail"
-    assert route_by_retrieval_quality({"agentic_context": "context"}) == "refine"
-    assert route_by_retrieval_quality({"verdict": "CORRECT"}) == "eval_each_doc"
-    
+    assert route_by_retrieval_quality({"query_type": "complex"}) == "decompose_subqueries"
+    assert route_by_retrieval_quality({"query_type": "factual"}) == "eval_each_doc"
+
+    assert route_agentic_turn({"agentic_turns": 0, "subqueries": ["a", "b"]}) == "execute_agentic_turn"
+    assert route_agentic_turn({"agentic_turns": 2, "subqueries": ["a", "b"]}) == "eval_each_doc"
+
     assert route_by_evaluation_verdict({"verdict": "CORRECT"}) == "refine"
     assert route_by_evaluation_verdict({"verdict": "AMBIGUOUS"}) == "rewrite_query"
-    assert route_by_evaluation_verdict({"verdict": "INCORRECT"}) == "fail"
+    # INCORRECT triggers the corrective web-search fallback, not a hard fail
+    assert route_by_evaluation_verdict({"verdict": "INCORRECT"}) == "rewrite_query"
 
 def test_app_compiles():
     assert app is not None

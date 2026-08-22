@@ -4,6 +4,7 @@ import asyncio
 import logging
 import os
 import sys
+import uuid
 
 import uvicorn
 
@@ -50,14 +51,20 @@ async def execute_cli_probe(question: str):
     
     # Secure runtime dependency imports locally inside runtime hooks (Lazy Loading)
     from graph import app as crag_app
-    from graph import build_initial_state
-    
+    from graph import build_initial_state, init_checkpointer
+
+    # Enable thread persistence inside this process's event loop
+    await init_checkpointer()
+
     # Formulate base state footprints
     initial_state = build_initial_state(question)
     
     try:
         logger.info("Traversing CRAG state graph nodes asynchronously...")
-        result = await crag_app.ainvoke(initial_state)
+        result = await crag_app.ainvoke(
+            initial_state,
+            config={"configurable": {"thread_id": f"cli-{uuid.uuid4()}"}},
+        )
         
         print("\n" + "="*50)
         print(f"PROBE QUESTION : {result.get('question')}")

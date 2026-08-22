@@ -12,7 +12,7 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
 from model_router import ModelRouter
-from policy import Stage
+from policy import Stage, WORKFLOW_POLICY
 
 @pytest.fixture(autouse=True)
 def clean_env():
@@ -56,13 +56,14 @@ def test_get_stage_permutations_rotation():
     os.environ["GROQ_API_KEY"] = "key1"
     os.environ["GROQ_API_KEY2"] = "key2"
     router = ModelRouter()
-    
-    # Stage.INTENT maps to "groq:llama-3.1-8b-instant" in policy.py
+
+    # Stage.INTENT maps to the policy-configured model (currently qwen3.6-27b)
     # With 2 keys, we should get 2 permutations
+    expected_model = WORKFLOW_POLICY[Stage.INTENT]
     perms = router._get_stage_permutations(Stage.INTENT)
     assert len(perms) == 2
-    assert perms[0] == ("groq:llama-3.1-8b-instant", 0)
-    assert perms[1] == ("groq:llama-3.1-8b-instant", 1)
+    assert perms[0] == (expected_model, 0)
+    assert perms[1] == (expected_model, 1)
     assert router._stage_indices[Stage.INTENT] == 0
 
 @patch("model_router.init_chat_model")
@@ -80,9 +81,7 @@ def test_build_client(mock_init_chat):
         model_provider="openai",
         api_key="nv-key",
         base_url="https://integrate.api.nvidia.com/v1",
-        temperature=0.0,
-        max_retries=0
-    )
+        temperature=0.0,        max_retries=0,        max_tokens=2048        )
 
     # Test client creation for morph
     async def run_morph():
@@ -93,9 +92,7 @@ def test_build_client(mock_init_chat):
         model_provider="openai",
         api_key="morph-key",
         base_url="https://api.morphllm.com/v1",
-        temperature=0.0,
-        max_retries=0
-    )
+        temperature=0.0,        max_retries=0,        max_tokens=2048        )
 
     # Test client creation for standard groq
     async def run_groq():
@@ -105,9 +102,7 @@ def test_build_client(mock_init_chat):
         model="llama-3.1",
         model_provider="groq",
         api_key=None,
-        temperature=0.0,
-        max_retries=0
-    )
+        temperature=0.0,        max_retries=0,        max_tokens=2048        )
 
 @patch("model_router.init_chat_model")
 def test_client_caching_and_lru(mock_init_chat):
@@ -183,17 +178,46 @@ def test_structured_output(mock_init_chat):
     router = ModelRouter()
     mock_client = MagicMock()
     mock_structured = MagicMock()
-    mock_structured.ainvoke = AsyncMock(return_value="structured-res")
+    raw_msg = AIMessage(
+        content="ok",
+        usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+    )
+    mock_structured.ainvoke = AsyncMock(
+        return_value={"raw": raw_msg, "parsed": "structured-res", "parsing_error": None}
+    )
     mock_client.with_structured_output.return_value = mock_structured
     mock_init_chat.return_value = mock_client
-    
+
     class DummyOutput:
         pass
-        
+
     async def run_test():
         res = await router.ainvoke_stage(Stage.INTENT, [], structured_model=DummyOutput)
         assert res == "structured-res"
-        mock_client.with_structured_output.assert_called_once_with(DummyOutput)
+        mock_client.with_structured_output.assert_called_once_with(DummyOutput, include_raw=True)
         mock_structured.ainvoke.assert_called_once()
-        
+        # Token accounting captured from the raw provider message
+        assert router.usage_snapshot()["total"] == 15
+
+    asyncio.run(run_test())
+
+@patch("model_router.init_chat_model")
+def test_structured_output_parse_failure_raises(mock_init_chat):
+    router = ModelRouter()
+    mock_client = MagicMock()
+    mock_structured = MagicMock()
+    mock_structured.ainvoke = AsyncMock(
+        return_value={"raw": AIMessage(content="junk"), "parsed": None,
+                      "parsing_error": "bad json"}
+    )
+    mock_client.with_structured_output.return_value = mock_structured
+    mock_init_chat.return_value = mock_client
+
+    class DummyOutput:
+        pass
+
+    async def run_test():
+        with pytest.raises(RuntimeError, match="parse failure"):
+            await router.ainvoke_stage(Stage.INTENT, [], structured_model=DummyOutput)
+
     asyncio.run(run_test())

@@ -4,6 +4,7 @@ import logging
 import os
 import pickle
 import re
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from langchain_community.vectorstores import FAISS
@@ -48,6 +49,148 @@ def build_chunks(books_dir: str) -> List[Document]:
     return chunks
 
 
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")
+
+
+def _chunk_markdown_pages(pdf_path: str, pages: List[Tuple[int, str]]) -> List[Document]:
+    """Shared heading-aware sectioner: [(page_no(1-based), md_text)] -> Documents."""
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+    splitter = RecursiveCharacterTextSplitter(
+        separators=["\n\n", "\n", ". ", " "],
+        chunk_size=1000,
+        chunk_overlap=150,
+    )
+
+    sections: List[Tuple[str, str, int, int]] = []  # (title, text, page_start, page_end)
+    cur_title, cur_buf = "Front Matter", []
+    cur_start: Optional[int] = None
+    cur_end = 0
+
+    def _flush():
+        if cur_buf:
+            sections.append((cur_title, "\n".join(cur_buf), cur_start or 1, cur_end or 1))
+
+    for page, text in pages:
+        try:
+            page = int(page)
+        except (TypeError, ValueError):
+            page = 1
+        for line in (text or "").splitlines():
+            m = _HEADING_RE.match(line.strip())
+            if m:
+                _flush()
+                cur_title = m.group(2).strip()[:120]
+                cur_buf = []
+                cur_start, cur_end = page, page
+            else:
+                if cur_start is None:
+                    cur_start = page
+                cur_buf.append(line)
+                cur_end = page
+    _flush()
+
+    out: List[Document] = []
+    stem = Path(pdf_path).stem
+    for sec_title, sec_text, p_start, p_end in sections:
+        body = sec_text.strip()
+        if len(body) < 40:
+            continue
+        for piece in splitter.split_text(body):
+            content = (
+                f"[{stem} | section: {sec_title} | pp.{p_start}-{p_end}]\n"
+                f"{piece}"
+            )
+            content = content.encode("utf-8", errors="ignore").decode("utf-8", "ignore")
+            out.append(Document(
+                page_content=content,
+                metadata={"source": pdf_path, "page": p_start - 1, "page_end": p_end},
+            ))
+    return out
+
+
+def build_chunks_pymupdf_md(books_dir: str) -> List[Document]:
+    """Markdown ingestion via PyMuPDF4LLM with heading-aware section chunking."""
+    import pymupdf4llm
+
+    if not os.path.isdir(books_dir):
+        raise RuntimeError(f"Books directory not found: {books_dir}")
+
+    pdf_files = sorted(
+        f for f in os.listdir(books_dir) if f.lower().endswith(".pdf")
+    )
+    if not pdf_files:
+        raise RuntimeError(f"No PDF files found in {books_dir}")
+
+    out: List[Document] = []
+    for pdf in pdf_files:
+        path = os.path.join(books_dir, pdf)
+        page_chunks = pymupdf4llm.to_markdown(path, page_chunks=True)
+        pages = []
+        for pc in page_chunks:
+            try:
+                pg = int(pc.get("metadata", {}).get("page", 0)) + 1
+            except (TypeError, ValueError):
+                pg = 1
+            pages.append((pg, pc.get("text", "") or ""))
+        out.extend(_chunk_markdown_pages(path, pages))
+    return out
+
+
+def build_chunks_marker(books_dir: str, mode: str = "fast") -> List[Document]:
+    """VLM-tier ingestion via Marker 2 (Surya layout models).
+
+    Fixes reading-order collapse and fused-word damage that survives text-layer
+    extraction. Requires `pip install marker-pdf`; first call downloads model
+    artifacts. Pages recovered from marker's pagination markers.
+    """
+    from marker.config.parser import ConfigParser
+    from marker.converters.pdf import PdfConverter
+    from marker.models import create_model_dict
+    from marker.output import text_from_rendered
+
+    if not os.path.isdir(books_dir):
+        raise RuntimeError(f"Books directory not found: {books_dir}")
+
+    pdf_files = sorted(
+        f for f in os.listdir(books_dir) if f.lower().endswith(".pdf")
+    )
+    if not pdf_files:
+        raise RuntimeError(f"No PDF files found in {books_dir}")
+
+    models = create_model_dict()
+    out: List[Document] = []
+    for pdf in pdf_files:
+        path = os.path.join(books_dir, pdf)
+        config_parser = ConfigParser(
+            {
+                "output_format": "markdown",
+                "paginate_output": True,
+                "mode": mode,
+            }
+        )
+        converter = PdfConverter(
+            config=config_parser.generate_config_dict(),
+            artifact_dict=models,
+            processor_list=config_parser.get_processors(),
+            renderer=config_parser.get_renderer(),
+            llm_service=config_parser.get_llm_service(),
+        )
+        rendered = converter(path)
+        md, _ext = text_from_rendered(rendered)
+        if not isinstance(md, str):
+            md = str(md)
+
+        # Split pagination markers: '\n\n{PAGE_NUMBER}\n\n----------\n\n'
+        parts = re.split(r"\n*\s*\{PAGE_NUMBER\}\s*\n*-+\s*\n*", md)
+        pages: List[Tuple[int, str]] = []
+        for i, seg in enumerate(parts, start=1):
+            if seg.strip():
+                pages.append((i, seg))
+        out.extend(_chunk_markdown_pages(path, pages))
+    return out
+
+
 def tokenize_text(text: str) -> List[str]:
     return re.findall(r"\w+", text.lower())
 
@@ -57,7 +200,14 @@ def load_chunks() -> List[Document]:
         with open(config.chunks_persist_path, "rb") as handle:
             return pickle.load(handle)
 
-    chunks = build_chunks(config.books_dir)
+    backend = getattr(config, "ingest_backend", "pypdf")
+    builders = {
+        "pymupdf_md": build_chunks_pymupdf_md,
+        "marker": build_chunks_marker,
+        "pypdf": build_chunks,
+    }
+    builder = builders.get(backend, build_chunks)
+    chunks = builder(config.books_dir)
     # FIXED: Mode changed to "wb" for writing
     with open(config.chunks_persist_path, "wb") as handle:
         pickle.dump(chunks, handle)

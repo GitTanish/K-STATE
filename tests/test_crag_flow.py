@@ -7,12 +7,12 @@ import pytest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 # Set test security token prior to importing api module to avoid startup failure
-os.environ["CRAG_SECRET_TOKEN"] = "test_secret_key"
+os.environ["CRAG_SECRET_TOKEN"] = "test-secret-token"
 
 from httpx import AsyncClient, ASGITransport
 from api import app
 
-HEADERS = {"X-API-KEY": "test_secret_key"}
+HEADERS = {"X-API-KEY": "test-secret-token"}
 
 # Test suite dataset designed to stress-test every graph routing edge
 TEST_QUERIES = [

@@ -14,7 +14,7 @@ from fastapi.security import APIKeyHeader
 
 from caching import CacheTier, cache_manager
 from graph import app as crag_app
-from graph import build_initial_state
+from graph import build_initial_state, init_checkpointer, router as crag_router
 from models import QueryRequest, QueryResponse
 
 # Configure structured runtime logging
@@ -46,6 +46,9 @@ async def verify_api_key(api_key: str = Depends(API_KEY_HEADER)):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Attach SQLite checkpoint persistence inside the server's running loop;
+    # makes thread_id real across requests and process restarts.
+    await init_checkpointer()
     yield
 
 
@@ -110,13 +113,17 @@ async def query(request: QueryRequest, background_tasks: BackgroundTasks):
     session_id = request.session_id or str(uuid.uuid4())
     config = {"configurable": {"thread_id": session_id}}
 
-    # Execute workflow graph asynchronously on the single-thread event loop
+    # Execute workflow graph asynchronously on the single-thread event loop;
+    # token usage measured as a router-level delta around the invocation.
+    before = crag_router.usage_snapshot()
     result = await crag_app.ainvoke(build_initial_state(request.question), config=config)
+    after = crag_router.usage_snapshot()
+    tokens_used = max(0, after["total"] - before["total"])
 
     raw_verdict = result.get("verdict")
     final_verdict = (
-        raw_verdict 
-        if raw_verdict in ("CORRECT", "AMBIGUOUS", "INCORRECT", "UNSUPPORTED") 
+        raw_verdict
+        if raw_verdict in ("CORRECT", "AMBIGUOUS", "INCORRECT", "UNSUPPORTED")
         else "UNSUPPORTED"
     )
 
@@ -128,7 +135,7 @@ async def query(request: QueryRequest, background_tasks: BackgroundTasks):
         agentic_turns=result.get("agentic_turns", 0),
         cached=False,
         latency_ms=(time.perf_counter() - start_time) * 1000,
-        tokens_used=result.get("total_tokens", 0),
+        tokens_used=tokens_used,
     )
 
     # Save to cache tier via a non-blocking background task worker
@@ -153,14 +160,33 @@ async def query_stream(request: QueryRequest):
         config = {"configurable": {"thread_id": session_id}}
 
         try:
-            # Native async streaming iteration over active LangGraph graph updates
-            async for chunk in crag_app.astream(initial_state, config=config, stream_mode="updates"):
-                for node_name, node_update in chunk.items():
-                    yield emit("stage", {"node": node_name})
-                    if "verdict" in node_update:
-                        yield emit("verdict", {"verdict": node_update["verdict"]})
-                    if "answer" in node_update:
-                        yield emit("result", {"answer": node_update["answer"]})
+            # Dual-mode streaming:
+            #   "updates"  -> node transitions, verdicts, final answers
+            #   "messages" -> incremental LLM tokens (generate node only)
+            async for mode, payload in crag_app.astream(
+                initial_state, config=config, stream_mode=["updates", "messages"]
+            ):
+                if mode == "updates":
+                    for node_name, node_update in payload.items():
+                        yield emit("stage", {"node": node_name})
+                        if isinstance(node_update, dict):
+                            if "verdict" in node_update:
+                                yield emit("verdict", {"verdict": node_update["verdict"]})
+                            if "answer" in node_update and node_update["answer"]:
+                                yield emit("result", {"answer": node_update["answer"]})
+                elif mode == "messages":
+                    msg_chunk, metadata = payload
+                    if metadata.get("node") != "generate":
+                        continue
+                    if getattr(msg_chunk, "type", "") != "AIMessageChunk":
+                        continue
+                    piece = getattr(msg_chunk, "content", "")
+                    if isinstance(piece, list):
+                        piece = "".join(
+                            p.get("text", "") if isinstance(p, dict) else str(p) for p in piece
+                        )
+                    if piece:
+                        yield emit("token", {"content": piece})
             yield emit("end", {})
         except Exception as err:
             logger.error(f"STREAM PROCESSING ERROR: {str(err)}", exc_info=True)

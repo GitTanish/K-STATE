@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
+import re
 from collections import OrderedDict
 from typing import Any, Dict, List, Optional, Tuple, Type
 
 import openai
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from policy import WORKFLOW_POLICY, Stage
@@ -28,19 +30,24 @@ class ModelRouter:
     def __init__(self, temperature: float = 0.0, max_cached_clients: int = 20) -> None:
         self._temperature = temperature
         self._max_cached_clients = max_cached_clients
-        
+
         # Locks protect state variables ONLY; they do NOT block external I/O
         self._stage_locks: Dict[Stage, asyncio.Lock] = {stage: asyncio.Lock() for stage in Stage}
         self._stage_indices: Dict[Stage, int] = {stage: 0 for stage in Stage}
-        
+
         self._cache_lock = asyncio.Lock()
         self._clients: OrderedDict[Tuple[str, int], BaseChatModel] = OrderedDict()
+
+        # Lifetime cumulative token counters across all successful invocations.
+        # Callers snapshot before/after a request to compute per-request deltas.
+        self._token_usage: Dict[str, int] = {"prompt": 0, "completion": 0, "total": 0}
         
         self._provider_keys: Dict[str, List[str]] = {
             "groq": self._extract_keys("GROQ_API_KEY"),
             "mistralai": self._extract_keys("MISTRAL_API_KEY"),
             "nvidia": self._extract_keys("NVIDIA_API_KEY"),
             "morph": self._extract_keys("MORPH_API_KEY"),
+            "opencode": self._extract_keys("OPENCODE_API_KEY"),
         }
 
     def _extract_keys(self, base_name: str) -> List[str]:
@@ -76,13 +83,17 @@ class ModelRouter:
         """Configures model-specific reasoning efforts."""
         extra_params = {}
         if "qwen3.6-27b" in model_str:
-            extra_params["reasoning_format"] = "none"  # Reasoning OFF
+            extra_params["reasoning_format"] = "hidden"  # Reasoning OFF (Groq: hidden strips reasoning, returns final answer only)
         elif "gpt-oss" in model_str:
             extra_params["reasoning_effort"] = "low"   # Reasoning LOW
         return extra_params
 
     def _build_client(self, provider: str, model: str, api_key: Optional[str], model_str: str = "") -> BaseChatModel:
-        base_kwargs = {"temperature": self._temperature, "max_retries": 0}
+        # Explicit completion ceiling: unbounded batched grading outputs can
+        # truncate mid-JSON -> tool_use_failed 400s. Keep LOW: Groq counts
+        # request size as prompt+max_tokens against TPM, so an 8k ceiling made
+        # every small-prompt call exceed an 8k TPM pool.
+        base_kwargs = {"temperature": self._temperature, "max_retries": 0, "max_tokens": 2048}
         extra_params = self._get_model_extra_params(model_str)
         base_kwargs.update(extra_params)
 
@@ -96,6 +107,14 @@ class ModelRouter:
             return init_chat_model(
                 model=model, model_provider="openai", api_key=api_key,
                 base_url=os.getenv("MORPH_API_BASE_URL", "https://api.morphllm.com/v1"),
+                **base_kwargs
+            )
+        elif provider == "opencode":
+            # OpenCode Zen gateway (OpenAI-compatible /v1/chat/completions).
+            # Free-tier models: x-preview-f-free, big-pickle, nemotron-3-ultra-free, ...
+            return init_chat_model(
+                model=model, model_provider="openai", api_key=api_key,
+                base_url=os.getenv("OPENCODE_BASE_URL", "https://opencode.ai/zen/v1"),
                 **base_kwargs
             )
             
@@ -141,6 +160,71 @@ class ModelRouter:
         msg = str(exc).lower()
         return any(k in msg for k in ["rate limit", "429", "503", "quota", "too many requests"])
 
+    def _is_transient_exception(self, exc: Exception) -> bool:
+        """Provider-side generation hiccups worth rotating/retrying.
+
+        qwen3.x intermittently emits XML-style tool-call text instead of
+        native function calls -> Groq 400 tool_use_failed. Transient under
+        rotation; not a client bug."""
+        if isinstance(exc, openai.BadRequestError):
+            msg = str(exc)
+            return "tool_use_failed" in msg or "failed_generation" in msg
+        msg = str(exc).lower()
+        return any(k in msg for k in [
+            "tool_use_failed", "failed_generation",
+            "overloaded", "internal server error", "502", "524",
+        ])
+
+    async def _ainvoke_structured_lenient(
+        self,
+        client: BaseChatModel,
+        messages: List[BaseMessage],
+        structured_model: Type[Any],
+        config: Optional[dict] = None,
+    ) -> Any:
+        """Structured output for gateways/models that fence JSON in markdown.
+
+        Calls plain completion with the JSON schema injected as a trailing
+        instruction, extracts the outermost JSON object, and validates against
+        the schema locally - no dependence on native tool-calling or strict
+        response_format support.
+        """
+        schema = json.dumps(structured_model.model_json_schema())
+        guidance = SystemMessage(
+            content=(
+                "Respond with ONLY a single raw JSON object (no markdown fences, "
+                "no commentary) that validates against this JSON schema:\n"
+                f"{schema}"
+            )
+        )
+        res = await client.ainvoke(list(messages) + [guidance], config=config)
+        self._record_usage(res)
+        content = getattr(res, "content", "")
+        if isinstance(content, list):
+            content = "".join(str(getattr(part, "text", part)) for part in content)
+        match = re.search(r"\{.*\}", str(content), re.DOTALL)
+        if not match:
+            raise ValueError(f"No JSON object found in lenient structured output: {str(content)[:200]}")
+        return structured_model.model_validate_json(match.group(0))
+
+    def usage_snapshot(self) -> Dict[str, int]:
+        """Cumulative lifetime token counters (prompt/completion/total)."""
+        return dict(self._token_usage)
+
+    def _record_usage(self, msg: Any) -> None:
+        um = getattr(msg, "usage_metadata", None)
+        if not isinstance(um, dict):
+            return
+        try:
+            prompt = int(um.get("input_tokens") or 0)
+            completion = int(um.get("output_tokens") or 0)
+            total = int(um.get("total_tokens") or (prompt + completion))
+        except Exception:
+            return
+        self._token_usage["prompt"] += prompt
+        self._token_usage["completion"] += completion
+        self._token_usage["total"] += total
+
     async def ainvoke_stage(
         self, 
         stage: Stage, 
@@ -151,42 +235,70 @@ class ModelRouter:
         perms = self._get_stage_permutations(stage)
         if not perms:
             raise RuntimeError(f"No executable configurations found for stage: {stage.name}")
-            
+
         last_error: Optional[Exception] = None
-        
+
         # CRITICAL FIX: Read current cursor atomically, releasing the lock instantly
         async with self._stage_locks[stage]:
             start_idx = self._stage_indices[stage] % len(perms)
-        
-        for offset in range(len(perms)):
+
+        # Two sweeps across the provider/key matrix with exponential backoff:
+        # tight TPM pools need >1s of patience between rotations, and a single
+        # sweep can exhaust every key inside one congested rate-limit window.
+        max_attempts = len(perms) * 2
+        backoff_seconds = 1.0
+
+        for offset in range(max_attempts):
             current_idx = (start_idx + offset) % len(perms)
             model_str, key_idx = perms[current_idx]
-            
+
             try:
                 client = await self._get_client_concurrent(model_str, key_idx)
-                
+
                 # LONG RUNNING INFERENCE EXECUTES IN PARALLEL OUTSIDE THE LOCK
                 if structured_model is not None:
-                    return await client.with_structured_output(structured_model).ainvoke(messages, config=config)
-                return await client.ainvoke(messages, config=config)
-                
+                    provider, _ = self._parse_model_string(model_str)
+                    if provider == "opencode":
+                        return await self._ainvoke_structured_lenient(
+                            client, messages, structured_model, config=config
+                        )
+                    # include_raw=True returns {"raw": AIMessage, "parsed": ...}
+                    # so provider token usage stays observable on schema calls.
+                    runnable = client.with_structured_output(structured_model, include_raw=True)
+                    out = await runnable.ainvoke(messages, config=config)
+                    if isinstance(out, dict):
+                        self._record_usage(out.get("raw"))
+                        parsing_error = out.get("parsing_error")
+                        parsed = out.get("parsed")
+                        if parsing_error is not None or parsed is None:
+                            raise RuntimeError(f"Structured output parse failure: {parsing_error}")
+                        return parsed
+                    return out
+                res = await client.ainvoke(messages, config=config)
+                self._record_usage(res)
+                return res
+
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                if not self._is_rate_limit_exception(exc):
+                if not (self._is_rate_limit_exception(exc) or self._is_transient_exception(exc)):
                     raise exc
-                    
+
                 last_error = exc
-                logger.warning(f"Failover triggered on Stage {stage.name}. Rotating tracking indices.")
-                
+                logger.warning(
+                    f"Failover triggered on Stage {stage.name} "
+                    f"(attempt {offset + 1}/{max_attempts}, backing off {backoff_seconds:.1f}s)."
+                )
+
                 # CRITICAL FIX: Lock briefly ONLY to advance the index safely under contention
                 async with self._stage_locks[stage]:
                     if self._stage_indices[stage] % len(perms) == current_idx:
                         self._stage_indices[stage] = (current_idx + 1) % len(perms)
-                
-                await asyncio.sleep(1.0)
+
+                await asyncio.sleep(backoff_seconds)
+                backoff_seconds = min(backoff_seconds * 2, 8.0)
                 continue
-                
+
         if last_error:
             raise last_error
         raise RuntimeError(f"Model matrix failed to resolve channel path for: {stage.name}")
@@ -194,6 +306,69 @@ class ModelRouter:
     async def ainvoke_prompt(self, stage: Stage, prompt: ChatPromptTemplate, payload: Dict[str, Any], structured_model: Optional[Type[Any]] = None, config: Optional[dict] = None) -> Any:
         messages = prompt.format_prompt(**payload).to_messages()
         return await self.ainvoke_stage(stage, messages, structured_model=structured_model, config=config)
+
+    async def astream_text(
+        self,
+        stage: Stage,
+        prompt: ChatPromptTemplate,
+        payload: Dict[str, Any],
+        config: Optional[dict] = None,
+    ):
+        """Streaming text invocation with the same rotation/backoff semantics
+        as ainvoke_stage. Yields incremental content pieces; usage recorded on
+        each streamed chunk's final message metadata when available."""
+        messages = prompt.format_prompt(**payload).to_messages()
+
+        perms = self._get_stage_permutations(stage)
+        if not perms:
+            raise RuntimeError(f"No executable configurations found for stage: {stage.name}")
+
+        async with self._stage_locks[stage]:
+            start_idx = self._stage_indices[stage] % len(perms)
+
+        max_attempts = len(perms) * 2
+        backoff_seconds = 1.0
+
+        for offset in range(max_attempts):
+            current_idx = (start_idx + offset) % len(perms)
+            model_str, key_idx = perms[current_idx]
+
+            try:
+                client = await self._get_client_concurrent(model_str, key_idx)
+                emitted = False
+                async for chunk in client.astream(messages, config=config):
+                    self._record_usage(chunk)
+                    piece = getattr(chunk, "content", "")
+                    if isinstance(piece, list):
+                        piece = "".join(
+                            p.get("text", "") if isinstance(p, dict) else str(p) for p in piece
+                        )
+                    if piece:
+                        emitted = True
+                        yield piece
+                if not emitted:
+                    raise RuntimeError("Empty stream from provider")
+                return
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                # A stream that already yielded cannot be retried transparently.
+                if not (self._is_rate_limit_exception(exc) or self._is_transient_exception(exc)):
+                    raise exc
+
+                logger.warning(
+                    f"Stream failover triggered on Stage {stage.name} "
+                    f"(attempt {offset + 1}/{max_attempts}, backing off {backoff_seconds:.1f}s)."
+                )
+                async with self._stage_locks[stage]:
+                    if self._stage_indices[stage] % len(perms) == current_idx:
+                        self._stage_indices[stage] = (current_idx + 1) % len(perms)
+
+                await asyncio.sleep(backoff_seconds)
+                backoff_seconds = min(backoff_seconds * 2, 8.0)
+                continue
+
+        raise RuntimeError(f"Model matrix failed to resolve channel path for streaming: {stage.name}")
 
     async def ainvoke_text(self, stage: Stage, prompt: ChatPromptTemplate, payload: Dict[str, Any], config: Optional[dict] = None) -> str:
         res = await self.ainvoke_prompt(stage, prompt, payload, config=config)

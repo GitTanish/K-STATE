@@ -17,6 +17,14 @@ class Config:
 
     top_k: int = 4
     hybrid_candidates: int = 60
+    # Cap on chunks formatted into the batched doc-grading prompt. RRF fusion
+    # still retrieves `hybrid_candidates`, but only the top-N survive into the
+    # LLM payload - keeps a single grading call within tight TPM budgets.
+    doc_grade_top_n: int = 12
+    # Character budget for the grading payload - chunk sizes vary by ingestion
+    # backend (pymupdf_md sections are fatter than pypdf slices), so a hard
+    # count cap alone let requests exceed tight TPM pools (observed 11.4k).
+    doc_grade_char_budget: int = 22000
 
     redis_host: str = "localhost"
     redis_port: int = 6379
@@ -26,11 +34,36 @@ class Config:
     cache_ttl_cold: int = 604800
 
     max_agentic_turns: int = 3
+    # Deduped ceiling on documents accumulated across agentic subquery turns;
+    # prevents unbounded context growth feeding downstream prompts.
+    max_agentic_docs: int = 30
+    # Hard character ceiling on refined_context handed to the FINAL stage
+    # (~16k chars ~= 4k tokens) so synthesis stays inside tight TPM budgets.
+    max_refined_chars: int = 16000
+
+    # Web search budget (efficiency-first): snippets are the cheap base layer,
+    # only the top-N result pages get fetched, each capped, so an entire web
+    # merge costs roughly one local chunk-batch of tokens.
+    web_max_results: int = 5
+    web_fetch_top_pages: int = 3
+    web_page_chars: int = 1500
+    web_timeout_s: int = 10
+    web_cache_ttl_s: int = 3600
 
     faiss_persist_dir: str = "./faiss_index"
     bm25_persist_path: str = "./bm25_index.pkl"
     chunks_persist_path: str = "./chunks.pkl"
     books_dir: str = "books"
+
+    # Ingestion backend: "pypdf" (legacy PyPDFLoader) or "pymupdf_md"
+    # (PyMuPDF4LLM markdown + heading-aware section chunking).
+    # Cutover 2026-08-22: pymupdf_md bake-off won decisively
+    # (R@3+ = 100%, MRR .924 vs .506) - see DECISION.md D-030.
+    ingest_backend: str = "pymupdf_md"
+
+    # LangGraph thread persistence: makes thread_id real across requests and
+    # process restarts. Single-file SQLite; swap for Postgres at scale-out.
+    checkpoint_db_path: str = "./kstate_checkpoints.sqlite"
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     llm_temperature: float = 0.0

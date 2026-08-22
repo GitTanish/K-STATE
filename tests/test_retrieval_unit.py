@@ -47,7 +47,7 @@ def test_rrf_fusion_ordering():
     retriever.chunks = [doc_b, doc_a]
     sparse_results = [(0, 0.95)]  # Only doc_b matches sparse search
     
-    fused = retriever._rrf_fusion(dense_results, sparse_results, k=60)
+    fused = retriever._rrf_fusion(dense_results, sparse_results, rrf_k=60)
     
     # RRF scores check:
     # doc_a: dense=0, sparse=None => 1/61 = 0.01639
@@ -229,13 +229,21 @@ async def test_duplicate_document_removal():
     assert len(res["all_docs"]) == 1
 
 @pytest.mark.anyio
-async def test_agentic_search_max_turns_zero():
+async def test_agentic_search_legacy_stub_contract():
+    # agentic_search is a deprecated stub; multi-turn execution now lives in
+    # the StateGraph nodes (covered by test_graph_unit.py). Verify its contract.
+    doc = Document(page_content="initial doc text")
     loop = AgenticSearchLoop(MagicMock(), AsyncMock(), MagicMock(), max_turns=0)
-    res = await loop.agentic_search("q")
-    
-    assert res["turns"] == 0
-    assert res["all_docs"] == []
-    assert res["context"] == ""
+    res = await loop.agentic_search("q", initial_docs=[doc])
+
+    assert res["all_docs"] == [doc]
+    assert res["context"] == "initial doc text"
+    assert res["turns"] == 1
+    assert res["evaluation"]["status"] == "COMPLETE"
+
+    res_empty = await loop.agentic_search("q", initial_docs=None)
+    assert res_empty["all_docs"] == []
+    assert res_empty["context"] == ""
 
 @pytest.mark.anyio
 async def test_agentic_search_initial_docs_none():
@@ -252,30 +260,25 @@ async def test_agentic_search_initial_docs_none():
     assert res["turns"] == 1
 
 @pytest.mark.anyio
-async def test_agentic_search_full_rag_loop():
+async def test_async_fetch_subquery_merges_local_and_web():
+    doc_local = Document(page_content="local evidence")
+    doc_web = Document(page_content="web evidence")
+
     mock_retriever = MagicMock()
-    mock_web_search = AsyncMock(return_value=[])
+    mock_retriever.hybrid_search.return_value = [doc_local]
+
+    loop = AgenticSearchLoop(mock_retriever, AsyncMock(return_value=[doc_web]), MagicMock())
+    docs = await loop._async_fetch_subquery("sub question")
+
+    assert doc_local in docs
+    assert doc_web in docs
+
+@pytest.mark.anyio
+async def test_decompose_question_fallback_on_error():
     mock_router = MagicMock()
-    
-    loop = AgenticSearchLoop(mock_retriever, mock_web_search, mock_router, max_turns=2)
-    
-    doc_init = Document(page_content="initial doc text")
-    doc_fresh = Document(page_content="fresh evidence text")
-    
-    mock_router.ainvoke_prompt = AsyncMock()
-    mock_router.ainvoke_prompt.side_effect = [
-        ContextEvaluationStatus(status="INSUFFICIENT", missing="missing info", confidence=0.2),
-        DecomposedSubqueries(subqueries=["sub 1"]),
-        ContextEvaluationStatus(status="COMPLETE", missing="", confidence=0.85),
-    ]
-    
-    mock_router.ainvoke_text = AsyncMock(return_value="final merged context")
-    mock_retriever.hybrid_search.return_value = [doc_fresh]
-    
-    res = await loop.agentic_search("question", initial_docs=[doc_init])
-    
-    assert res["context"] == "final merged context"
-    assert res["turns"] == 2
-    assert res["evaluation"]["status"] == "COMPLETE"
-    assert doc_init in res["all_docs"]
-    assert doc_fresh in res["all_docs"]
+    mock_router.ainvoke_prompt = AsyncMock(side_effect=Exception("LLM down"))
+
+    loop = AgenticSearchLoop(MagicMock(), AsyncMock(), mock_router)
+    subqueries = await loop.decompose_question("original question")
+
+    assert subqueries == ["original question"]

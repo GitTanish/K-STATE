@@ -97,31 +97,35 @@ def test_query_uncached_success(mock_ainvoke, mock_cache):
     assert json_data["answer"] == "freshly computed answer"
     assert json_data["verdict"] == "CORRECT"
     assert json_data["cached"] is False
-    assert json_data["tokens_used"] == 150
+    # tokens_used is now measured as a router-level usage delta; the mocked
+    # graph produces no provider usage, so the delta is zero.
+    assert json_data["tokens_used"] == 0
 
 @patch("api.crag_app.ainvoke")
 def test_query_global_generic_exception(mock_ainvoke):
-    # Simulate an unhandled exception in graph execution
+    # Simulate an unhandled exception in graph execution.
+    # raise_server_exceptions=False lets the client receive the 500 response
+    # instead of re-raising, matching real production behavior.
     mock_ainvoke.side_effect = Exception("System database crash!")
-    
-    response = client.post(
-        "/query", 
-        json={"question": "What is SGD?"}, 
+    safe_client = TestClient(app, raise_server_exceptions=False)
+
+    response = safe_client.post(
+        "/query",
+        json={"question": "What is SGD?"},
         headers={"X-API-KEY": "test-secret-token"}
     )
-    
+
     assert response.status_code == 500
     json_data = response.json()
     # Confirm error trace is masked from exposure
     assert json_data == {"error": "InternalServerError"}
 
 def test_query_stream_sse():
-    # Verify client streaming response behavior
-    response = client.post(
-        "/query/stream", 
-        json={"question": "What is SGD?"}, 
+    with client.stream(
+        "POST",
+        "/query/stream",
+        json={"question": "What is SGD?"},
         headers={"X-API-KEY": "test-secret-token"},
-        stream=True
-    )
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "text/event-stream"
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")

@@ -1,15 +1,23 @@
 import asyncio
 import logging
 import re
-from typing import List
+import time
+from typing import Dict, List, Optional, Tuple
 
+import aiosqlite
+import httpx
 from ddgs import DDGS
-from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig
 from langchain_huggingface import HuggingFaceEmbeddings
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import END, START, StateGraph
+
+try:
+    import trafilatura
+except Exception:  # optional dependency - degrade to snippet-only search
+    trafilatura = None
 
 from config import config
 from model_router import ModelRouter
@@ -23,7 +31,7 @@ from models import (
     WebSearchQuery,
 )
 from policy import Stage
-from retrieval import AgenticSearchLoop, HybridRetriever, load_vector_store
+from retrieval import AgenticSearchLoop, HybridRetriever, get_doc_hash, load_vector_store
 
 logger = logging.getLogger("k_state.graph")
 
@@ -38,32 +46,145 @@ vector_store, all_chunks, bm25 = load_vector_store(embeddings)
 hybrid_retriever = HybridRetriever(vector_store, all_chunks, bm25)
 router = ModelRouter()
 
-search_wrapper = DuckDuckGoSearchAPIWrapper(
-    max_results=5, region="wt-wt", safesearch="moderate", time="m", backend="api"
-)
+# --- Web Search Infrastructure (efficiency-first) ---
+
+_WEB_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) K-StateRAG/1.0"}
+_page_semaphore = asyncio.Semaphore(3)
+_search_cache: Dict[str, Tuple[float, List[Document]]] = {}
 
 
-async def web_search_docs(query: str) -> List[Document]:
+def _cache_key(query: str) -> str:
+    return re.sub(r"\s+", " ", query.lower()).strip()
+
+
+def _cache_get(query: str) -> Optional[List[Document]]:
+    key = _cache_key(query)
+    hit = _search_cache.get(key)
+    if not hit:
+        return None
+    expires, docs = hit
+    if time.monotonic() > expires:
+        _search_cache.pop(key, None)
+        return None
+    return docs
+
+
+def _cache_set(query: str, docs: List[Document]) -> None:
+    if docs:
+        _search_cache[_cache_key(query)] = (time.monotonic() + config.web_cache_ttl_s, docs)
+
+
+async def _ddg_text(query: str, max_results: int, timelimit: str, backend: str) -> List[dict]:
+    def _run() -> List[dict]:
+        with DDGS() as ddgs:
+            return list(
+                ddgs.text(
+                    query,
+                    region="wt-wt",
+                    safesearch="moderate",
+                    timelimit=timelimit or None,
+                    max_results=max_results,
+                    backend=backend,
+                )
+            )
+    return await asyncio.wait_for(asyncio.to_thread(_run), timeout=config.web_timeout_s)
+
+
+async def _fetch_page_text(url: str, char_cap: int) -> str:
+    """Fetch a result page and extract clean article text, capped."""
+    async with _page_semaphore:
+        async with httpx.AsyncClient(
+            timeout=config.web_timeout_s,
+            follow_redirects=True,
+            headers=_WEB_UA,
+        ) as client:
+            resp = await client.get(url)
+            resp.raise_for_status()
+        html = resp.text
+    if trafilatura is not None:
+        text = await asyncio.to_thread(
+            trafilatura.extract, html, include_comments=False, include_tables=False
+        )
+        return (text or "").strip()
+    # Degraded mode without trafilatura: crude tag stripping.
+    return re.sub(r"<[^>]+>", " ", html).strip()
+
+
+def _snippet_docs(results: List[dict]) -> List[Document]:
+    docs = []
+    for r in results:
+        title = r.get("title") or "N/A"
+        url = r.get("href") or r.get("link") or ""
+        body = r.get("body") or r.get("snippet") or "No content"
+        docs.append(
+            Document(
+                page_content=f"[SOURCE: {title}]\nURL: {url or 'N/A'}\n\n{body}",
+                metadata={"source": url or "duckduckgo", "title": title, "origin": "duckduckgo"},
+            )
+        )
+    return docs
+
+
+async def web_search_docs(query: str, timelimit: str = "") -> List[Document]:
+    """DuckDuckGo search with capped full-page enrichment.
+
+    Token-efficiency strategy: snippets form the cheap base layer; only the
+    top-N result pages are fetched, each truncated at web_page_chars, so an
+    entire web merge costs roughly one local chunk-batch of tokens.
+
+    timelimit: '' = all time (conceptual queries); 'd'/'w'/'m'/'y' recency
+    windows (used for temporal-classified queries).
+    """
     if not query.strip():
         return []
+
+    cached = _cache_get(query)
+    if cached is not None:
+        logger.info("Web search cache hit for: %s", query[:80])
+        return cached
+
     try:
-        raw_results = await asyncio.to_thread(search_wrapper.results, query, num_results=5)
-        web_docs = []
-        for r in raw_results:
-            formatted_content = f"[SOURCE: {r.get('title', 'N/A')}]\n{r.get('link', 'N/A')}\n\n{r.get('snippet', 'No content')}"
-            web_docs.append(Document(page_content=formatted_content, metadata={"source": "duckduckgo"}))
-        if web_docs: 
-            return web_docs
-        raise RuntimeError("Wrapper empty")
+        raw = await _ddg_text(query, config.web_max_results, timelimit, backend="auto")
     except Exception:
-        def scrape_fallback():
-            with DDGS() as ddgs:
-                return list(ddgs.text(query, region="wt-wt", safesearch="moderate", max_results=5))
+        logger.warning("DDG primary search failed for: %s", query[:80], exc_info=True)
         try:
-            results = await asyncio.to_thread(scrape_fallback)
-            return [Document(page_content=f"TITLE: {r.get('title')}\nCONTENT: {r.get('body')}", metadata={"source": "duckduckgo"}) for r in results]
+            raw = await _ddg_text(query, config.web_max_results, timelimit, backend="html")
         except Exception:
+            logger.error("All DDG backends failed for: %s", query[:80], exc_info=True)
             return []
+
+    docs = _snippet_docs(raw)
+    if not docs:
+        logger.warning("DDG returned zero results for: %s", query[:80])
+        return []
+
+    # Enrich the top pages in place with extracted article text.
+    enrich_idx = [
+        i for i, d in enumerate(docs[: config.web_fetch_top_pages])
+        if str(d.metadata["source"]).startswith("http")
+    ]
+
+    async def _enrich(i: int) -> None:
+        try:
+            text = await asyncio.wait_for(
+                _fetch_page_text(str(docs[i].metadata["source"]), config.web_page_chars),
+                timeout=config.web_timeout_s + 2,
+            )
+            if text:
+                d = docs[i]
+                d.page_content = (
+                    f"[SOURCE: {d.metadata['title']}]\n"
+                    f"URL: {d.metadata['source']}\n\n{text}"
+                )
+        except Exception:
+            logger.warning("Page enrichment failed: %s", docs[i].metadata["source"])
+
+    await asyncio.gather(*(_enrich(i) for i in enrich_idx))
+
+    total_chars = sum(len(d.page_content) for d in docs)
+    logger.info("Web search '%s...' -> %d docs, %d chars", query[:60], len(docs), total_chars)
+    _cache_set(query, docs)
+    return docs
 
 
 agentic_search_loop = AgenticSearchLoop(
@@ -94,7 +215,24 @@ decompose_prompt = ChatPromptTemplate.from_messages([
     ("human", "Question: {question}"),
 ])
 doc_eval_prompt = ChatPromptTemplate.from_messages([
-    ("system", "Review the following context documents and provide individual relevance scores for the question. Output JSON conforming to schema properties."),
+    ("system", (
+        "You are a strict retrieval relevance judge for a RAG pipeline.\n"
+        "Score EACH chunk INDEPENDENTLY from 0.0 to 1.0 for how directly it helps answer the question.\n\n"
+        "Score bands (anchor your scores here):\n"
+        "- 0.85-1.00  DIRECT: contains facts or derivations that directly answer the question.\n"
+        "- 0.45-0.84  PARTIAL: same topic and clearly useful, but incomplete - answers only part of the question.\n"
+        "- 0.15-0.44  TANGENTIAL: shares vocabulary or named entities with the question but would NOT change the answer.\n"
+        "- 0.00-0.14  IRRELEVANT: unrelated subject, boilerplate, headers, or padding.\n\n"
+        "Distractor rules (these inflate bad systems; you must not fall for them):\n"
+        "- Judge each chunk ALONE against the question. Other chunks' quality must never raise or lower a chunk's score.\n"
+        "- A chunk that mentions the question's named entities WITHOUT answering them is TANGENTIAL at best (<=0.44).\n"
+        "- A confident-sounding chunk about a DIFFERENT method/algorithm than asked is IRRELEVANT (<=0.14), no matter how well written.\n"
+        "- Related-background is not an answer: content that merely sets context for the topic caps at PARTIAL.\n"
+        "- If unsure between two bands, choose the LOWER one.\n\n"
+        "Also output 'certainty': your overall confidence (0.0-1.0) in these judgments as a batch. "
+        "Lower it when chunks are ambiguous, mixed-quality, or when the question is vague. "
+        "Keep every 'reason' under 15 words - long reasons cause output truncation."
+    )),
     ("human", "Question: {question}\n\nRetrieved Chunks:\n{chunks}"),
 ])
 rewrite_prompt = ChatPromptTemplate.from_messages([
@@ -161,30 +299,62 @@ async def decompose_subqueries_node(state: State, config: RunnableConfig) -> Sta
 
 async def execute_agentic_turn_node(state: State, config: RunnableConfig) -> State:
     """Executes one iteration of subquery retrieval and appends hits to agentic_context."""
+    from config import config as settings
+
     turns = state.get("agentic_turns", 0) + 1
     subqueries = state.get("subqueries", [])
     current_q = subqueries[turns - 1] if 0 < turns <= len(subqueries) else state["question"]
 
     # Execute hybrid search for the subquery
     sub_docs = await asyncio.to_thread(hybrid_retriever.hybrid_search, current_q)
-    all_docs = state.get("docs", []) + sub_docs
 
-    # Compile updated context string
-    new_context = "\n\n".join(d.page_content for d in all_docs)
+    # Dedupe against already-collected chunks - overlapping subqueries would
+    # otherwise balloon the context (observed: 60 -> 240 docs / ~200k chars).
+    existing = {get_doc_hash(d) for d in state.get("docs", [])}
+    fresh = [d for d in sub_docs if get_doc_hash(d) not in existing]
+
+    # Hard ceiling on accumulated evidence across turns.
+    all_docs = (state.get("docs", []) + fresh)[: settings.max_agentic_docs]
+    seen_final = set()
+    unique_docs = []
+    for d in all_docs:
+        h = get_doc_hash(d)
+        if h not in seen_final:
+            seen_final.add(h)
+            unique_docs.append(d)
+
+    new_context = "\n\n".join(d.page_content for d in unique_docs)
 
     return {
         **state,
-        "docs": all_docs,
+        "docs": unique_docs,
         "agentic_turns": turns,
         "agentic_context": new_context
     }
 
 
 async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
+    # NOTE: the `config` param is LangGraph's injected RunnableConfig dict
+    # (matched BY NAME) - it shadows the settings module inside this scope.
+    from config import config as settings
+
     q = state["question"]
     docs_to_eval = state.get("docs", [])
     if not docs_to_eval:
         return {**state, "good_docs": [], "doc_scores": [], "verdict": "INCORRECT", "reason": "No document chunks retrieved."}
+
+    # RRF returns `hybrid_candidates` chunks, but grading ALL of them produces
+    # a ~13k-token request that instantly exhausts tight TPM pools. Cap by
+    # BOTH count and character budget - chunk sizes vary by ingestion backend.
+    budgeted: list = []
+    spent = 0
+    for d in docs_to_eval[: settings.doc_grade_top_n]:
+        L = len(d.page_content)
+        if budgeted and spent + L > settings.doc_grade_char_budget:
+            break
+        budgeted.append(d)
+        spent += L
+    docs_to_eval = budgeted
 
     # Compress cross-chunk validations into one clean batched payload
     formatted_chunks = "\n\n".join(f"--- CHUNK INDEX {i} ---\n{d.page_content}" for i, d in enumerate(docs_to_eval))
@@ -199,17 +369,36 @@ async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
                 scores[item.index] = item.score
                 if item.score > state["lower_th"]:
                     good.append(docs_to_eval[item.index])
+
+        # Aggregate confidence (RESEARCH.md B1): blend the strongest single
+        # anchor with the top-k mean so one spurious spike cannot alone
+        # declare CORRECT, while a lone excellent chunk still scores well.
+        max_s = max(scores) if scores else 0.0
+        top_k = sorted(scores, reverse=True)[: min(3, len(scores))]
+        aggregate = sum(top_k) / len(top_k) if top_k else 0.0
+        blended = 0.65 * max_s + 0.35 * aggregate
+
+        certainty = float(getattr(batch_res, "certainty", 0.75))
     except Exception:
+        logger.warning("Batched doc grading failed; degrading to INCORRECT.", exc_info=True)
         scores = [0.0] * len(docs_to_eval)
         good = []
+        max_s = 0.0
+        blended = 0.0
+        certainty = 0.0
 
     verdict = "INCORRECT"
-    if any(s > state["upper_th"] for s in scores): 
-        verdict = "CORRECT"
-    elif any(s > state["lower_th"] for s in scores): 
+    if blended > state["upper_th"]:
+        # Confidence floor (selective prediction): an uncertain grader may not
+        # claim CORRECT - it drops to AMBIGUOUS and triggers corrective merge.
+        verdict = "CORRECT" if certainty >= 0.55 else "AMBIGUOUS"
+    elif blended > state["lower_th"] or max_s > state["lower_th"] * 3:
         verdict = "AMBIGUOUS"
 
-    return {**state, "good_docs": good, "doc_scores": scores, "verdict": verdict}
+    return {**state, "good_docs": good, "doc_scores": scores,
+            "verdict": verdict,
+            "retrieval_confidence": round(blended, 4),
+            "grader_certainty": certainty}
 
 
 async def rewrite_query_node(state: State, config: RunnableConfig) -> State:
@@ -224,22 +413,33 @@ async def rewrite_query_node(state: State, config: RunnableConfig) -> State:
 
 async def web_search(state: State) -> State:
     q = state.get("web_query") or state["question"]
-    web_docs = await web_search_docs(q)
+    # Temporal questions get a recency window; conceptual ones search all
+    # time - restricting everything to the last month starved authoritative
+    # references for stable technical topics.
+    timelimit = "m" if state.get("query_type") == "temporal" else ""
+    web_docs = await web_search_docs(q, timelimit=timelimit)
     return {**state, "web_docs": web_docs}
 
 
 async def refine(state: State, config: RunnableConfig) -> State:
-    ctx = state.get("agentic_context", "")
-    if not ctx:
-        source_docs = state.get("good_docs", []) + state.get("web_docs", [])
-        ctx = "\n\n".join(d.page_content for d in source_docs).strip()
+    from config import config as settings
 
-    if not ctx:
+    # Curated evidence first; the raw agentic_context blob is only a fallback
+    # and must be truncated - unbounded context kills downstream TPM budgets.
+    source_docs = state.get("good_docs", []) + state.get("web_docs", [])
+    if source_docs:
+        ctx = "\n\n".join(d.page_content for d in source_docs)
+    elif state.get("agentic_context", ""):
+        ctx = state["agentic_context"][: settings.max_refined_chars]
+    else:
+        return {**state, "refined_context": ""}
+
+    if not ctx.strip():
         return {**state, "refined_context": ""}
 
     strips = decompose_to_sentences(ctx)
     if not strips:
-        return {**state, "refined_context": ctx}
+        return {**state, "refined_context": ctx[: settings.max_refined_chars]}
 
     formatted_sentences = "\n".join(f"- {s}" for s in strips)
     try:
@@ -248,9 +448,12 @@ async def refine(state: State, config: RunnableConfig) -> State:
         )
         refined = "\n".join(filter_res.kept_sentences).strip()
     except Exception:
+        # Filter failed (e.g. rate limit): degrade to truncated raw sentences
+        # instead of forwarding an unbounded blob to generation.
         refined = "\n".join(strips).strip()
 
-    return {**state, "refined_context": refined or "\n".join(strips).strip()}
+    refined = refined[: settings.max_refined_chars]
+    return {**state, "refined_context": refined or "\n".join(strips).strip()[: settings.max_refined_chars]}
 
 
 async def generate(state: State, config: RunnableConfig) -> State:
@@ -258,8 +461,18 @@ async def generate(state: State, config: RunnableConfig) -> State:
     if not refined:
         return {**state, "answer": "I'm specialized in machine learning and AI, but no matching context was found to support an accurate answer."}
     try:
-        out = await router.ainvoke_prompt(Stage.FINAL, answer_prompt, {"question": state["question"], "refined_context": refined}, config=config)
-        return {**state, "answer": getattr(out, "content", str(out))}
+        # Streamed synthesis: incremental tokens surface through the graph's
+        # "messages" stream mode for SSE consumers, while state still gets
+        # the fully assembled answer.
+        pieces: List[str] = []
+        async for piece in router.astream_text(
+            Stage.FINAL, answer_prompt, {"question": state["question"], "refined_context": refined}, config=config
+        ):
+            pieces.append(piece)
+        answer = "".join(pieces).strip()
+        if not answer:
+            return {**state, "answer": "Generation error fallback channel triggered."}
+        return {**state, "answer": answer}
     except Exception:
         return {**state, "answer": "Generation error fallback channel triggered."}
 
@@ -399,11 +612,35 @@ def build_graph():
     # 5. Safe System Enclosures Funneling through Unified Outputs
     g.add_edge("generate", END)
     g.add_edge("fail", END)
-    
+
     return g.compile()
 
 
 app = build_graph()
+
+# --- Thread persistence -----------------------------------------------------
+# AsyncSqliteSaver binds to the event loop it is constructed on, so the saver
+# is attached lazily from each entrypoint's running loop (api lifespan, CLI
+# probe, golden-set bootstrap) via init_checkpointer(). Until then the graph
+# runs without persistence; afterwards thread_id becomes real and REQUIRED.
+_checkpoint_saver: Optional[AsyncSqliteSaver] = None
+
+
+async def init_checkpointer() -> None:
+    """Attach the SQLite checkpointer to the compiled graph.
+
+    Must be awaited from within a running event loop (AsyncSqliteSaver captures
+    asyncio.get_running_loop() at construction). Idempotent.
+    """
+    global _checkpoint_saver
+    if _checkpoint_saver is not None:
+        return
+    conn = aiosqlite.connect(config.checkpoint_db_path)
+    saver = AsyncSqliteSaver(conn)
+    await saver.setup()
+    app.checkpointer = saver  # honored at invoke/stream time by Pregel
+    _checkpoint_saver = saver
+    logger.info("Checkpoint persistence enabled at %s", config.checkpoint_db_path)
 
 def build_initial_state(question: str) -> State:
     return {
