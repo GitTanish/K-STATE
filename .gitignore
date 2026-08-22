@@ -30,3 +30,4 @@ bm25_index_alt.pkl
 chunks_marker.pkl
 bm25_index_marker.pkl
 faiss_index_marker/
+agent_think.md
