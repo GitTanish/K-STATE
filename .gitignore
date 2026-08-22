@@ -1,0 +1,32 @@
+.env
+.venv
+.gitignore
+__pycache__/
+.vscode/
+data/raw/*.pdf
+data/raw/*.txt
+faiss_index/
+books/book1.pdf
+books/book2.pdf
+books/book3.pdf
+UserInterface/
+config.py
+metrics/
+img/
+# Generated indexes
+*.pkl
+
+# Local metrics
+metrics/
+# Local decision log
+DECISION.md
+kstate_checkpoints.sqlite*
+*.log
+HANDOFF.md
+faiss_index_alt/
+faiss_index_pypdf_legacy/
+chunks_alt.pkl
+bm25_index_alt.pkl
+chunks_marker.pkl
+bm25_index_marker.pkl
+faiss_index_marker/
