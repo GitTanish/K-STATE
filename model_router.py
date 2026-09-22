@@ -15,8 +15,13 @@ from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from policy import WORKFLOW_POLICY, Stage
+from stage_cache import StageCache
 
 logger = logging.getLogger("k_state.model_router")
+
+# Explicit completion ceiling shared by client builds and cache keys: Groq
+# counts request size as prompt+max_tokens against TPM (see _build_client).
+MAX_STAGE_TOKENS = 2048
 
 
 class ModelRouter:
@@ -30,6 +35,12 @@ class ModelRouter:
     def __init__(self, temperature: float = 0.0, max_cached_clients: int = 20) -> None:
         self._temperature = temperature
         self._max_cached_clients = max_cached_clients
+        self._max_tokens = MAX_STAGE_TOKENS
+
+        # Content-addressed response cache: identical (stage, models, messages,
+        # schema) invocations replay from disk instead of re-paying provider
+        # latency/quota. Failures are never cached.
+        self._stage_cache = StageCache()
 
         # Locks protect state variables ONLY; they do NOT block external I/O
         self._stage_locks: Dict[Stage, asyncio.Lock] = {stage: asyncio.Lock() for stage in Stage}
@@ -84,6 +95,8 @@ class ModelRouter:
         extra_params = {}
         if "qwen3.6-27b" in model_str:
             extra_params["reasoning_format"] = "hidden"  # Reasoning OFF (Groq: hidden strips reasoning, returns final answer only)
+        elif "qwen3.8-27b" in model_str:
+            extra_params["reasoning_effort"] = "low"     # Reasoning LOW (verified accepted by Groq for qwen3.8)
         elif "gpt-oss" in model_str:
             extra_params["reasoning_effort"] = "low"   # Reasoning LOW
         return extra_params
@@ -93,7 +106,7 @@ class ModelRouter:
         # truncate mid-JSON -> tool_use_failed 400s. Keep LOW: Groq counts
         # request size as prompt+max_tokens against TPM, so an 8k ceiling made
         # every small-prompt call exceed an 8k TPM pool.
-        base_kwargs = {"temperature": self._temperature, "max_retries": 0, "max_tokens": 2048}
+        base_kwargs = {"temperature": self._temperature, "max_retries": 0, "max_tokens": self._max_tokens}
         extra_params = self._get_model_extra_params(model_str)
         base_kwargs.update(extra_params)
 
@@ -211,6 +224,10 @@ class ModelRouter:
         """Cumulative lifetime token counters (prompt/completion/total)."""
         return dict(self._token_usage)
 
+    def stage_cache_stats(self) -> Dict[str, Any]:
+        """Hit/miss counters + on-disk entry count for the stage cache."""
+        return self._stage_cache.stats()
+
     def _record_usage(self, msg: Any) -> None:
         um = getattr(msg, "usage_metadata", None)
         if not isinstance(um, dict):
@@ -236,6 +253,18 @@ class ModelRouter:
         if not perms:
             raise RuntimeError(f"No executable configurations found for stage: {stage.name}")
 
+        # Content-addressed replay: identical semantic inputs skip provider I/O.
+        cache_key = self._stage_cache.key(
+            stage,
+            [m for m, _ in perms],
+            messages,
+            structured_model,
+            max_tokens=self._max_tokens,
+        )
+        cached = self._stage_cache.get(cache_key, structured_model)
+        if cached is not None:
+            return cached
+
         last_error: Optional[Exception] = None
 
         # CRITICAL FIX: Read current cursor atomically, releasing the lock instantly
@@ -259,24 +288,29 @@ class ModelRouter:
                 if structured_model is not None:
                     provider, _ = self._parse_model_string(model_str)
                     if provider == "opencode":
-                        return await self._ainvoke_structured_lenient(
+                        result = await self._ainvoke_structured_lenient(
                             client, messages, structured_model, config=config
                         )
-                    # include_raw=True returns {"raw": AIMessage, "parsed": ...}
-                    # so provider token usage stays observable on schema calls.
-                    runnable = client.with_structured_output(structured_model, include_raw=True)
-                    out = await runnable.ainvoke(messages, config=config)
-                    if isinstance(out, dict):
-                        self._record_usage(out.get("raw"))
-                        parsing_error = out.get("parsing_error")
-                        parsed = out.get("parsed")
-                        if parsing_error is not None or parsed is None:
-                            raise RuntimeError(f"Structured output parse failure: {parsing_error}")
-                        return parsed
-                    return out
-                res = await client.ainvoke(messages, config=config)
-                self._record_usage(res)
-                return res
+                    else:
+                        # include_raw=True returns {"raw": AIMessage, "parsed": ...}
+                        # so provider token usage stays observable on schema calls.
+                        runnable = client.with_structured_output(structured_model, include_raw=True)
+                        out = await runnable.ainvoke(messages, config=config)
+                        if isinstance(out, dict):
+                            self._record_usage(out.get("raw"))
+                            parsing_error = out.get("parsing_error")
+                            parsed = out.get("parsed")
+                            if parsing_error is not None or parsed is None:
+                                raise RuntimeError(f"Structured output parse failure: {parsing_error}")
+                            result = parsed
+                        else:
+                            result = out
+                else:
+                    result = await client.ainvoke(messages, config=config)
+                    self._record_usage(result)
+
+                self._stage_cache.set(cache_key, result, structured_model)
+                return result
 
             except asyncio.CancelledError:
                 raise

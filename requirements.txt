@@ -1,4 +1,6 @@
 langgraph
+langgraph-checkpoint-sqlite
+aiosqlite
 langchain
 langchain-groq
 langchain-community

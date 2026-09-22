@@ -46,7 +46,7 @@ The diagram below maps out exactly how requests flow from the initial gatekeeper
          (AI_THEORY / AI_INFRASTRUCTURE)
                      │
                      ▼
-                 [retrieve] (Hybrid local indexing & temporal checks)
+                 [retrieve] (Hybrid local indexing & query-type classification)
                      │
          route_by_retrieval_quality()
                      ├──► (fail) ────────────────────► [fail] ──► END (Horizon refusal)
@@ -236,8 +236,8 @@ K-State includes a comprehensive unit testing suite using `@pytest.mark.anyio`.
 
 To run the test suite:
 ```bash
-# Unit test suite (router, retrieval, graph, api)
-pytest -v tests/test_model_router_unit.py tests/test_retrieval_unit.py tests/test_graph_unit.py tests/test_api_unit.py
+# Unit test suite (router, retrieval, graph, api, stage cache)
+pytest -v tests/test_model_router_unit.py tests/test_retrieval_unit.py tests/test_graph_unit.py tests/test_api_unit.py tests/test_stage_cache_unit.py
 
 # End-to-end CRAG flow integration suite
 pytest -v tests/test_crag_flow.py
@@ -255,6 +255,165 @@ The suite validates:
 - **Failures & Fallbacks**: Asserts that API failures default safely to fail-closed states without stack trace leakage.
 - **Web Search**: Dual-backend fallback and temporal recency-window routing.
 - **RRF & Deduplication**: Validates RRF ranking math and filters duplicate chunks.
+- **Stage Cache Identity**: Content-addressed keys miss on any semantic input change; corrupt entries degrade to recompute.
+
+CI runs the offline unit modules on every push (no keys required); live-API suites stay local by design.
+
+---
+
+## Evaluation & Benchmarks
+
+K-State is measured with a layered harness under [`evaluation/`](evaluation/) — every architectural claim below is reproducible from the commands shown.
+
+### Golden Set (`tests/golden_set.py`)
+30 questions across five tiers (retriever / evaluator / router / agentic / edge), in two classes:
+- **Must-answer** questions carry `answer_phrases` (with `|` alternatives) and pass on answered-state + phrase match — scored mechanically, no judge subjectivity.
+- **Anti-hallucination** questions have no local answer and pass/fail purely on verdict semantics — refusal is the correct behavior.
+
+Every failure is typed (`router` / `filter` / `generation` / `coverage`) so triage points at a component, not a vibe. Results land in `metrics/golden_results.jsonl` + `metrics/golden_summary.json`.
+
+### Measured Results
+
+| Layer | Metric | Result |
+|---|---|---|
+| Retrieval (22 scorable questions) | R@1 / R@5 / R@10 | .864 / 1.00 / 1.00 |
+| | MRR / NDCG@5 | .924 / .727 |
+| Evaluator v2 (injected failure cases, 26) | Routing accuracy | 46.2% (12/26) — qwen3.8-27b low-reasoning (2026-09-18) |
+| | False-CORRECT rate | 0% (was 20% legacy) |
+| Claim-level evaluator (26, same cases) | Routing accuracy | 30.8% qwen3.8 / 65.4% gpt-oss (low-reasoning, 2026-09-18) |
+| | False-CORRECT rate | 0% (both models) |
+| Jev (26, same cases) | Routing accuracy | 34.6% holistic / 61.5% claim→P1 unanimity (TypeSafe direct, 2026-09-18) |
+| | False-CORRECT rate | 0% (all Jev arms; false-INCORRECT also 0%) |
+| Claim pipeline + Jev (43 books_v2, real retrieval) | GPT-OSS quote-verified SUPPORTED | 17/43 (39.5%) — D-042 cutover bar (≥40/43) **not met** |
+| | Jev P1 CORRECT | 34/43 (79%) — Jev is *permissive*, not a conservative tripwire, on real retrieval |
+| Golden set (full pipeline) | Pass rate | 28–29 / 30 |
+| Stage cache | Cold → warm-resume wall time | ~103 min → ~15 min |
+
+The evaluator row is the 26-case injected-failure benchmark (`evaluation/suite/evaluator_benchmark_v2.py`) rerun
+2026-09-18 with the current production model `groq:qwen/qwen3.8-27b` low-reasoning after the prior
+`qwen3.6-27b` was decommissioned on Groq. It replaces the legacy 100%/75% figures that were measured on an
+earlier (8-case) harness + model and are no longer reproducible. Full captured run:
+`evaluation/results/evaluator_benchmark_v2_output.txt`. Read honestly: the dropout of routed CORRECT→AMBIGUOUS
+(7 false-AMBIGUOUS) reflects qwen3.8's lower score distribution under the 0.7 blend threshold, not a retrieval
+change — FALSE-CORRECT stays 0% (no hallucination risk). Recalibrating verdict thresholds should be done
+evidence-first, not by eyeballing percentages.
+
+The claim-level row is the redesign experiment: `evaluation/suite/claim_evaluator.py` replaces the continuous
+score→threshold judgment with narrow per-required-fact LLM verification plus deterministic aggregation (no
+confidence thresholds; every verdict returns its rule + per-claim evidence quote). On the same 26 cases it is
+65.4% for gpt-oss-120b and 30.8% for qwen3.8-27b, 0% FALSE-CORRECT for both. The deterministic rules pin the
+INCORRECT/AMBIGUOUS boundary identically across models; the CORRECT boundary still depends on the verifier
+returning a verbatim-quoted support claim (gpt-oss does, qwen does not). Production is **not** rewired. Full
+analysis: `evaluation/results/claim_evaluator_vs_legacy_2026-09-18.md`.
+
+The Jev row is the D-043 experiment: Jev 1.13 (TypeSafe "System One" typed noul/choice/score
+decisions, 0 free-text output) graded the same 26 cases via `evaluation/suite/jev_adapter.py`
+(TypeSafe direct `/v1/systemone`, `jev-latest`). Holistic 34.6% (9/26);
+claim→aggregation P1 unanimity 61.5% (16/26) — the ACCURATE frame for Jev is
+"safely conservative", not accuracy: **0% false-CORRECT and 0% false-INCORRECT
+in every arm**, 61.5% of cases confidently UNSUPPORTED (never fabricates
+CORRECT), 0 API/parsing failures in 108 calls, zero verdict flips across 4
+repeatable across 4 repeats, and identical verdicts on OpenRouter vs TypeSafe gateways. Its literal
+"is this claim verbatim-entailed" semantics do not reproduce the AMBIGUOUS band
+and its accuracy does not beat `claim_gptoss` (65.4%). Production is **not**
+rewired. CAVEAT refined by D-044: the "safely conservative" property is
+**regime-specific** — it holds on the 26 synthetic single-claim cases, but on real
+multi-claim retrieval Jev becomes permissive (34/43 CORRECT); it should therefore be
+read as a well-calibrated noul signal, not a guaranteed tripwire.
+Full metrics: `evaluation/results/jev_metrics_report_2026-09-18.md`; decision
+memo: `evaluation/results/jev_decision_memo_2026-09-18.md`.
+
+The last measured row is the D-044 real-retrieval gate (`evaluation/suite/books_claim_benchmark.py`):
+both arms run the 43 answerable books_v2 records on **real** top-10 hybrid-RRF chunks (not gold
+evidence), with `required_facts` as claims and `gold_chunk_ids` as the tripwire anchor. The
+quote-containment claim pipeline certifies only **17/43** — its verbatim-quote guard is
+systematically unsatisfiable across multi_hop (0/6) and cross_document (0/5) and downgrades 30
+claims on paraphrase — so **the D-042 cutover bar (≥40/43) is NOT met** and the pipeline must not
+become production DOC_GRADING. Jev P1 certifies **34/43**: on real retrieval Jev is *permissive*
+(not the conservative tripwire its 26-case run suggested), yet its per-claim nouls stay
+well-separated (supported mean 0.825 vs contradicted 0.065) with zero CONTRADICTED anywhere, and
+its rare refusals concentrate on gold-absent evidence. Neither arm fabricated; "CORRECT while gold
+absent" (GPT-OSS 2, Jev 6) traces to retrieval rank misses, not hallucination. Retrieval remains the
+binding constraint (gold in top-10 only 32/43; cross_document 1/5). Full tables:
+`evaluation/results/books_v2_gptoss_jev_benchmark_2026-09-18.md`; decision memo
+`books_v2_gptoss_jev_memo_2026-09-18.md`; raw JSON
+`books_claim_benchmark_gptoss_jev_2026-09-18.json`. Owner-gated follow-ups: paraphrase-tolerant
+guard on the 11 multi_hop/cross_document cases, and a Jev noul<0.3 escalation gate.
+
+### Ablation Matrix — does correction earn its latency?
+Naive-RAG baseline vs full CRAG, single-variable (same retriever, same synthesis prompt, same scorer), on the 22 must-answer questions:
+
+```
+python -u evaluation/suite/ablation.py --top-n 8 --delay 5   # run
+python -u evaluation/suite/ablation.py --summary-only         # replay summary from metrics/
+```
+
+| Arm | Pass rate | Avg latency |
+|---|---|---|
+| Naive RAG (top-8 stuff) | 86% | ~18 s/question |
+| Full CRAG | 91% | ~142 s/question |
+
+CRAG's wins concentrate exactly where theory predicts: corpus gaps recovered via corrective web merge (e.g. concepts verified absent from the books) and multi-aspect comparisons via agentic decomposition — plus fail-closed refusal on out-of-corpus questions, which phrase scoring alone never sees.
+
+### Retriever-leg ablation — dense vs BM25 vs RRF
+
+The pipeline ablation above varies *architecture*; this one varies *retrieval legs* in isolation (zero LLM calls, calibrated ground truth, `evaluation/suite/retriever_ablation.py`):
+
+| metric | dense only | sparse (BM25) | RRF fused |
+|---|---:|---:|---:|
+| **MRR@10** | .917 | **.955** | .924 |
+| recall@1 | .864 | .909 | .864 |
+| recall@3 | .955 | 1.00 | 1.00 |
+| recall@10 | 1.00 | 1.00 | 1.00 |
+| precision@5 | .809 | .809 | .818 |
+| strong-evidence hit | **.818** | .682 | .773 |
+
+Programmatic hypothesis checks run on every invocation: `H1` BM25 holds within 2pts on exact-term queries **PASS** · `H2` dense beats BM25 on concept paraphrases **FAIL** (tie, n=2) · `H3` fusion never loses recall **PASS** · `H4` fusion stays above the worst leg **PASS**.
+
+*How to read this:* on clean textbook prose with terminology-dense questions, BM25 is the MRR king and RRF costs ~3 points of average rank precision — fusion is **insurance, not a free win**. It rescues the cases where BM25 zero-hits (verified live: BM25 rank-0 / dense rank-7 → fused rank-1) at a measured premium, and dense leads verbatim-evidence recovery. Per-archetype slicing also exposes where fusion *dilutes* (procedural queries: .900 per leg → .767 fused, n=5). Neither leg is disposable — and the numbers, not the marketing, say so.
+
+### Corpus-Grounded Golden Dataset (books_v2)
+
+`evaluation/datasets/books_v2.json` is a 50-case evaluation dataset whose gold evidence is established *directly from the source PDFs* — never from retriever or LLM output:
+
+- Every answerable case anchors to a verbatim prose span (60–250 chars) located by direct page reading of the relevant textbook (`book1` Bishop, `book2` Goodfellow, `book3` Géron), with the computed paper index recorded.
+- Every unanswerable case's probe phrase is verified absent from the whole corpus, plus a related-but-insufficient passage is recorded so the negative label is testable.
+- The generator re-verifies **every** case against the raw PDFs before the dataset is written; a guarded validator (`evaluation/validate_dataset_v2.py`) re-checks structure, span presence, and probe-absence offline: **43/43 answerable spans verified, 7/7 probes absent**.
+- Cases span six categories — direct retrieval, conceptual synthesis, cross-document, retrieval discrimination, multi-hop, and unanswerable — controlling for the exact failure modes CRAG is designed to route.
+
+Offline retrieval scoring over the 43 answerable cases (hybrid RRF, k=10, zero LLM calls — `evaluation/suite/retrieval_metrics_v2.py`):
+
+| Metric | Value |
+|---|---|
+| Recall@1 (same-book weak) | 90.7% (39/43) |
+| Recall@3 (same-book weak) | 100% (43/43) |
+| MRR@10 (same-book weak) | 0.953 |
+| Strong-hit (verbatim anchor in top-k) | 74.4% (32/43) |
+| **Chunk-grounded Recall@1** | **36.6% (15/41)** |
+| **Chunk-grounded Recall@3** | **61.0% (25/41)** |
+| **Chunk-grounded Recall@5** | **70.7% (29/41)** |
+| **Chunk-grounded Recall@10** | **78.0% (32/41)** |
+| **Chunk-grounded MRR@10** | **0.504** |
+
+Reading it honestly: the same-book rows answer "did the right book surface" — they do **not** claim the exact evidence chunk was retrieved. Gold-hash lookup `chunk-grounded` rows (dataset stores gold chunk IDs/positions via `evaluation/suite/enrich_chunk_ids_v2.py`) answer the question CRAG actually routes on: *did the retriever return the chunk carrying the gold evidence*. That is ~1/3 at rank 1 and 61% in the top 3 — the real evidence-recovery ceiling the corrective layer must cover. Strong-hit (74.4%) sits between the two and is uncountable for g004/g076 (fused-word PDF text layers break exact matching). No case is silently dropped: g004/g076 are excluded from the chunk denominator with a recorded reason, and all 11 no-anchor cases are listed in `evaluation/results/retrieval_metrics_v2_output.txt` for triage.
+
+The 11 no-anchor cases were case-investigated (k=60 depth + section-tag + evidence-word overlap) and the retrieval evaluation is **frozen** at this configuration per the 2026-09-18 owner directive until the evaluator-benchmark rerun. Findings + freeze declaration: `evaluation/datasets/analysis_v2.md` §I and `evaluation/results/retrieval_investigation_2026-09-18.md`. Dominant failure mode is exact-chunk ranking (gold section recovered in top-10 for 7/9 matched cases), not topical retrieval failure; the one confirmed cross-document gap is g059 (Géron book3 never surfaces).
+
+### Runner UI
+The interactive query runner is served at `/ui` once the production server is up — same origin as the API, so no CORS surface. It sends authenticated POST requests through the same `/query/stream` endpoint and renders verdicts, stage transitions, and token streaming in real time.
+
+### Calibration & Diagnostics
+- `evaluation/suite/retrieval_metrics.py` — evidence-recovery benchmarking that gates ingestion-backend changes (pypdf → pymupdf_md was adopted on these numbers).
+- `evaluation/suite/evaluator_quality.py` — injected-case grading of the evaluator itself.
+- `evaluation/suite/calibration.py` — isotonic regression (PAVA) over grader scores with ECE/Brier before/after; maps are grader-specific by construction.
+- `evaluation/diagnostics/` — offline retrieval probes (`retrieval_diag.py`, `phrase_probe.py`); zero LLM calls, always safe to run.
+
+### Stage Cache: cheap iteration
+Identical stage calls are content-addressed to disk (`metrics/stage_cache/`): prompt edits, model swaps, or schema changes miss automatically — no TTL logic exists because staleness is structurally impossible. Failures are never cached; hits book zero tokens. Disable for true-latency measurement:
+
+```bash
+KSTATE_STAGE_CACHE=0 python -u tests/golden_set.py --delay 5
+```
 
 ---
 

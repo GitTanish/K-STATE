@@ -19,7 +19,7 @@ VALID_DIFFICULTIES = {"easy", "medium", "hard"}
 # Hardcoded page offsets (Printed Page -> Physical PDF Index)
 PAGE_OFFSET = {
     "book1": 19,
-    "book2": 18,
+    "book2": 15,
     "book3": 21,
 }
 

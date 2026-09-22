@@ -1,0 +1,2089 @@
+{
+  "version": "books_v2",
+  "description": "Corpus-grounded golden dataset. Evidence spans verified verbatim against source PDFs before writing; unanswerable probes verified absent. Printed pages derived from measured offsets (b1+19, b2+15, b3+21).",
+  "questions": [
+    {
+      "id": "g001",
+      "question": "In polynomial curve fitting, how is the sum-of-squares error defined over the training points?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          5,
+          5
+        ]
+      ],
+      "evidence_pages_pdf": [
+        24
+      ],
+      "chapter": "Introduction",
+      "topic": "Polynomial Curve Fitting",
+      "expected_evidence": "One simple choice of error function, which is widely used, is given by the sum of the squares of the errors between the predictions",
+      "required_facts": [
+        "error function sums squared prediction errors over training points"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "E(w) is one half the sum over data points of the squared difference between predictions y(xn,w) and targets tn.",
+      "difficulty": "easy",
+      "leakage_risk": "medium",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "cef11f4d-ceee-44d0-9672-89c022ac4d7a"
+      ],
+      "gold_chunk_pos": [
+        69
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g002",
+      "question": "According to Bishop, what systematic bias does maximum likelihood introduce when estimating Gaussian variance?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          27,
+          27
+        ]
+      ],
+      "evidence_pages_pdf": [
+        46
+      ],
+      "chapter": "Introduction",
+      "topic": "Gaussian ML Variance",
+      "expected_evidence": "the maximum likelihood approach systematically underestimates the variance",
+      "required_facts": [
+        "ML variance estimate is biased",
+        "underestimates by factor (N-1)/N"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Maximum likelihood systematically underestimates the variance; on average it is (N-1)/N times the true variance.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "558556ea-6cf4-4278-9ede-f0b0de7dcac0"
+      ],
+      "gold_chunk_pos": [
+        147
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g003",
+      "question": "Why is Student's t-distribution considered robust to outliers?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          103,
+          103
+        ]
+      ],
+      "evidence_pages_pdf": [
+        122
+      ],
+      "chapter": "The Gaussian Distribution",
+      "topic": "Student's t",
+      "expected_evidence": "less sensitive than the Gaussian to the presence of a few data points which are outliers",
+      "required_facts": [
+        "t-distribution has longer tails",
+        "robustness = low outlier sensitivity"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Because it is an infinite mixture of Gaussians with different precisions, it has longer tails and is much less sensitive to a few outlying points.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "11da9dbf-23b6-4fa9-9b87-fc57de98ff53"
+      ],
+      "gold_chunk_pos": [
+        380
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g004",
+      "question": "What three terms make up the expected squared loss decomposition in Bishop's bias-variance analysis?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          149,
+          149
+        ]
+      ],
+      "evidence_pages_pdf": [
+        168
+      ],
+      "chapter": "Bias-Variance Decomposition",
+      "topic": "Loss Decomposition",
+      "expected_evidence": "expected loss = (bias)2 + variance + noise",
+      "required_facts": [
+        "expected loss = bias^2 + variance + noise"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Expected loss = (bias)^2 + variance + noise, where noise is the irreducible term from target uncertainty.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unmatched",
+      "gold_chunk_reason": "evidence not verbatim-recoverable in any chunk (PDF-text-layer damage)"
+    },
+    {
+      "id": "g005",
+      "question": "What property must a function satisfy to be a valid kernel in Bishop's kernel construction section?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          294,
+          294
+        ]
+      ],
+      "evidence_pages_pdf": [
+        313
+      ],
+      "chapter": "Kernel Methods",
+      "topic": "Constructing Kernels",
+      "expected_evidence": "it corresponds to a scalar product in some (perhaps inﬁnite dimensional) feature space",
+      "required_facts": [
+        "valid kernel = inner product in some feature space"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "A valid kernel is one that corresponds to a scalar product (inner product) in some possibly infinite-dimensional feature space.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "b403eaf3-08cd-4f1d-8551-53de9b75f732"
+      ],
+      "gold_chunk_pos": [
+        977
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g006",
+      "question": "What objective does K-means clustering minimize according to Bishop?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          424,
+          424
+        ]
+      ],
+      "evidence_pages_pdf": [
+        443
+      ],
+      "chapter": "Mixture Models and EM",
+      "topic": "K-means Clustering",
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "required_facts": [
+        "minimize sum of squared distances to closest prototype mu_k"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "K-means finds assignments and prototypes minimizing the sum of squared distances from each point to its closest cluster mean.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "2c1df104-ae22-4776-9638-5ad73ba92272"
+      ],
+      "gold_chunk_pos": [
+        1413
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g007",
+      "question": "What kind of models is the EM algorithm designed to fit, in Bishop's general formulation?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          450,
+          450
+        ]
+      ],
+      "evidence_pages_pdf": [
+        469
+      ],
+      "chapter": "Mixture Models and EM",
+      "topic": "EM in General",
+      "expected_evidence": "The expectation maximization algorithm, or EM algorithm, is a general technique for ﬁnding maximum likelihood solutions for probabilistic models having latent variables",
+      "required_facts": [
+        "EM finds ML solutions",
+        "models with latent variables"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "EM is a general technique for finding maximum likelihood solutions for probabilistic models that have latent variables.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "e711a1f8-55d0-41b8-b561-e522eed66d3c"
+      ],
+      "gold_chunk_pos": [
+        1502
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g008",
+      "question": "In Bishop's EM derivation, what role does the KL divergence term play in the bound on log likelihood?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          451,
+          451
+        ]
+      ],
+      "evidence_pages_pdf": [
+        470
+      ],
+      "chapter": "Mixture Models and EM",
+      "topic": "EM Lower Bound",
+      "expected_evidence": "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
+      "required_facts": [
+        "L(q,theta) is a lower bound on ln p(X|theta)",
+        "KL(q||p) >= 0 gap"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Because KL(q||p) >= 0, the quantity L(q,theta) is a lower bound on the log likelihood; E step closes the gap by setting q to the posterior.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "aab1aaf0-c884-4199-a207-db895faf4c46"
+      ],
+      "gold_chunk_pos": [
+        1505
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g009",
+      "question": "What sequential Monte Carlo algorithm does Bishop obtain by applying SIR to dynamical systems with non-Gaussian emissions?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          645,
+          645
+        ]
+      ],
+      "evidence_pages_pdf": [
+        664
+      ],
+      "chapter": "Linear Dynamical Systems",
+      "topic": "Particle Filters",
+      "expected_evidence": "known as the particle ﬁlter",
+      "required_facts": [
+        "particle filter",
+        "obtained from sampling-importance-resampling applied sequentially"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The particle filter: applying sampling-importance-resampling sequentially gives a sequential Monte Carlo algorithm for non-linear/non-Gaussian dynamical systems.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "7a1668f0-6b0e-4c94-b310-5ffe3eb1be91"
+      ],
+      "gold_chunk_pos": [
+        2152
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g010",
+      "question": "In Goodfellow's numerical computation chapter, which function does the book single out as needing protection from overflow and underflow?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          81,
+          81
+        ]
+      ],
+      "evidence_pages_pdf": [
+        96
+      ],
+      "chapter": "Numerical Computation",
+      "topic": "Overflow/Underflow",
+      "expected_evidence": "the softmax function is often used to predict the probabilities associated with a multinoulli distribution",
+      "required_facts": [
+        "softmax must be stabilized",
+        "subtract max(x_i) trick"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The softmax function; evaluating softmax(x - max_i x_i) rules out overflow and denominator underflow.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "bfba92fc-1ff0-414f-9160-4d476602c059"
+      ],
+      "gold_chunk_pos": [
+        2701
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g011",
+      "question": "How does Goodfellow distinguish first-order from second-order optimization algorithms?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          92,
+          92
+        ]
+      ],
+      "evidence_pages_pdf": [
+        107
+      ],
+      "chapter": "Numerical Computation",
+      "topic": "Gradient-Based Optimization",
+      "expected_evidence": "Optimization algorithms that use only the gradient, such as gradient descent, are called ﬁrst-order optimization algorithms",
+      "required_facts": [
+        "first-order uses gradient only",
+        "second-order also uses Hessian"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "First-order algorithms use only the gradient (e.g., gradient descent); second-order algorithms also use the Hessian (e.g., Newton's method).",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "7df7b2f4-575f-4140-b0ab-c679b3339c9e",
+        "c31a87de-3f59-4422-8d13-f8658869b01c"
+      ],
+      "gold_chunk_pos": [
+        2737,
+        2738
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g012",
+      "question": "What general approach does Goodfellow describe for solving constrained optimization problems?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          94,
+          94
+        ]
+      ],
+      "evidence_pages_pdf": [
+        109
+      ],
+      "chapter": "Numerical Computation",
+      "topic": "Constrained Optimization",
+      "expected_evidence": "provides a very general solution to constrained optimization",
+      "required_facts": [
+        "Karush-Kuhn-Tucker (KKT) approach",
+        "generalized Lagrangian"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The Karush-Kuhn-Tucker (KKT) approach via the generalized Lagrangian provides a very general solution to constrained optimization.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "4a0ed4d1-ecdc-4ea3-bbad-f3272314ac6c"
+      ],
+      "gold_chunk_pos": [
+        2744
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g013",
+      "question": "How does Goodfellow define regularization in general terms?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          120,
+          120
+        ]
+      ],
+      "evidence_pages_pdf": [
+        135
+      ],
+      "chapter": "Machine Learning Basics",
+      "topic": "Regularization",
+      "expected_evidence": "Regularization is any modiﬁcation we make to a learning algorithm that is intended to reduce its generalization error but not its training error",
+      "required_facts": [
+        "regularization reduces generalization error",
+        "not training error"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Regularization is any modification to a learning algorithm intended to reduce generalization error but not training error.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "e1ab4e38-43fb-4bb2-9e67-d9fc0f1e06bd"
+      ],
+      "gold_chunk_pos": [
+        2833
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g014",
+      "question": "What input and hidden unit inclusion probabilities does Goodfellow cite as typical for dropout?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          259,
+          259
+        ]
+      ],
+      "evidence_pages_pdf": [
+        274
+      ],
+      "chapter": "Regularization for Deep Learning",
+      "topic": "Dropout",
+      "expected_evidence": "an input unit is included with probability 0.8 and a hidden unit is included with probability 0.5",
+      "required_facts": [
+        "input inclusion probability 0.8",
+        "hidden inclusion probability 0.5"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Typically input units are included with probability 0.8 and hidden units with probability 0.5.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "986c45e9-409f-4597-88a7-b346b7616f4f",
+        "4a4c23f4-255b-4a55-83ce-bd4b04f58a2f"
+      ],
+      "gold_chunk_pos": [
+        3304,
+        3305
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g015",
+      "question": "Which three ideas does Goodfellow say convolution leverages to improve ML systems?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          335,
+          335
+        ]
+      ],
+      "evidence_pages_pdf": [
+        350
+      ],
+      "chapter": "Convolutional Networks",
+      "topic": "Motivation",
+      "expected_evidence": "Convolution leverages three important ideas that can help improve a machine learning system: sparse interactions, parameter sharing and equivariant representations",
+      "required_facts": [
+        "sparse interactions",
+        "parameter sharing",
+        "equivariant representations"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Sparse interactions, parameter sharing, and equivariant representations.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "12c23d4b-1932-4fdb-a7c9-503ca260652d"
+      ],
+      "gold_chunk_pos": [
+        3582
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g016",
+      "question": "Why does pooling make convolutional representations approximately translation invariant?",
+      "category": "direct_retrieval",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          342,
+          342
+        ]
+      ],
+      "evidence_pages_pdf": [
+        357
+      ],
+      "chapter": "Convolutional Networks",
+      "topic": "Pooling",
+      "expected_evidence": "pooling helps to make the representation become approximately invariant to small translations of the input",
+      "required_facts": [
+        "pooling gives approximate translation invariance",
+        "max/average summary over neighborhood"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Pooling summarizes each neighborhood (e.g., max or average), so outputs change little under small translations of the input.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "79f35396-e3d5-45b5-b08d-82f93b8514e0"
+      ],
+      "gold_chunk_pos": [
+        3602
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g049",
+      "question": "How does dropout approximate bagging, and what are the two key differences Goodfellow lists?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          240,
+          240
+        ],
+        [
+          259,
+          259
+        ]
+      ],
+      "evidence_pages_pdf": [
+        255,
+        274
+      ],
+      "chapter": "Regularization for Deep Learning",
+      "topic": "Dropout vs Bagging",
+      "expected_evidence": "Dropout training is not quite the same as bagging training. In the case of bagging, the models are all independent. In the case of dropout, the models share parameters",
+      "required_facts": [
+        "dropout ~ exponentially many sub-networks",
+        "mask sampled per minibatch example",
+        "difference 1: parameters shared not independent",
+        "difference 2: sub-networks trained one step not to convergence"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Dropout samples a binary mask per example per minibatch, mimicking bagging over exponentially many sub-networks; differences: models share parameters (bagging's are independent) and most sub-networks get single steps instead of full training.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "3ed6c4d7-7ac8-442f-a0c2-e6536a42a062"
+      ],
+      "gold_chunk_pos": [
+        3307
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g050",
+      "question": "How does batch normalization change the network's behavior at test time compared with training time?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          282,
+          282
+        ],
+        [
+          283,
+          283
+        ]
+      ],
+      "evidence_pages_pdf": [
+        303,
+        304
+      ],
+      "chapter": "Training Deep Neural Nets",
+      "topic": "BN Train vs Test",
+      "expected_evidence": "At test time, there is no mini-batch to compute the empirical mean and standard deviation",
+      "required_facts": [
+        "training: mini-batch mean/std",
+        "test: moving averages of full-training-set stats",
+        "four learned parameters per BN layer"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "During training BN uses the current mini-batch's empirical mean/std; at test time it uses whole-training-set statistics maintained as a moving average, so predictions don't depend on the test batch.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "cb1659af-5f95-4c34-806c-e7917e6d10b4"
+      ],
+      "gold_chunk_pos": [
+        5932
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g051",
+      "question": "Why does Lasso require a subgradient formulation, and what does Geron say about choosing between Lasso and Elastic Net?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          130,
+          130
+        ],
+        [
+          131,
+          131
+        ],
+        [
+          132,
+          132
+        ]
+      ],
+      "evidence_pages_pdf": [
+        151,
+        152,
+        153
+      ],
+      "chapter": "Training Models",
+      "topic": "Lasso vs Elastic Net",
+      "expected_evidence": "Elastic Net is a middle ground between Ridge Regression and Lasso Regression",
+      "required_facts": [
+        "L1 penalty not differentiable at zero -> subgradients",
+        "Lasso erratic when features > instances or correlated",
+        "Elastic Net preferred in those cases"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The L1 penalty is not differentiable at 0, so Lasso uses subgradients (Eq. 4-11); because Lasso may behave erratically with many/correlated features, Elastic Net (which adds an L2 term via mix ratio r) is generally preferred.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "1b22698c-b8fc-45a3-a12c-0713ef04ae85"
+      ],
+      "gold_chunk_pos": [
+        5547
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g052",
+      "question": "How do Goodfellow's sparse interactions and parameter sharing jointly make convolutions more efficient than dense layers?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          335,
+          335
+        ],
+        [
+          338,
+          338
+        ]
+      ],
+      "evidence_pages_pdf": [
+        350,
+        353
+      ],
+      "chapter": "Convolutional Networks",
+      "topic": "Efficiency",
+      "expected_evidence": "This does not aﬀect the runtime of forward propagation—it is still O(k n × )—but it does further reduce the storage requirements of the model to k parameters",
+      "required_facts": [
+        "sparse interactions: k contacts per output vs m",
+        "parameter sharing: k parameters total",
+        "storage k vs m*n",
+        "runtime O(k*n) vs O(m*n)"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Sparse connectivity cuts each output's inputs to k (runtime O(k*n), params k*n); parameter sharing then reuses the k kernel values everywhere (params k), making convolution dramatically cheaper than the O(m*n) dense matrix multiply.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "db78dd89-c812-4014-b15d-44e35e008899"
+      ],
+      "gold_chunk_pos": [
+        3591
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g053",
+      "question": "Why must local contrast normalization be regularized even more carefully than global contrast normalization?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          454,
+          454
+        ],
+        [
+          457,
+          457
+        ]
+      ],
+      "evidence_pages_pdf": [
+        469,
+        472
+      ],
+      "chapter": "Applications",
+      "topic": "Contrast Normalization",
+      "expected_evidence": "In fact, because local contrast normalization typically acts on smaller windows, it is even more important to regularize",
+      "required_facts": [
+        "division by zero risk",
+        "smaller windows more likely constant intensity",
+        "regularize denominators"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Smaller windows are more likely to contain nearly identical values, i.e., zero standard deviation, so the division in LCN needs stronger regularization against division by zero than GCN.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "aa5c8395-be57-42c0-b16e-3b08d2ddb1a2"
+      ],
+      "gold_chunk_pos": [
+        4007
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g054",
+      "question": "Why does the short-list trick limit a neural language model's generalization advantage, and what alternative does hierarchical softmax offer?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          466,
+          466
+        ],
+        [
+          467,
+          467
+        ]
+      ],
+      "evidence_pages_pdf": [
+        481,
+        482
+      ],
+      "chapter": "Applications",
+      "topic": "High-Dimensional Outputs",
+      "expected_evidence": "the | | V factor can be reduced to as low as log | | V",
+      "required_facts": [
+        "short list: neural net only on frequent words, tail handled by n-gram",
+        "advantage lost on rare words",
+        "hierarchical softmax: tree depth log|V|"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The short list gives the neural model only the frequent words (tail goes to an n-gram), so its generalization advantage is limited to exactly where it's least useful; hierarchical softmax instead factorizes the full vocabulary into a tree, cutting cost from |V| to O(log|V|).",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "ad1b5210-a368-4fe6-a987-cb59b24d7d6c"
+      ],
+      "gold_chunk_pos": [
+        4042
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g055",
+      "question": "How do dataset augmentation guidelines from Goodfellow and Geron agree on transformations that change the class?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          240,
+          240
+        ]
+      ],
+      "evidence_pages_pdf": [
+        255
+      ],
+      "chapter": "Regularization for Deep Learning",
+      "topic": "Dataset Augmentation",
+      "expected_evidence": "One must be careful not to apply transformations that would change the correct class",
+      "required_facts": [
+        "augmentation must preserve class",
+        "OCR example: b/d and 6/9 flips invalid"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Both warn that augmentations must not change the correct class — e.g., Goodfellow notes horizontal flips and 180-degree rotations are invalid for OCR digits like b/d or 6/9.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "80c9dfd7-78fd-4d1c-825a-fd626a7797ef"
+      ],
+      "gold_chunk_pos": [
+        3241
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g056",
+      "question": "Why does Goodfellow describe n-gram models as nearest-neighbor predictors, and what does this imply for their statistical efficiency?",
+      "category": "conceptual_synthesis",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          463,
+          463
+        ],
+        [
+          464,
+          464
+        ]
+      ],
+      "evidence_pages_pdf": [
+        478,
+        479
+      ],
+      "chapter": "Applications",
+      "topic": "n-grams vs Neural LM",
+      "expected_evidence": "One way to view a classical n-gram model is that it is performing nearest-neighbor lookup",
+      "required_facts": [
+        "n-gram = local non-parametric lookup",
+        "one-hot space: all words equidistant",
+        "only literal repeats help generalization"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "An n-gram model is nearest-neighbor lookup in one-hot space, where every distinct word is equally distant, so only literally repeated contexts generalize; class-based models and neural language models share statistical strength instead.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "24775bdd-7804-4ada-a281-cbf9c96f4370"
+      ],
+      "gold_chunk_pos": [
+        4028
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g057",
+      "question": "How do bias and variance trade off as model complexity grows, according to Geron and Bishop together?",
+      "category": "cross_document",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          149,
+          149
+        ]
+      ],
+      "evidence_pages_pdf": [
+        168
+      ],
+      "chapter": "Bias-Variance Decomposition",
+      "topic": "Trade-off",
+      "expected_evidence": "there is a trade-oﬀ between bias and variance, with very ﬂexible models having low bias and high variance",
+      "required_facts": [
+        "flexible models: low bias high variance",
+        "rigid models: high bias low variance",
+        "Geron: increasing complexity raises variance reduces bias"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Bishop decomposes expected loss into bias^2 + variance + noise and notes the trade-off (flexible = low bias/high variance); Geron states the same trade-off operationally: increasing complexity typically increases variance and reduces bias.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "c43726df-3cbd-4721-bcbd-44edf938e20d"
+      ],
+      "gold_chunk_pos": [
+        521
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g058",
+      "question": "How do regularization-as-weight-decay (Goodfellow MAP view) and Geron's Ridge regression describe the same penalty?",
+      "category": "cross_document",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          133,
+          133
+        ],
+        [
+          139,
+          139
+        ]
+      ],
+      "evidence_pages_pdf": [
+        154,
+        148
+      ],
+      "chapter": "Regularization",
+      "topic": "Weight Decay / Ridge",
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "required_facts": [
+        "Gaussian prior on weights = L2 penalty",
+        "MAP log-prior proportional to weight decay",
+        "Geron Ridge adds alpha*sum(theta^2)"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Both describe an L2 penalty: Goodfellow shows MAP with Gaussian prior N(0, (lambda*I)^-1) makes the log-prior proportional to the weight-decay penalty; Geron's Ridge adds alpha * sum(theta_i^2) to the MSE cost.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "fe769450-235d-43dd-86e7-2135ac0e2cdb"
+      ],
+      "gold_chunk_pos": [
+        2890
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g059",
+      "question": "How do Bishop's EM view of K-means and Geron's k-means-style prototype clustering relate?",
+      "category": "cross_document",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          424,
+          424
+        ]
+      ],
+      "evidence_pages_pdf": [
+        443
+      ],
+      "chapter": "Clustering",
+      "topic": "K-means in Two Books",
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "required_facts": [
+        "Bishop: K-means is nonprobabilistic limit of EM on Gaussian mixtures",
+        "Geron: prototype-based clustering by nearest centroid"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Bishop frames K-means as the nonprobabilistic limit of EM for Gaussian mixtures (hard r_nk assignments, M step = cluster means); Geron presents the same algorithm operationally as assigning points to the nearest centroid and recomputing centroids.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "2c1df104-ae22-4776-9638-5ad73ba92272"
+      ],
+      "gold_chunk_pos": [
+        1413
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g060",
+      "question": "How do the three books' treatments of bias-variance/no-free-lunch connect model selection to generalization error?",
+      "category": "cross_document",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          116,
+          116
+        ],
+        [
+          120,
+          120
+        ]
+      ],
+      "evidence_pages_pdf": [
+        131,
+        135
+      ],
+      "chapter": "Machine Learning Basics",
+      "topic": "No Free Lunch + Capacity",
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "required_facts": [
+        "NFL: no universal best algorithm",
+        "regularization encodes task preferences",
+        "Geron/Bishop: bias-variance trade-off guides capacity"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Goodfellow's no-free-lunch theorem says no algorithm is universally best, so preferences (regularization) must match the task; Bishop and Geron quantify this via the bias-variance trade-off, where capacity choices shift error between bias and variance.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "6da8e6a7-9b10-4ea5-a218-ab57ff0a2b41"
+      ],
+      "gold_chunk_pos": [
+        2823
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g062",
+      "question": "How do Geron's gradient descent variants map onto Goodfellow's first-order optimization taxonomy?",
+      "category": "cross_document",
+      "answerability": "answerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          115,
+          115
+        ]
+      ],
+      "evidence_pages_pdf": [
+        136
+      ],
+      "chapter": "Optimization",
+      "topic": "GD Variants",
+      "expected_evidence": "It uses the whole batch of training data at every step",
+      "required_facts": [
+        "batch/mini-batch/SGD all use gradients only",
+        "first-order algorithms",
+        "differences: data per step and noise"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Geron's batch, mini-batch, and stochastic GD all use only first-derivative information, so all are first-order algorithms in Goodfellow's taxonomy; they differ in how much data each step uses (noise/speed trade-off).",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "2f47d9a2-0cfe-4b34-a0be-fb8b52d247b1"
+      ],
+      "gold_chunk_pos": [
+        5507
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g063",
+      "question": "What does pooling contribute to a convolutional network that convolution itself does not?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          342,
+          342
+        ]
+      ],
+      "evidence_pages_pdf": [
+        357
+      ],
+      "chapter": "Convolutional Networks",
+      "topic": "Pooling vs Conv",
+      "expected_evidence": "pooling helps to make the representation become approximately invariant to small translations of the input",
+      "required_facts": [
+        "pooling = invariance to small translations",
+        "conv = equivariance not invariance",
+        "pooling reduces next-layer inputs k-fold"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Pooling adds approximate invariance to small translations (convolution is only equivariant) and shrinks the next layer's input roughly k-fold by spacing pooling regions k pixels apart.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Convolution section (book2 printed 335): convolution is equivariant, not invariant, to translation.",
+      "gold_chunk_ids": [
+        "79f35396-e3d5-45b5-b08d-82f93b8514e0"
+      ],
+      "gold_chunk_pos": [
+        3602
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g064",
+      "question": "Which criterion does Geron say is the better default for CART splits, and when does the alternative differ?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          173,
+          173
+        ]
+      ],
+      "evidence_pages_pdf": [
+        194
+      ],
+      "chapter": "Decision Trees",
+      "topic": "Gini vs Entropy Default",
+      "expected_evidence": "Gini impurity is slightly faster to compute, so it is a good default",
+      "required_facts": [
+        "Gini = default (faster)",
+        "entropy slightly more balanced trees when they differ"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Gini is the default because it is slightly faster; when they differ, Gini isolates the most frequent class in its own branch while entropy produces more balanced trees.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "CART section (book3 printed 171) describes the (k, tk) search, not the impurity choice.",
+      "gold_chunk_ids": [
+        "a8681502-d685-4669-811f-fc89f365508f"
+      ],
+      "gold_chunk_pos": [
+        5649
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g065",
+      "question": "Does Bishop's K-means section describe assigning points by nearest prototype or by probabilistic responsibilities?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          424,
+          424
+        ]
+      ],
+      "evidence_pages_pdf": [
+        443
+      ],
+      "chapter": "Mixture Models and EM",
+      "topic": "K-means vs EM",
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "required_facts": [
+        "hard 1-of-K assignments r_nk",
+        "nearest-prototype assignment",
+        "probabilistic responsibilities come later with EM/GMM"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Nearest prototype with hard 1-of-K indicators r_nk; probabilistic responsibilities arrive only in the GMM/EM treatment (Section 9.2).",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "GMM/EM section (book1 printed 430+): responsibilities gamma(r_nk) replace hard assignments.",
+      "gold_chunk_ids": [
+        "2c1df104-ae22-4776-9638-5ad73ba92272"
+      ],
+      "gold_chunk_pos": [
+        1413
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g066",
+      "question": "In Goodfellow's ML-basics chapter, what does the no free lunch theorem actually average over?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          116,
+          116
+        ]
+      ],
+      "evidence_pages_pdf": [
+        131
+      ],
+      "chapter": "Machine Learning Basics",
+      "topic": "No Free Lunch",
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "required_facts": [
+        "average over ALL possible data-generating distributions",
+        "same error rate for every classifier",
+        "real-world assumptions break the tie"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Averaged over all possible data-generating distributions every classification algorithm has the same error rate; assuming real-world distributions is what allows better algorithms.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "The regularization section (printed 120) discusses preference expression, not the theorem statement.",
+      "gold_chunk_ids": [
+        "6da8e6a7-9b10-4ea5-a218-ab57ff0a2b41"
+      ],
+      "gold_chunk_pos": [
+        2823
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g067",
+      "question": "Which regularization path does Geron say bounces across the L1 'gutter', and why does that matter for Lasso vs Ridge?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          131,
+          131
+        ],
+        [
+          132,
+          132
+        ]
+      ],
+      "evidence_pages_pdf": [
+        152,
+        153
+      ],
+      "chapter": "Training Models",
+      "topic": "Lasso Geometry",
+      "expected_evidence": "the weights do not get fully eliminated",
+      "required_facts": [
+        "L1 penalty has corners (gutter) -> weights hit exactly zero",
+        "Ridge L2: weights shrink but rarely zero",
+        "figure 4-19 BGD path bounces across gutter"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Lasso's L1 penalty has corners, so the gradient-descent path tends to hit axes and set weights exactly to zero (figure 4-19's bouncing path); Ridge's smooth L2 ball only shrinks weights toward zero without eliminating them (figure 4-17).",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Ridge section (printed 148-149) discusses the penalty but not the geometric path.",
+      "gold_chunk_ids": [
+        "2a57bcc1-53d7-4750-ab8a-2c83247daff7"
+      ],
+      "gold_chunk_pos": [
+        5545
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g068",
+      "question": "Which of dropout's typical probabilities applies to hidden units rather than input units?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          259,
+          259
+        ]
+      ],
+      "evidence_pages_pdf": [
+        274
+      ],
+      "chapter": "Regularization for Deep Learning",
+      "topic": "Dropout Rates",
+      "expected_evidence": "an input unit is included with probability 0.8 and a hidden unit is included with probability 0.5",
+      "required_facts": [
+        "hidden: 0.5",
+        "input: 0.8",
+        "fixed hyperparameter before training"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Hidden units are included with probability 0.5 (inputs 0.8); the mask probabilities are fixed hyperparameters, independent of parameters and input.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "The bagging-approximation passage (printed 259) explains mask sampling but not the typical rates.",
+      "gold_chunk_ids": [
+        "986c45e9-409f-4597-88a7-b346b7616f4f",
+        "4a4c23f4-255b-4a55-83ce-bd4b04f58a2f"
+      ],
+      "gold_chunk_pos": [
+        3304,
+        3305
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g069",
+      "question": "Which Goodfellow passage states what the DAE's corruption process actually feeds the network?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          510,
+          510
+        ]
+      ],
+      "evidence_pages_pdf": [
+        525
+      ],
+      "chapter": "Autoencoders",
+      "topic": "DAE vs Undercomplete",
+      "expected_evidence": "The denoising autoencoder (DAE) is an autoencoder that receives a corrupted data point as input and is trained to predict the original, uncorrupted data point as its output",
+      "required_facts": [
+        "DAE input = corrupted point via C(x~|x)",
+        "target = original x",
+        "differs from plain undercomplete: no corruption"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The DAE draws a corrupted input x-tilde from C(x~|x) and trains to predict the original uncorrupted x — unlike undercomplete AEs, which simply constrain the code dimension.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Undercomplete section (printed 503) constrains capacity instead of corrupting inputs.",
+      "gold_chunk_ids": [
+        "cbf0856a-517a-4255-b19b-c9222a3e8b7a"
+      ],
+      "gold_chunk_pos": [
+        4190
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g070",
+      "question": "Which of Geron's ensemble methods explicitly fits its next predictor to residual errors rather than reweighting instances?",
+      "category": "retrieval_discrimination",
+      "answerability": "answerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          192,
+          192
+        ],
+        [
+          195,
+          195
+        ]
+      ],
+      "evidence_pages_pdf": [
+        213,
+        216
+      ],
+      "chapter": "Ensemble Learning and Random Forests",
+      "topic": "AdaBoost vs GB",
+      "expected_evidence": "this method tries to ﬁt the new predictor to the residual errors made by the previous predictor",
+      "required_facts": [
+        "AdaBoost: reweight misclassified instances",
+        "Gradient Boosting: fit residuals"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "Gradient Boosting fits each new predictor to the previous predictor's residual errors; AdaBoost instead raises the weights of misclassified instances.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "The AdaBoost passage (printed 192) describes weight updates, not residual fitting.",
+      "gold_chunk_ids": [
+        "adfa764f-06a8-47d8-b578-45946fe429f7"
+      ],
+      "gold_chunk_pos": [
+        5702
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g071",
+      "question": "Why is a particle filter needed for non-Gaussian dynamical systems, and which earlier Bishop section supplies its sampling formalism?",
+      "category": "multi_hop",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          535,
+          535
+        ],
+        [
+          645,
+          645
+        ]
+      ],
+      "evidence_pages_pdf": [
+        664,
+        554
+      ],
+      "chapter": "Linear Dynamical Systems",
+      "topic": "Particle Filter + SIR",
+      "expected_evidence": "we can apply the samplingimportance resampling formalism of Section 11 1 5 to obtain a sequential Monte Carlo algorithm known as the particle ﬁlter",
+      "required_facts": [
+        "hop 1: non-linear/non-Gaussian -> exact inference intractable (13.3.4)",
+        "hop 2: SIR (11.1.5) avoids rejection sampling's constant k",
+        "sequential SIR = particle filter"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "For non-linear/non-Gaussian models exact inference is intractable, so Bishop applies the SIR formalism of Section 11.1.5 — which avoids rejection sampling's impractical constant k and needs no normalized p(z) — sequentially, yielding the particle filter.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "7a1668f0-6b0e-4c94-b310-5ffe3eb1be91"
+      ],
+      "gold_chunk_pos": [
+        2152
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g072",
+      "question": "How do Bishop's E and M steps jointly guarantee monotonic improvement of the likelihood, and which bound does each step act on?",
+      "category": "multi_hop",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          450,
+          450
+        ],
+        [
+          451,
+          451
+        ]
+      ],
+      "evidence_pages_pdf": [
+        469,
+        470
+      ],
+      "chapter": "Mixture Models and EM",
+      "topic": "EM Bound Mechanics",
+      "expected_evidence": "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
+      "required_facts": [
+        "hop 1: decomposition ln p = L(q,theta) + KL(q||p) (9.70)",
+        "hop 2: E step sets q to posterior closing KL gap",
+        "M step maximizes L in theta raising bound and log-likelihood"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The decomposition (9.70) bounds ln p(X|theta) by L(q,theta) plus nonneg KL(q||p); the E step sets q(Z) = p(Z|X,theta_old) making the bound tight, and the M step maximizes L over theta, so the log likelihood cannot decrease.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "aab1aaf0-c884-4199-a207-db895faf4c46"
+      ],
+      "gold_chunk_pos": [
+        1505
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g073",
+      "question": "How does Bishop connect K-means assignments to EM responsibilities for Gaussian mixtures?",
+      "category": "multi_hop",
+      "answerability": "answerable",
+      "expected_book": "book1",
+      "expected_page_ranges": [
+        [
+          424,
+          424
+        ],
+        [
+          450,
+          450
+        ]
+      ],
+      "evidence_pages_pdf": [
+        443,
+        469
+      ],
+      "chapter": "Mixture Models and EM",
+      "topic": "K-means/EM Bridge",
+      "expected_evidence": "the K-means algorithm corresponds to a particular nonprobabilistic limit of EM applied to mixtures of Gaussians",
+      "required_facts": [
+        "hop 1: K-means uses hard 1-of-K assignments (9.1)",
+        "hop 2: EM/GMM uses soft responsibilities",
+        "hard r_nk = limit of responsibilities as variances shrink"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "K-means' hard 1-of-K assignments are the nonprobabilistic limit of EM's soft responsibilities for Gaussian mixtures — as component variances shrink (or a hard-EM variant), responsibilities collapse to the nearest-centroid assignment.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "267453c1-e6d9-4c63-9c42-da11773d4056"
+      ],
+      "gold_chunk_pos": [
+        1410
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g074",
+      "question": "How does MAP estimation connect priors to regularization, and where does Goodfellow state each half?",
+      "category": "multi_hop",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          120,
+          120
+        ],
+        [
+          139,
+          139
+        ]
+      ],
+      "evidence_pages_pdf": [
+        154,
+        135
+      ],
+      "chapter": "Machine Learning Basics",
+      "topic": "MAP + Regularization Bridge",
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "required_facts": [
+        "hop 1: MAP objective = log-likelihood + log-prior (5.79)",
+        "hop 2: Gaussian log-prior proportional to weight decay",
+        "regularization = any modification reducing generalization error not training error"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "MAP adds the log-prior to the log-likelihood; with a Gaussian prior the log-prior is proportional to the L2 weight-decay penalty, which is exactly the kind of training-error-neutral modification Goodfellow's regularization definition covers.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "fe769450-235d-43dd-86e7-2135ac0e2cdb"
+      ],
+      "gold_chunk_pos": [
+        2890
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g075",
+      "question": "How does Goodfellow's cascade-of-classifiers strategy trade capacity for speed, and where is each half described?",
+      "category": "multi_hop",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          447,
+          447
+        ],
+        [
+          449,
+          449
+        ]
+      ],
+      "evidence_pages_pdf": [
+        462,
+        464
+      ],
+      "chapter": "Applications",
+      "topic": "Dynamic Structure + Cascade",
+      "expected_evidence": "we can train a sequence of classiﬁers. The ﬁrst classiﬁers in the sequence have low capacity, and are trained to have high recall",
+      "required_facts": [
+        "hop 1: cascade of classifiers (12.1.5)",
+        "hop 2: early cheap high-recall stages reject most inputs",
+        "final high-precision/high-capacity stage runs rarely"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The cascade runs cheap low-capacity classifiers trained for high recall first, rejecting most inputs early; only survivors reach the expensive high-precision stage, so full inference cost is paid for a small fraction of examples.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [
+        "fcb5a934-73e6-4286-ae3f-ef68b5e2acd7"
+      ],
+      "gold_chunk_pos": [
+        3974
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": ""
+    },
+    {
+      "id": "g076",
+      "question": "How do Goodfellow's attention weights and the encoder-decoder context vector fit together in neural machine translation?",
+      "category": "multi_hop",
+      "answerability": "answerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          474,
+          474
+        ],
+        [
+          475,
+          475
+        ]
+      ],
+      "evidence_pages_pdf": [
+        489,
+        490
+      ],
+      "chapter": "Applications",
+      "topic": "Attention + Encoder-Decoder",
+      "expected_evidence": "A context vectorc is formed by taking a weighted average of feature vectors h( ) t with weights α( ) t",
+      "required_facts": [
+        "hop 1: encoder-decoder reads source into context C (12.5 figure)",
+        "hop 2: attention weights alpha_t from softmax of relevance scores",
+        "weighted average approximates reading one time step"
+      ],
+      "expected_verdict": "CORRECT",
+      "accept_verdicts": [
+        "CORRECT"
+      ],
+      "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
+      "reference_answer": "The encoder reads the source sentence into context vectors; at each output step an attention mechanism computes softmax weights over the stored feature vectors and emits a weighted average as the context the decoder exploits for the next word.",
+      "difficulty": "hard",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unmatched",
+      "gold_chunk_reason": "evidence not verbatim-recoverable in any chunk (PDF-text-layer damage)"
+    },
+    {
+      "id": "g077",
+      "question": "What exact top-5 validation error did the batch-normalized ImageNet ensemble in Geron's chapter reach beyond 4.9%, and what post-2017 record does it correspond to?",
+      "category": "unanswerable",
+      "answerability": "unanswerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          283,
+          283
+        ]
+      ],
+      "evidence_pages_pdf": [
+        304
+      ],
+      "chapter": "Training Deep Neural Nets",
+      "topic": "BN Benchmark Gap",
+      "expected_evidence": "top-5 validation error of 2.99 percent on the 2018 imagenet benchmark",
+      "required_facts": [
+        "corpus states only 4.9% top-5 / 4.8% test from the 2015 BN paper",
+        "no 2018 ImageNet results exist in the books"
+      ],
+      "expected_verdict": "UNSUPPORTED",
+      "accept_verdicts": [
+        "UNSUPPORTED"
+      ],
+      "expected_insufficient_behavior": "domain-gate refusal (UNSUPPORTED) - question asks for post-publication benchmark specifics",
+      "reference_answer": "Not answerable from the corpus: the books only cite the 2015 Batch Normalization paper's 4.9% top-5 result; no 2018-or-later ImageNet benchmark number appears.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Geron printed 283 cites the 2015 BN paper reaching 4.9% top-5 validation error - related but does not give the probed number.",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+    },
+    {
+      "id": "g078",
+      "question": "How does layer normalization differ from batch normalization in recurrent networks?",
+      "category": "unanswerable",
+      "answerability": "unanswerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          259,
+          259
+        ]
+      ],
+      "evidence_pages_pdf": [
+        274
+      ],
+      "chapter": "Regularization for Deep Learning",
+      "topic": "Layer Norm Gap",
+      "expected_evidence": "layer normalization normalizes across the features instead of the batch dimension",
+      "required_facts": [
+        "'layer normalization' absent from all three books (0 hits)",
+        "batch normalization IS covered"
+      ],
+      "expected_verdict": "UNSUPPORTED",
+      "accept_verdicts": [
+        "UNSUPPORTED"
+      ],
+      "expected_insufficient_behavior": "insufficient local evidence -> corrective web merge supplies layer-norm comparison",
+      "reference_answer": "Not answerable from the corpus: 'layer normalization'/'layernorm' appear in zero chunks across all three books; only batch normalization is covered.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Geron printed 282-283 covers batch normalization thoroughly - related but never compares to layer normalization.",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+    },
+    {
+      "id": "g079",
+      "question": "How does the Transformer architecture use self-attention to replace recurrence in sequence modeling?",
+      "category": "unanswerable",
+      "answerability": "unanswerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          475,
+          475
+        ]
+      ],
+      "evidence_pages_pdf": [
+        490
+      ],
+      "chapter": "Applications",
+      "topic": "Transformer Gap",
+      "expected_evidence": "the transformer replaces recurrence entirely with self-attention as in attention is all you need",
+      "required_facts": [
+        "'transformer' never used for the architecture (only sklearn transformers)",
+        "'attention is all you need' absent",
+        "attention exists only as Bahdanau-style weighted averages over RNNs"
+      ],
+      "expected_verdict": "UNSUPPORTED",
+      "accept_verdicts": [
+        "UNSUPPORTED"
+      ],
+      "expected_insufficient_behavior": "insufficient local evidence -> corrective web merge required",
+      "reference_answer": "Not answerable from the corpus: attention is covered only as a weighted-average mechanism over RNN encoder states (Bahdanau et al. 2015); no self-attention/Transformer architecture is described in any book.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Goodfellow printed 475-476 describes attention as a weighted average over RNN hidden states - related, but recurrence is never replaced.",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+    },
+    {
+      "id": "g080",
+      "question": "What exact accuracy did the SVM-on-MNIST exercise in Geron's chapter 5 achieve with one-versus-all?",
+      "category": "unanswerable",
+      "answerability": "unanswerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          166,
+          166
+        ]
+      ],
+      "evidence_pages_pdf": [
+        187
+      ],
+      "chapter": "Support Vector Machines",
+      "topic": "Exercise Solution Gap",
+      "expected_evidence": "the exercise asks for the accuracy but the solution value is not stated in the chapter text",
+      "required_facts": [
+        "exercise 9 asks to train SVM on MNIST with one-versus-all",
+        "no resulting accuracy value printed in the books"
+      ],
+      "expected_verdict": "UNSUPPORTED",
+      "accept_verdicts": [
+        "UNSUPPORTED"
+      ],
+      "expected_insufficient_behavior": "underdetermined question -> refusal or web merge; must not fabricate a number",
+      "reference_answer": "Not answerable from the corpus: Geron's chapter 5 exercise 9 only asks the reader to train the classifier ('What accuracy can you reach?'); no solution accuracy is printed in the books.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Geron printed 165-166 contains the exercise prompt itself - related but contains no answer value.",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+    },
+    {
+      "id": "g081",
+      "question": "What exact Kaggle competition score did Geron's housing-project model achieve in the end-to-end example?",
+      "category": "unanswerable",
+      "answerability": "unanswerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          236,
+          236
+        ]
+      ],
+      "evidence_pages_pdf": [
+        257
+      ],
+      "chapter": "End-to-End Machine Learning Project",
+      "topic": "Benchmark Score Gap",
+      "expected_evidence": "the housing example reports cross-validation rmse but no kaggle competition score",
+      "required_facts": [
+        "chapter reports RMSE/cross-val scores",
+        "no Kaggle submission score exists in the books"
+      ],
+      "expected_verdict": "UNSUPPORTED",
+      "accept_verdicts": [
+        "UNSUPPORTED"
+      ],
+      "expected_insufficient_behavior": "insufficient evidence -> refusal/web merge; must not fabricate a score",
+      "reference_answer": "Not answerable from the corpus: the end-to-end chapter reports cross-validation RMSE figures; no Kaggle competition score is ever stated.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Geron's chapter 2 prints cross-validation scores (printed 69-71) - related metrics, but no competition score.",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+    },
+    {
+      "id": "g082",
+      "question": "How does XGBoost's early-stopping rounds parameter work in Geron's boosting chapter?",
+      "category": "unanswerable",
+      "answerability": "unanswerable",
+      "expected_book": "book3",
+      "expected_page_ranges": [
+        [
+          195,
+          195
+        ]
+      ],
+      "evidence_pages_pdf": [
+        216
+      ],
+      "chapter": "Ensemble Learning and Random Forests",
+      "topic": "XGBoost Gap",
+      "expected_evidence": "xgboost early stopping rounds in geron",
+      "required_facts": [
+        "'xgboost' absent from all three books (0 hits)",
+        "gradient boosting covered, but not that library or early stopping rounds"
+      ],
+      "expected_verdict": "UNSUPPORTED",
+      "accept_verdicts": [
+        "UNSUPPORTED"
+      ],
+      "expected_insufficient_behavior": "insufficient local evidence -> corrective web merge",
+      "reference_answer": "Not answerable from the corpus: 'XGBoost' never appears in any book; boosting is covered only via AdaBoost and Gradient Boosting concepts.",
+      "difficulty": "easy",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Geron printed 195-196 covers Gradient Boosting - related, but the XGBoost library is not mentioned.",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+    },
+    {
+      "id": "g083",
+      "question": "How does knowledge distillation transfer a teacher network's soft labels to a student model?",
+      "category": "unanswerable",
+      "answerability": "unanswerable",
+      "expected_book": "book2",
+      "expected_page_ranges": [
+        [
+          448,
+          448
+        ]
+      ],
+      "evidence_pages_pdf": [
+        463
+      ],
+      "chapter": "Applications",
+      "topic": "Distillation Gap",
+      "expected_evidence": "knowledge distillation transfers soft labels from teacher to student",
+      "required_facts": [
+        "'knowledge distillation' absent (0 hits)",
+        "model compression IS covered but described differently"
+      ],
+      "expected_verdict": "UNSUPPORTED",
+      "accept_verdicts": [
+        "UNSUPPORTED"
+      ],
+      "expected_insufficient_behavior": "insufficient local evidence -> corrective web merge",
+      "reference_answer": "Not answerable as posed: the term 'knowledge distillation' appears nowhere; the closest content is model compression (Buciluǎ et al.), which matches a small model to a large model's outputs on sampled points - related, but no soft-label distillation procedure is given.",
+      "difficulty": "medium",
+      "leakage_risk": "low",
+      "insufficient_supporting_passage": "Goodfellow printed 448 describes model compression by fitting f(x) on sampled points - related mechanism, different term.",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest anyio
+
+      # Offline suite only: no API keys in CI. Live-API and golden-set runs
+      # stay local (see HANDOFF.md verification commands).
+      - name: Run offline unit suite
+        run: >
+          pytest -q
+          tests/test_model_router_unit.py
+          tests/test_retrieval_unit.py
+          tests/test_graph_unit.py
+          tests/test_api_unit.py
+          tests/test_stage_cache_unit.py
+
+      - name: Upload stage-cache stats artifact on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-output
+          path: |
+            metrics/stage_cache/
+          if-no-files-found: ignore

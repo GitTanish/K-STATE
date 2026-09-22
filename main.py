@@ -7,6 +7,12 @@ import sys
 import uuid
 
 import uvicorn
+from dotenv import load_dotenv
+
+# .env must be loaded BEFORE the fail-closed token check: server-mode boot
+# validates os.getenv("CRAG_SECRET_TOKEN") directly, so an .env-only token
+# would otherwise be invisible and the server would refuse to start.
+load_dotenv()
 
 # Configure runtime engine logging metrics once globally at the app entrypoint
 logger = logging.getLogger("k_state.main")

@@ -69,6 +69,13 @@ class Config:
     llm_temperature: float = 0.0
     eval_page_window: int = 2
 
+    # Stage-level LLM response cache (content-addressed, disk-backed).
+    # Keys hash stage + model matrix + messages + schema, so any upstream
+    # change misses naturally and no TTL is required. Set KSTATE_STAGE_CACHE=0
+    # to force live calls (e.g. measuring true provider latency).
+    stage_cache_enabled: bool = os.getenv("KSTATE_STAGE_CACHE", "1") == "1"
+    stage_cache_dir: str = "./metrics/stage_cache"
+
     domain_name: str = os.getenv("KSTATE_DOMAIN_NAME", "Machine Learning & AI")
     domain_scope: str = os.getenv(
         "KSTATE_DOMAIN_SCOPE", 

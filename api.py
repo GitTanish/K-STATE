@@ -5,11 +5,12 @@ import os
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncGenerator
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.security import APIKeyHeader
 
 from caching import CacheTier, cache_manager
@@ -20,6 +21,8 @@ from models import QueryRequest, QueryResponse
 # Configure structured runtime logging
 logger = logging.getLogger("k_state.api")
 logging.basicConfig(level=logging.INFO)
+
+UI_DIR = Path(__file__).resolve().parent / "UserInterface"
 
 API_KEY_HEADER = APIKeyHeader(name="X-API-KEY", auto_error=False)
 
@@ -89,6 +92,24 @@ async def root():
     return {"service": "CRAG Async API Engine", "status": "healthy", "cache_enabled": cache_manager.enabled}
 
 
+@app.get("/health")
+async def health():
+    """Unauthenticated liveness probe for UI dashboards and orchestrators."""
+    return {
+        "status": "healthy",
+        "service": "CRAG Async API Engine",
+        "redis": cache_manager.enabled,
+        "graph": True,
+    }
+
+
+@app.get("/ui", include_in_schema=False)
+async def ui():
+    """Serve the bundled runner console - same origin as the API, so no CORS
+    or file:// quirks can ever decouple frontend from backend again."""
+    return FileResponse(UI_DIR / "k_state_corrective_rag_runner.html")
+
+
 @app.post("/query", response_model=QueryResponse, dependencies=[Depends(verify_api_key)])
 async def query(request: QueryRequest, background_tasks: BackgroundTasks):
     # 2. Precision Latency Telemetry: Utilizing counter clocks for monotonic precision
@@ -153,9 +174,17 @@ async def query_stream(request: QueryRequest):
         def emit(event_type: str, data: dict) -> str:
             return f"data: {json.dumps({'type': event_type, **data})}\n\n"
 
+        # Metrics accumulated across the stream so the terminal `result`
+        # event carries the same telemetry contract as POST /query.
+        start_time = time.perf_counter()
+        before = crag_router.usage_snapshot()
+        final_answer = ""
+        last_verdict = None
+        agentic_turns = 0
+
         yield emit("start", {})
         initial_state = build_initial_state(request.question)
-        
+
         session_id = request.session_id or str(uuid.uuid4())
         config = {"configurable": {"thread_id": session_id}}
 
@@ -171,9 +200,13 @@ async def query_stream(request: QueryRequest):
                         yield emit("stage", {"node": node_name})
                         if isinstance(node_update, dict):
                             if "verdict" in node_update:
+                                last_verdict = node_update["verdict"]
                                 yield emit("verdict", {"verdict": node_update["verdict"]})
-                            if "answer" in node_update and node_update["answer"]:
-                                yield emit("result", {"answer": node_update["answer"]})
+                            turns = node_update.get("agentic_turns")
+                            if isinstance(turns, int) and turns > agentic_turns:
+                                agentic_turns = turns
+                            if node_update.get("answer"):
+                                final_answer = node_update["answer"]
                 elif mode == "messages":
                     msg_chunk, metadata = payload
                     if metadata.get("node") != "generate":
@@ -187,6 +220,23 @@ async def query_stream(request: QueryRequest):
                         )
                     if piece:
                         yield emit("token", {"content": piece})
+
+            after = crag_router.usage_snapshot()
+            final_verdict = (
+                last_verdict
+                if last_verdict in ("CORRECT", "AMBIGUOUS", "INCORRECT", "UNSUPPORTED")
+                else "UNSUPPORTED"
+            )
+            yield emit("result", {
+                "question": request.question,
+                "answer": final_answer or "No answer generated",
+                "verdict": final_verdict,
+                "reason": "",
+                "agentic_turns": agentic_turns,
+                "cached": False,
+                "latency_ms": round((time.perf_counter() - start_time) * 1000, 1),
+                "tokens_used": max(0, after["total"] - before["total"]),
+            })
             yield emit("end", {})
         except Exception as err:
             logger.error(f"STREAM PROCESSING ERROR: {str(err)}", exc_info=True)
