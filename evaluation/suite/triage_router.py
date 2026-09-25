@@ -105,6 +105,14 @@ ABSENCE_PATTERNS = [
     re.compile(r"\bnot\b.+(printed|reported|given|stated|available|published|in the books|cannot be)\b", re.I),
     re.compile(r"\b(does not|don't|no such|never)\b.{0,40}\b(exist|appear|occur|reachable|found)\b", re.I),
     re.compile(r"\b(no|not any|absent)\b.{0,20}\b(data|record|entry|information)\b", re.I),
+    re.compile(r"['\"\`]?[\w\- ]{2,40}['\"\`]?\s+(is\s+)?absent\b", re.I),
+    re.compile(r"\babsent\b", re.I),
+    re.compile(r"\bnever\b\s+(used|mentioned|discussed|covered|reported|printed|given|stated)\b", re.I),
+    re.compile(r"\bexists?\s+only\b", re.I),
+    re.compile(r"\bcovered\b.*\bbut not\b", re.I),
+    re.compile(r"\bbut not\b.*\b(library|rounds|parameter|section|chapter)\b", re.I),
+    re.compile(r"\(0 hits\)", re.I),
+    re.compile(r"\bno\b.{0,30}\b\d{4}\b", re.I),
 ]
 
 
@@ -425,6 +433,7 @@ class TriageDiagnosis:
     contradicted_value: float = 0.0
     missing_facets: List[str] = field(default_factory=list)
     absence_facets: List[str] = field(default_factory=list)
+    absence_unsupported: List[str] = field(default_factory=list)
     classification: str = ""            # D-050 evidence-set label (frozen)
     answerable_label: bool = False      # D-050 evidence-set YES/NO slot
     decision: str = "ABSTAIN"
@@ -447,6 +456,7 @@ class TriageDiagnosis:
             "decision": self.decision, "rule": self.rule,
             "answerable": self.answerable,
             "absence_facets": self.absence_facets,
+            "absence_unsupported": self.absence_unsupported,
             "classification": self.classification,
             "answerable_label": self.answerable_label,
             "signals": self.signals.to_dict() if self.signals else None,
@@ -528,6 +538,16 @@ def aggregate_triage(
         f.facet_text for f in per_facet
         if f.status == "SUPPORTED" and facet_asserts_absence(f.facet_text)
     ]
+    # D-069 TR11: an absence-asserting required fact is terminal whether or not
+    # the retrieved evidence supports the absence statement. Absence cannot be
+    # corroborated into existence, so RETRY_LOCAL would loop straight back into
+    # generation and the model would fabricate the sought value. This is the gap
+    # that produced a 0% refusal rate: TR8 only caught absence facets the judge
+    # marked SUPPORTED (3 of 13 negative-probe facets on books_v2).
+    absence_unsupported = [
+        f.facet_text for f in per_facet
+        if f.status != "SUPPORTED" and facet_asserts_absence(f.facet_text)
+    ]
 
     diag = TriageDiagnosis(
         relevance_value=relevance_value,
@@ -538,6 +558,7 @@ def aggregate_triage(
         missing_facets=missing, signals=signals,
         related=(signals.related or relevance_value >= RELATED_THRESHOLD),
         absence_facets=absence_supported,
+        absence_unsupported=absence_unsupported,
         classification=classification, answerable_label=answerable,
     )
 
@@ -560,6 +581,18 @@ def aggregate_triage(
             "facets assert the sought value is absent from the corpus "
             f"({absence_supported}); coverage={coverage:.2f} is "
             "support-of-absence, not support-of-answer -> ABSTAIN (fail-closed)"
+        )
+    elif absence_unsupported:
+        # D-069 TR11: a required fact that asserts the sought value is absent,
+        # with the retrieved evidence not establishing that absence. TR8 covers
+        # the SUPPORTED case; this covers MISSING/PARTIAL/CONTRADICTED. Both are
+        # terminal, because "the answer is not in the corpus" is the conclusion
+        # either way and retrying only re-enters generation.
+        diag.decision, diag.rule, diag.answerable = "ABSTAIN", "TR11", False
+        explain.append(
+            "required facts assert the sought value is absent but the evidence "
+            f"does not establish it ({absence_unsupported}); absence is not "
+            "corroborable into existence -> ABSTAIN (fail-closed, no retry loop)"
         )
     elif classification == "UNKNOWN":
         # D-050 TR9a: evidence-set label says fact absent / "not provided".
@@ -711,10 +744,20 @@ if __name__ == "__main__":
     print(f"  absence-guard(missing)=> decision={diag_abs_miss.decision} "
           f"rule={diag_abs_miss.rule}")
     ok_miss = diag_abs_miss.rule != "TR8"
+    # D-069 TR11: the same absence facet is now terminal via TR11 rather than
+    # falling through to RETRY_LOCAL. Absence cannot be corroborated, so the
+    # control case moves from "normal partial evidence path" to fail-closed
+    # ABSTAIN, which is the whole point of the rule.
+    ok_tr11 = (
+        diag_abs_miss.decision == "ABSTAIN"
+        and diag_abs_miss.rule == "TR11"
+        and diag_abs_miss.answerable is False
+    )
     print(f"  D-047 regression: TR8-ABSTAIN={ok_abs} "
           f"no-false-TR8-when-unsupported={ok_miss}")
-    if not (ok_abs and ok_miss):
-        sys.exit("D-047 absence-guard regression FAILED")
+    print(f"  D-069 TR11 terminal-absence: {ok_tr11}")
+    if not (ok_abs and ok_miss and ok_tr11):
+        sys.exit("D-047 absence-guard / D-069 TR11 regression FAILED")
 
     # D-050 answerability interface + routing (memo 2026-09-22, PROPOSED).
     # parse helpers: frozen lexicon + fail-closed on absent/unknown values.

@@ -9,74 +9,55 @@ fabricates the missing value.
 Two label-free signals make the refusal terminal:
 
   1. absence-asserting facets  - a required fact that itself states the sought
-     value is not in the corpus, and the evidence supports that absence
+     value is not in the corpus, and the evidence supports that absence (router
+     TR8) or does not (router TR11)
   2. zero-coverage retry       - RETRY_LOCAL with no facet supported at all,
      even after targeted corrective retrieval
 
 Neither uses dataset labels, so this is safe to evaluate on cases whose
-answerability is unknown at inference time. The router itself is unchanged;
-porting this rule into triage_router requires owner sign-off.
+answerability is unknown at inference time. Both are now implemented in
+triage_router (TR8/TR11); this module is the thin evaluation-side wrapper so the
+harness and the router cannot drift apart.
 """
 from __future__ import annotations
 
-import re
+import sys
+from pathlib import Path
 from typing import Any
 
-FUNCTION_WORDS = {
-    "a", "an", "the", "this", "that", "these", "those", "what", "which", "when",
-    "where", "why", "how", "does", "do", "did", "is", "are", "was", "were", "be",
-    "been", "being", "have", "has", "had", "will", "would", "can", "could",
-    "should", "shall", "may", "might", "must", "in", "on", "at", "by", "for",
-    "from", "with", "to", "of", "and", "or", "but", "not", "no", "its", "it",
-    "they", "them", "their", "we", "you", "your", "our", "us", "then", "than",
-    "such", "so", "as", "about", "into", "over", "under", "between", "during",
-    "through", "across", "only",
-}
+if str(Path(__file__).resolve().parents[2] / "evaluation" / "suite") not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evaluation" / "suite"))
 
-ABSENCE_PATTERNS = [
-    re.compile(r"\bno\b.+(value|score|accuracy|number|result|answer|data|figure|example|metric)"),
-    re.compile(r"\bnot\b.+(printed|reported|given|stated|available|published|in the books|cannot be)\b", re.I),
-    re.compile(r"\b(does not|don't|no such|never)\b.{0,40}\b(exist|appear|occur|reachable|found)\b", re.I),
-    re.compile(r"\b(no|not any|absent)\b.{0,20}\b(data|record|entry|information)\b", re.I),
-    re.compile(r"['\"\`]?[\w\- ]{2,40}['\"\`]?\s+(is\s+)?absent\b", re.I),
-    re.compile(r"\babsent\b", re.I),
-    re.compile(r"\bnever\b\s+(used|mentioned|discussed|covered|reported|printed|given|stated)\b", re.I),
-    re.compile(r"\bexists?\s+only\b", re.I),
-    re.compile(r"\bcovered\b.*\bbut not\b", re.I),
-    re.compile(r"\bbut not\b.*\b(library|rounds|parameter|section|chapter)\b", re.I),
-    re.compile(r"\(0 hits\)", re.I),
-    re.compile(r"\bno\b.{0,30}\b\d{4}\b", re.I),
-]
+from triage_router import facet_asserts_absence  # noqa: E402,F401
 
-
-def normalize(text: str) -> str:
-    return re.sub(r"\s+", " ", str(text or "")).strip()
-
-
-def facet_asserts_absence(facet: str) -> bool:
-    return bool(facet) and any(pattern.search(normalize(facet)) for pattern in ABSENCE_PATTERNS)
+__all__ = ["facet_asserts_absence", "terminal_refusal"]
 
 
 def terminal_refusal(
     triage_row: dict[str, Any] | None,
     enforce_zero_coverage: bool = False,
 ) -> tuple[bool, str]:
-    """Return (refuse, reason) for one triage row.
+    """Return (refuse, reason) for one triage row, mirroring the router rules.
 
     Zero-coverage is report-only by default: on books_v2 it fires on exactly one
     answerable case (g083) whose anchors are a retrieval miss rather than a
-    missing-fact case, and it catches no unanswerable case that the absence test
-    does not already catch. Enforcing it trades a 0/44 false-refusal rate for
-    no additional refusals.
+    missing-fact case, and it catches no unanswerable case that TR8/TR11 do not
+    already catch. Enforcing it trades a 0/44 false-refusal rate for no
+    additional refusals.
     """
     if not triage_row:
         return True, "no_triage_row"
     decision = triage_row.get("decision")
+    rule = triage_row.get("rule")
     if decision == "ABSTAIN":
-        return True, f"triage_abstain:{triage_row.get('rule')}"
+        if rule in ("TR8", "TR11"):
+            return True, f"router_{rule}"
+        return True, f"triage_abstain:{rule}"
     if decision == "GENERATE":
         return False, "triage_generate"
     facets = list(triage_row.get("missing_facets") or [])
+    if rule == "TR11":
+        return True, "router_TR11"
     absence = [facet for facet in facets if facet_asserts_absence(facet)]
     if absence:
         return True, f"absence_asserting_facet:{absence[0][:80]}"

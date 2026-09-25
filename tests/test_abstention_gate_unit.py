@@ -76,8 +76,10 @@ def test_no_answerable_fact_is_mistaken_for_absence(fact):
 
 
 def test_terminal_refusal_on_abstain():
-    refuse, reason = terminal_refusal({"decision": "ABSTAIN", "rule": "TR8"})
-    assert refuse and "triage_abstain" in reason
+    for rule, expected in (("TR8", "router_TR8"), ("TR11", "router_TR11"), ("TR9a", "triage_abstain")):
+        refuse, reason = terminal_refusal({"decision": "ABSTAIN", "rule": rule})
+        assert refuse, rule
+        assert reason.startswith(expected), (rule, reason)
 
 
 def test_terminal_refusal_on_generate_is_false():
