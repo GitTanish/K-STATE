@@ -2,13 +2,14 @@
 # Emits evaluation/datasets/books_v2.json only if every case verifies
 # against the raw PDFs. Printed page = pdf_idx - offset per book.
 import json
+import os
 import re
 import sys
 import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "evaluation" / "datasets" / "books_v2.json"
+OUT = Path(os.environ.get("KSTATE_BOOKS_V2_OUT") or (ROOT / "evaluation" / "datasets" / "books_v2.json"))
 OFFSETS = {"book1": 19, "book2": 15, "book3": 21}
 
 
@@ -95,7 +96,7 @@ case("g004",
 case("g005",
      "What property must a function satisfy to be a valid kernel in Bishop's kernel construction section?",
      "direct_retrieval", "book1", 313, ("Kernel Methods", "Constructing Kernels"),
-     "it corresponds to a scalar product in some (perhaps inï¬nite dimensional) feature space",
+     "it corresponds to a scalar product in some (perhaps inﬁnite dimensional) feature space",
      ["valid kernel = inner product in some feature space"],
      "A valid kernel is one that corresponds to a scalar product (inner product) in some possibly infinite-dimensional feature space.",
      "easy")
@@ -103,7 +104,7 @@ case("g005",
 case("g006",
      "What objective does K-means clustering minimize according to Bishop?",
      "direct_retrieval", "book1", 443, ("Mixture Models and EM", "K-means Clustering"),
-     "the sum of the squares of the distances of each data point to its closest vector Âµk, is a minimum",
+     "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
      ["minimize sum of squared distances to closest prototype mu_k"],
      "K-means finds assignments and prototypes minimizing the sum of squared distances from each point to its closest cluster mean.",
      "easy")
@@ -111,7 +112,7 @@ case("g006",
 case("g007",
      "What kind of models is the EM algorithm designed to fit, in Bishop's general formulation?",
      "direct_retrieval", "book1", 469, ("Mixture Models and EM", "EM in General"),
-     "The expectation maximization algorithm, or EM algorithm, is a general technique for ï¬nding maximum likelihood solutions for probabilistic models having latent variables",
+     "The expectation maximization algorithm, or EM algorithm, is a general technique for ﬁnding maximum likelihood solutions for probabilistic models having latent variables",
      ["EM finds ML solutions", "models with latent variables"],
      "EM is a general technique for finding maximum likelihood solutions for probabilistic models that have latent variables.",
      "easy")
@@ -119,7 +120,7 @@ case("g007",
 case("g008",
      "In Bishop's EM derivation, what role does the KL divergence term play in the bound on log likelihood?",
      "direct_retrieval", "book1", 470, ("Mixture Models and EM", "EM Lower Bound"),
-     "therefore follows from (9.70) that L(q, Î¸) â©½ln p(X|Î¸)",
+     "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
      ["L(q,theta) is a lower bound on ln p(X|theta)", "KL(q||p) >= 0 gap"],
      "Because KL(q||p) >= 0, the quantity L(q,theta) is a lower bound on the log likelihood; E step closes the gap by setting q to the posterior.",
      "medium")
@@ -127,7 +128,7 @@ case("g008",
 case("g009",
      "What sequential Monte Carlo algorithm does Bishop obtain by applying SIR to dynamical systems with non-Gaussian emissions?",
      "direct_retrieval", "book1", 664, ("Linear Dynamical Systems", "Particle Filters"),
-     "known as the particle ï¬lter",
+     "known as the particle ﬁlter",
      ["particle filter", "obtained from sampling-importance-resampling applied sequentially"],
      "The particle filter: applying sampling-importance-resampling sequentially gives a sequential Monte Carlo algorithm for non-linear/non-Gaussian dynamical systems.",
      "medium")
@@ -143,7 +144,7 @@ case("g010",
 case("g011",
      "How does Goodfellow distinguish first-order from second-order optimization algorithms?",
      "direct_retrieval", "book2", 107, ("Numerical Computation", "Gradient-Based Optimization"),
-     "Optimization algorithms that use only the gradient, such as gradient descent, are called ï¬rst-order optimization algorithms",
+     "Optimization algorithms that use only the gradient, such as gradient descent, are called ﬁrst-order optimization algorithms",
      ["first-order uses gradient only", "second-order also uses Hessian"],
      "First-order algorithms use only the gradient (e.g., gradient descent); second-order algorithms also use the Hessian (e.g., Newton's method).",
      "easy")
@@ -159,7 +160,7 @@ case("g012",
 case("g013",
      "How does Goodfellow define regularization in general terms?",
      "direct_retrieval", "book2", 135, ("Machine Learning Basics", "Regularization"),
-     "Regularization is any modiï¬cation we make to a learning algorithm that is intended to reduce its generalization error but not its training error",
+     "Regularization is any modiﬁcation we make to a learning algorithm that is intended to reduce its generalization error but not its training error",
      ["regularization reduces generalization error", "not training error"],
      "Regularization is any modification to a learning algorithm intended to reduce generalization error but not training error.",
      "easy")
@@ -217,7 +218,7 @@ case("g051",
 case("g052",
      "How do Goodfellow's sparse interactions and parameter sharing jointly make convolutions more efficient than dense layers?",
      "conceptual_synthesis", "book2", [350, 353], ("Convolutional Networks", "Efficiency"),
-     "This does not aï¬€ect the runtime of forward propagationâ€”it is still O(k n Ã— )â€”but it does further reduce the storage requirements of the model to k parameters",
+     "This does not aﬀect the runtime of forward propagation—it is still O(k n × )—but it does further reduce the storage requirements of the model to k parameters",
      ["sparse interactions: k contacts per output vs m", "parameter sharing: k parameters total", "storage k vs m*n", "runtime O(k*n) vs O(m*n)"],
      "Sparse connectivity cuts each output's inputs to k (runtime O(k*n), params k*n); parameter sharing then reuses the k kernel values everywhere (params k), making convolution dramatically cheaper than the O(m*n) dense matrix multiply.",
      "hard")
@@ -243,7 +244,7 @@ case("g055",
      "conceptual_synthesis", "book2", [255], ("Regularization for Deep Learning", "Dataset Augmentation"),
      "One must be careful not to apply transformations that would change the correct class",
      ["augmentation must preserve class", "OCR example: b/d and 6/9 flips invalid"],
-     "Both warn that augmentations must not change the correct class â€” e.g., Goodfellow notes horizontal flips and 180-degree rotations are invalid for OCR digits like b/d or 6/9.",
+     "Both warn that augmentations must not change the correct class — e.g., Goodfellow notes horizontal flips and 180-degree rotations are invalid for OCR digits like b/d or 6/9.",
      "medium")
 
 case("g056",
@@ -254,12 +255,12 @@ case("g056",
      "An n-gram model is nearest-neighbor lookup in one-hot space, where every distinct word is equally distant, so only literally repeated contexts generalize; class-based models and neural language models share statistical strength instead.",
      "hard")
 
-# --- cross_document (6) ----------------------------------------------------
+# --- cross_document (5) ----------------------------------------------------
 
 case("g057",
      "How do bias and variance trade off as model complexity grows, according to Geron and Bishop together?",
      "cross_document", "book1", [168], ("Bias-Variance Decomposition", "Trade-off"),
-     "there is a trade-oï¬€ between bias and variance, with very ï¬‚exible models having low bias and high variance",
+     "there is a trade-oﬀ between bias and variance, with very ﬂexible models having low bias and high variance",
      ["flexible models: low bias high variance", "rigid models: high bias low variance", "Geron: increasing complexity raises variance reduces bias"],
      "Bishop decomposes expected loss into bias^2 + variance + noise and notes the trade-off (flexible = low bias/high variance); Geron states the same trade-off operationally: increasing complexity typically increases variance and reduces bias.",
      "medium")
@@ -275,7 +276,7 @@ case("g058",
 case("g059",
      "How do Bishop's EM view of K-means and Geron's k-means-style prototype clustering relate?",
      "cross_document", "book1", [443], ("Clustering", "K-means in Two Books"),
-     "the sum of the squares of the distances of each data point to its closest vector Âµk, is a minimum",
+     "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
      ["Bishop: K-means is nonprobabilistic limit of EM on Gaussian mixtures", "Geron: prototype-based clustering by nearest centroid"],
      "Bishop frames K-means as the nonprobabilistic limit of EM for Gaussian mixtures (hard r_nk assignments, M step = cluster means); Geron presents the same algorithm operationally as assigning points to the nearest centroid and recomputing centroids.",
      "medium")
@@ -283,8 +284,8 @@ case("g059",
 case("g060",
      "How do the three books' treatments of bias-variance/no-free-lunch connect model selection to generalization error?",
      "cross_document", "book2", [131, 135], ("Machine Learning Basics", "No Free Lunch + Capacity"),
-     "averaged over all possible data generating distributions, every classiï¬cation algorithm has the same error rate",
-     ["NFL: no universal best algorithm", "regularization encodes task preferences", "Geron/Bishop: bias-variance trade-off guides capacity"],
+     "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+     ["NFL: no universal best algorithm", "Regularization encodes task preferences", "Bishop: bias-variance decomposition connects capacity and generalization error", "Geron: high-bias models underfit and high-variance models overfit"],
      "Goodfellow's no-free-lunch theorem says no algorithm is universally best, so preferences (regularization) must match the task; Bishop and Geron quantify this via the bias-variance trade-off, where capacity choices shift error between bias and variance.",
      "hard")
 
@@ -319,7 +320,7 @@ case("g064",
 case("g065",
      "Does Bishop's K-means section describe assigning points by nearest prototype or by probabilistic responsibilities?",
      "retrieval_discrimination", "book1", 443, ("Mixture Models and EM", "K-means vs EM"),
-     "the sum of the squares of the distances of each data point to its closest vector Âµk, is a minimum",
+     "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
      ["hard 1-of-K assignments r_nk", "nearest-prototype assignment", "probabilistic responsibilities come later with EM/GMM"],
      "Nearest prototype with hard 1-of-K indicators r_nk; probabilistic responsibilities arrive only in the GMM/EM treatment (Section 9.2).",
      "medium",
@@ -328,7 +329,7 @@ case("g065",
 case("g066",
      "In Goodfellow's ML-basics chapter, what does the no free lunch theorem actually average over?",
      "retrieval_discrimination", "book2", 131, ("Machine Learning Basics", "No Free Lunch"),
-     "averaged over all possible data generating distributions, every classiï¬cation algorithm has the same error rate",
+     "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
      ["average over ALL possible data-generating distributions", "same error rate for every classifier", "real-world assumptions break the tie"],
      "Averaged over all possible data-generating distributions every classification algorithm has the same error rate; assuming real-world distributions is what allows better algorithms.",
      "medium",
@@ -356,15 +357,15 @@ case("g069",
      "Which Goodfellow passage states what the DAE's corruption process actually feeds the network?",
      "retrieval_discrimination", "book2", 525, ("Autoencoders", "DAE vs Undercomplete"),
      "The denoising autoencoder (DAE) is an autoencoder that receives a corrupted data point as input and is trained to predict the original, uncorrupted data point as its output",
-     ["DAE input = corrupted point via C(x~|x)", "target = original x", "differs from plain undercomplete: no corruption"],
-     "The DAE draws a corrupted input x-tilde from C(x~|x) and trains to predict the original uncorrupted x â€” unlike undercomplete AEs, which simply constrain the code dimension.",
+     ["DAE input = corrupted point via C(x~|x)", "The DAE target is the original uncorrupted point"],
+     "The DAE draws a corrupted input x-tilde from C(x~|x) and trains to predict the original uncorrupted x.",
      "medium",
      support="Undercomplete section (printed 503) constrains capacity instead of corrupting inputs.")
 
 case("g070",
      "Which of Geron's ensemble methods explicitly fits its next predictor to residual errors rather than reweighting instances?",
      "retrieval_discrimination", "book3", [213, 216], ("Ensemble Learning and Random Forests", "AdaBoost vs GB"),
-     "this method tries to ï¬t the new predictor to the residual errors made by the previous predictor",
+     "this method tries to ﬁt the new predictor to the residual errors made by the previous predictor",
      ["AdaBoost: reweight misclassified instances", "Gradient Boosting: fit residuals"],
      "Gradient Boosting fits each new predictor to the previous predictor's residual errors; AdaBoost instead raises the weights of misclassified instances.",
      "medium",
@@ -375,15 +376,15 @@ case("g070",
 case("g071",
      "Why is a particle filter needed for non-Gaussian dynamical systems, and which earlier Bishop section supplies its sampling formalism?",
      "multi_hop", "book1", [664, 554], ("Linear Dynamical Systems", "Particle Filter + SIR"),
-     "we can apply the samplingimportance resampling formalism of Section 11 1 5 to obtain a sequential Monte Carlo algorithm known as the particle ï¬lter",
+     "we can apply the samplingimportance resampling formalism of Section 11 1 5 to obtain a sequential Monte Carlo algorithm known as the particle ﬁlter",
      ["hop 1: non-linear/non-Gaussian -> exact inference intractable (13.3.4)", "hop 2: SIR (11.1.5) avoids rejection sampling's constant k", "sequential SIR = particle filter"],
-     "For non-linear/non-Gaussian models exact inference is intractable, so Bishop applies the SIR formalism of Section 11.1.5 â€” which avoids rejection sampling's impractical constant k and needs no normalized p(z) â€” sequentially, yielding the particle filter.",
+     "For non-linear/non-Gaussian models exact inference is intractable, so Bishop applies the SIR formalism of Section 11.1.5 — which avoids rejection sampling's impractical constant k and needs no normalized p(z) — sequentially, yielding the particle filter.",
      "hard")
 
 case("g072",
      "How do Bishop's E and M steps jointly guarantee monotonic improvement of the likelihood, and which bound does each step act on?",
      "multi_hop", "book1", [469, 470], ("Mixture Models and EM", "EM Bound Mechanics"),
-     "therefore follows from (9.70) that L(q, Î¸) â©½ln p(X|Î¸)",
+     "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
      ["hop 1: decomposition ln p = L(q,theta) + KL(q||p) (9.70)", "hop 2: E step sets q to posterior closing KL gap", "M step maximizes L in theta raising bound and log-likelihood"],
      "The decomposition (9.70) bounds ln p(X|theta) by L(q,theta) plus nonneg KL(q||p); the E step sets q(Z) = p(Z|X,theta_old) making the bound tight, and the M step maximizes L over theta, so the log likelihood cannot decrease.",
      "hard")
@@ -393,7 +394,7 @@ case("g073",
      "multi_hop", "book1", [443, 469], ("Mixture Models and EM", "K-means/EM Bridge"),
      "the K-means algorithm corresponds to a particular nonprobabilistic limit of EM applied to mixtures of Gaussians",
      ["hop 1: K-means uses hard 1-of-K assignments (9.1)", "hop 2: EM/GMM uses soft responsibilities", "hard r_nk = limit of responsibilities as variances shrink"],
-     "K-means' hard 1-of-K assignments are the nonprobabilistic limit of EM's soft responsibilities for Gaussian mixtures â€” as component variances shrink (or a hard-EM variant), responsibilities collapse to the nearest-centroid assignment.",
+     "K-means' hard 1-of-K assignments are the nonprobabilistic limit of EM's soft responsibilities for Gaussian mixtures — as component variances shrink (or a hard-EM variant), responsibilities collapse to the nearest-centroid assignment.",
      "hard")
 
 case("g074",
@@ -407,7 +408,7 @@ case("g074",
 case("g075",
      "How does Goodfellow's cascade-of-classifiers strategy trade capacity for speed, and where is each half described?",
      "multi_hop", "book2", [462, 464], ("Applications", "Dynamic Structure + Cascade"),
-     "we can train a sequence of classiï¬ers. The ï¬rst classiï¬ers in the sequence have low capacity, and are trained to have high recall",
+     "we can train a sequence of classiﬁers. The ﬁrst classiﬁers in the sequence have low capacity, and are trained to have high recall",
      ["hop 1: cascade of classifiers (12.1.5)", "hop 2: early cheap high-recall stages reject most inputs", "final high-precision/high-capacity stage runs rarely"],
      "The cascade runs cheap low-capacity classifiers trained for high recall first, rejecting most inputs early; only survivors reach the expensive high-precision stage, so full inference cost is paid for a small fraction of examples.",
      "hard")
@@ -415,12 +416,12 @@ case("g075",
 case("g076",
      "How do Goodfellow's attention weights and the encoder-decoder context vector fit together in neural machine translation?",
      "multi_hop", "book2", [489, 490], ("Applications", "Attention + Encoder-Decoder"),
-     "A context vectorc is formed by taking a weighted average of feature vectors h( ) t with weights Î±( ) t",
+     "A context vectorc is formed by taking a weighted average of feature vectors h( ) t with weights α( ) t",
      ["hop 1: encoder-decoder reads source into context C (12.5 figure)", "hop 2: attention weights alpha_t from softmax of relevance scores", "weighted average approximates reading one time step"],
      "The encoder reads the source sentence into context vectors; at each output step an attention mechanism computes softmax weights over the stored feature vectors and emits a weighted average as the context the decoder exploits for the next word.",
      "hard")
 
-# --- unanswerable (8): probe phrase verified absent from all three books ----
+# --- unanswerable (7): probe phrase verified absent from all three books ----
 
 case("g077",
      "What exact top-5 validation error did the batch-normalized ImageNet ensemble in Geron's chapter reach beyond 4.9%, and what post-2017 record does it correspond to?",
@@ -490,14 +491,13 @@ case("g082",
 
 case("g083",
      "How does knowledge distillation transfer a teacher network's soft labels to a student model?",
-     "unanswerable", "book2", 463, ("Applications", "Distillation Gap"),
-     "knowledge distillation transfers soft labels from teacher to student",
-     ["'knowledge distillation' absent (0 hits)", "model compression IS covered but described differently"],
-     "Not answerable as posed: the term 'knowledge distillation' appears nowhere; the closest content is model compression (BuciluÇŽ et al.), which matches a small model to a large model's outputs on sampled points - related, but no soft-label distillation procedure is given.",
-     "medium", verdict="UNSUPPORTED",
-     behavior="insufficient local evidence -> corrective web merge",
-     answerability="unanswerable",
-     support="Goodfellow printed 448 describes model compression by fitting f(x) on sampled points - related mechanism, different term.")
+     "direct_retrieval", "book2", 463, ("Applications", "Distillation Gap"),
+     "train the new, smaller, model to match",
+     ["A student model is trained on outputs from a larger teacher model", "The student can copy the teacher's posterior distribution over incorrect classes"],
+     "A student model is trained on outputs from a larger teacher model and can copy the teacher's posterior distribution over incorrect classes.",
+     "medium",
+     behavior="not applicable after answerability adjudication",
+     support="")
 
 
 

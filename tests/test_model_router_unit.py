@@ -34,6 +34,7 @@ def test_parse_model_string():
     assert router._parse_model_string("mistral:mistral-large") == ("mistralai", "mistral-large")
     assert router._parse_model_string("nvidia:llama-3") == ("nvidia", "llama-3")
     assert router._parse_model_string("morph/morph-model") == ("morph", "morph-model")
+    assert router._parse_model_string("aicredits:openai/gpt-4o") == ("aicredits", "openai/gpt-4o")
 
 def test_extract_keys_comma_separated():
     os.environ["GROQ_API_KEYS"] = "key1,key2, key3 "
@@ -70,6 +71,8 @@ def test_get_stage_permutations_rotation():
 def test_build_client(mock_init_chat):
     os.environ["NVIDIA_API_KEY"] = "nv-key"
     os.environ["MORPH_API_KEY"] = "morph-key"
+    os.environ["OPENAI_API_KEY"] = "aicredits-key"
+    os.environ["OPENAI_BASE_URL"] = "https://api.aicredits.in/v1"
     router = ModelRouter()
     
     # Test client creation for nvidia
@@ -92,6 +95,26 @@ def test_build_client(mock_init_chat):
         model_provider="openai",
         api_key="morph-key",
         base_url="https://api.morphllm.com/v1",
+        temperature=0.0,        max_retries=0,        max_tokens=2048        )
+
+    async def run_aicredits():
+        return await router._get_client_concurrent("aicredits:openai/gpt-4o", 0)
+    asyncio.run(run_aicredits())
+    mock_init_chat.assert_any_call(
+        model="openai/gpt-4o",
+        model_provider="openai",
+        api_key="aicredits-key",
+        base_url="https://api.aicredits.in/v1",
+        temperature=0.0,        max_retries=0,        max_tokens=2048        )
+
+    async def run_gemini():
+        return await router._get_client_concurrent("aicredits:google/gemini-2.5-flash-lite-preview", 0)
+    asyncio.run(run_gemini())
+    mock_init_chat.assert_any_call(
+        model="google/gemini-2.5-flash-lite-preview",
+        model_provider="openai",
+        api_key="aicredits-key",
+        base_url="https://api.aicredits.in/v1",
         temperature=0.0,        max_retries=0,        max_tokens=2048        )
 
     # Test client creation for standard groq

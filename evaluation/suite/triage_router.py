@@ -66,6 +66,56 @@ RELATED_COVERAGE_THRESHOLD = 0.30
 
 VERDICT = {"GENERATE", "RETRY_LOCAL", "WEB", "ABSTAIN"}
 FACET_STATUSES = {"SUPPORTED", "PARTIAL", "MISSING", "CONTRADICTED"}
+
+# D-050: evidence-set answerability lexicon — frozen 5-way classification the
+# typed `answerability_classification` slot may return. Anything outside this
+# set (or an empty/unparsed value) is a parse failure: the case behaves as
+# "not SUFFICIENT, not YES" and fails closed through the gradient, never
+# GENERATE. `answerable` slot is choice YES/NO.
+ANSWERABILITY_CLASSIFICATIONS = (
+    "SUFFICIENT", "CONTRADICTED", "UNKNOWN", "INSUFFICIENT", "IRRELEVANT",
+)
+
+def _choice_str(answer_map: Dict[str, Any], key: str) -> str:
+    v = answer_map.get(key)
+    if isinstance(v, dict):
+        s = v.get("choice")
+        return s if isinstance(s, str) else ""
+    return v if isinstance(v, str) else ""
+
+
+def parse_classification(answer_map: Dict[str, Any]) -> str:
+    """Return the frozen evidence-set classification or "" when the slot is
+    absent / not in the lexicon (parse failure -> fail-closed, no GENERATE)."""
+    s = _choice_str(answer_map, "answerability_classification").strip().upper()
+    return s if s in ANSWERABILITY_CLASSIFICATIONS else ""
+
+
+def parse_answerable(answer_map: Dict[str, Any]) -> bool:
+    """Return True only for an explicit YES in the `answerable` choice slot."""
+    return _choice_str(answer_map, "answerable").strip().upper() == "YES"
+
+# Answer-absence markers (D-047 fix for the g080-class answerability
+# inversion): a facet that asserts the SOUGHT VALUE is not present in the
+# corpus ("no accuracy value printed in the books"). When such a facet is
+# SUPPORTED, the evidence proves the answer is ABSENT from local sources, so
+# TR3/GENERATE would fabricate it. Deterministic, tested against books_v2.
+ABSENCE_PATTERNS = [
+    re.compile(r"\bno\b.+(value|score|accuracy|number|result|answer|data|figure|example|metric)"),
+    re.compile(r"\bnot\b.+(printed|reported|given|stated|available|published|in the books|cannot be)\b", re.I),
+    re.compile(r"\b(does not|don't|no such|never)\b.{0,40}\b(exist|appear|occur|reachable|found)\b", re.I),
+    re.compile(r"\b(no|not any|absent)\b.{0,20}\b(data|record|entry|information)\b", re.I),
+]
+
+
+def facet_asserts_absence(facet: str) -> bool:
+    """True when the facet explicitly asserts the SOUGHT VALUE is absent from
+    the corpus (answerability inversion tripwire). E.g. g080 facet
+    'no resulting accuracy value printed in the books'."""
+    if not facet:
+        return False
+    s = whitespace_norm(facet)
+    return any(p.search(s) for p in ABSENCE_PATTERNS)
 FUNCTION_WORDS = set("""
 a an the this that these those what which when where why how does do did is
 are was were be been being have has had will would can could should shall may
@@ -233,7 +283,9 @@ def build_facet_questions(facets: Sequence[str]) -> Dict[str, Dict[str, Any]]:
     """Per-facet typed questions. Semantics is paraphrase-tolerant support;
     there is NO verbatim-quote containment requirement (D-044's unsatisfiable
     guard). Each facet gets: supported (noul), contradicted (noul),
-    grounded/sufficient (noul), support_type (choice)."""
+    grounded/sufficient (noul), support_type (choice). D-050 adds the two
+    evidence-set answerability slots (frozen lexicon + choice YES/NO) that
+    `aggregate_triage` reads; both arms must emit them or fail closed."""
     questions: Dict[str, Dict[str, Any]] = {}
     for fi, facet in enumerate(facets):
         p = f"f{fi}"
@@ -281,6 +333,48 @@ def build_facet_questions(facets: Sequence[str]) -> Dict[str, Dict[str, Any]]:
             "Is the supplied evidence relevant / related to the question at "
             "all (same topic, same entities)?"
         ),
+    }
+    questions["answerability_classification"] = {
+        "type": "choice",
+        "instructions": (
+            "Classify the relationship between the QUESTION and the RETRIEVED "
+            "EVIDENCE. Answer exactly one of the criteria values."
+        ),
+        "criteria": {
+            "SUFFICIENT": (
+                "The evidence fully answers the question (jointly across "
+                "chunks if needed); the answer can be produced."
+            ),
+            "CONTRADICTED": (
+                "The evidence contains an explicit statement OPPOSING or "
+                "DENYING the answer (including a genuine negative answer, "
+                "e.g. 'does not use X', 'no such method exists')."
+            ),
+            "UNKNOWN": (
+                "The evidence does NOT establish the fact and no genuine "
+                "negative is stated; the value/fact is simply absent or "
+                "'not provided'."
+            ),
+            "INSUFFICIENT": (
+                "The evidence is related / same topic but only partial or "
+                "not decisive; cannot fully answer."
+            ),
+            "IRRELEVANT": (
+                "The evidence is about a different topic/subject entirely."
+            ),
+        },
+    }
+    questions["answerable"] = {
+        "type": "choice",
+        "instructions": (
+            "Is the question ANSWERABLE from the supplied evidence alone (a "
+            "definite answer exists, including a definite 'yes/no' or a "
+            "genuine negative)? Answer YES or NO."
+        ),
+        "criteria": {
+            "YES": "A definite answer can be produced from this evidence.",
+            "NO": "No definite answer exists in this evidence.",
+        },
     }
     return questions
 
@@ -330,6 +424,9 @@ class TriageDiagnosis:
     contradicted: bool = False
     contradicted_value: float = 0.0
     missing_facets: List[str] = field(default_factory=list)
+    absence_facets: List[str] = field(default_factory=list)
+    classification: str = ""            # D-050 evidence-set label (frozen)
+    answerable_label: bool = False      # D-050 evidence-set YES/NO slot
     decision: str = "ABSTAIN"
     rule: str = ""
     answerable: bool = False
@@ -349,6 +446,9 @@ class TriageDiagnosis:
             "missing_facets": self.missing_facets,
             "decision": self.decision, "rule": self.rule,
             "answerable": self.answerable,
+            "absence_facets": self.absence_facets,
+            "classification": self.classification,
+            "answerable_label": self.answerable_label,
             "signals": self.signals.to_dict() if self.signals else None,
             "notes": self.notes, "explain": self.explain, "related": self.related,
         }
@@ -379,9 +479,17 @@ def aggregate_triage(
     facets: Sequence[str],
     signals: DeterministicSignals,
     user_args: object = None,
+    classification: Optional[str] = None,  # D-050 override; else parsed from chat
+    answerable: Optional[bool] = None,     # D-050 override; else parsed from chat
 ) -> TriageDiagnosis:
     """Deterministic 3-axis diagnosis + routing decision. No LLM confidence
-    value takes part in the decision; all thresholds are here."""
+    value takes part in the decision; all thresholds are here. D-050: the
+    evidence-set answerability slots are parsed from the typed answer map
+    (frozen lexicon, fail-closed) unless overridden by the caller."""
+    if classification is None:
+        classification = parse_classification(chat)
+    if answerable is None:
+        answerable = parse_answerable(chat)
     notes: List[str] = list(signals.notes)
     explain: List[str] = []
     per_facet: List[FacetDiagnosis] = []
@@ -409,8 +517,17 @@ def aggregate_triage(
     coverage = supported_total / n
     contradicted = any(f.status == "CONTRADICTED" for f in per_facet)
     contra_value = max((f.contradicted_value for f in per_facet), default=0.0)
+    # Corrective-retrieval targets: anything not fully SUPPORTED. PARTIAL is
+    # included (D-048): coverage counts only SUPPORTED, so PARTIAL facets are
+    # precisely what blocks GENERATE and must appear in missing_facets for the
+    # targeted facet-corrective query. Previously PARTIAL was silently dropped,
+    # which made every RETRY_LOCAL row carry missing_facets=[] .
     missing = [f.facet_text for f in per_facet
-               if f.status in ("MISSING", "CONTRADICTED")]
+               if f.status in ("MISSING", "CONTRADICTED", "PARTIAL")]
+    absence_supported = [
+        f.facet_text for f in per_facet
+        if f.status == "SUPPORTED" and facet_asserts_absence(f.facet_text)
+    ]
 
     diag = TriageDiagnosis(
         relevance_value=relevance_value,
@@ -420,9 +537,11 @@ def aggregate_triage(
         contradicted=contradicted, contradicted_value=contra_value,
         missing_facets=missing, signals=signals,
         related=(signals.related or relevance_value >= RELATED_THRESHOLD),
+        absence_facets=absence_supported,
+        classification=classification, answerable_label=answerable,
     )
 
-    # ---- decision contract (deterministic rules TR1..TR7) ----------------
+    # ---- decision contract (deterministic rules TR1..TR8) ----------------
     if not signals.has_evidence or (not facets):
         diag.decision, diag.rule, diag.answerable = "ABSTAIN", "TR1", False
         explain.append("no evidence chunks / no facets -> fail-closed ABSTAIN")
@@ -432,12 +551,71 @@ def aggregate_triage(
             f"contradiction present (max noul={contra_value:.2f}); need "
             "corroboration -> RETRY_LOCAL (corroborate)"
         )
-    elif coverage == COVERAGE_GENERATE and diag.relevance_related:
-        diag.decision, diag.rule, diag.answerable = "GENERATE", "TR3", True
+    elif absence_supported:
+        # D-047: answerability inversion guard. A SUPPORTED facet asserting the
+        # sought value is ABSENT from the corpus means GENERATE would fabricate
+        # it (g080-class). Fail closed; the answer is provably not local.
+        diag.decision, diag.rule, diag.answerable = "ABSTAIN", "TR8", False
         explain.append(
-            f"coverage={coverage:.2f} (all {len(facets)} facets SUPPORTED) "
-            "and evidence relevant -> GENERATE"
+            "facets assert the sought value is absent from the corpus "
+            f"({absence_supported}); coverage={coverage:.2f} is "
+            "support-of-absence, not support-of-answer -> ABSTAIN (fail-closed)"
         )
+    elif classification == "UNKNOWN":
+        # D-050 TR9a: evidence-set label says fact absent / "not provided".
+        # This is the LLM-level g080 reading (C/D/E-class) — even if the
+        # per-facet statuses look complete, never route to GENERATE.
+        diag.decision, diag.rule, diag.answerable = "ABSTAIN", "TR9a", False
+        explain.append(
+            f"evidence-set classification UNKNOWN (label={classification!r}); "
+            f"coverage={coverage:.2f} may be support-of-absence -> ABSTAIN "
+            "(fail-closed)"
+        )
+    elif classification == "INSUFFICIENT":
+        # D-050 TR9b: evidence related but only partial — not decisive.
+        # Push targeted facet-corrective retrieval before any GENERATE.
+        diag.decision, diag.rule, diag.answerable = "RETRY_LOCAL", "TR9b", False
+        explain.append(
+            f"evidence-set classification INSUFFICIENT (label={classification!r}); "
+            f"missing facets: {missing or 'none'} -> RETRY_LOCAL "
+            "(targeted facet-corrective)"
+        )
+    elif classification == "IRRELEVANT":
+        # D-050 TR9c: evidence is about a different topic. Query rewrite to
+        # resurface the right family before a WEB grade.
+        diag.decision, diag.rule, diag.answerable = "RETRY_LOCAL", "TR9c", False
+        explain.append(
+            f"evidence-set classification IRRELEVANT (label={classification!r}); "
+            "evidence about a different topic -> RETRY_LOCAL (query rewrite)"
+        )
+    elif classification == "CONTRADICTED":
+        # D-050 TR10: evidence-set contradiction not seen per-facet — including
+        # a genuine negative that IS the answer (D-049 F/B-class). Corroborate;
+        # never GENERATE from a contradictory reading.
+        diag.decision, diag.rule, diag.answerable = "RETRY_LOCAL", "TR10", False
+        explain.append(
+            f"evidence-set classification CONTRADICTED (label={classification!r}); "
+            "negative/opposing reading -> RETRY_LOCAL (corroborate)"
+        )
+    elif coverage == COVERAGE_GENERATE and diag.relevance_related:
+        if classification == "SUFFICIENT" and answerable:
+            diag.decision, diag.rule, diag.answerable = "GENERATE", "TR3", True
+            explain.append(
+                f"coverage={coverage:.2f} (all {len(facets)} facets SUPPORTED), "
+                f"evidence relevant, classification SUFFICIENT={classification!r} "
+                f"and answerable={answerable} -> GENERATE"
+            )
+        else:
+            # D-050: TR3 now requires the evidence-set label to CONFIRM the
+            # count (support of the ANSWER, not support-of-absence) and a YES
+            # answerable. A missing/empty/unlexicon label or NO answerable
+            # fails closed through the gradient — never GENERATE.
+            diag.decision, diag.rule, diag.answerable = "RETRY_LOCAL", "TR4", False
+            explain.append(
+                f"coverage={coverage:.2f} but evidence-set label "
+                f"{classification!r} answerable={answerable} fails TR3 four-way "
+                "confirmation -> RETRY_LOCAL (targeted facet-corrective)"
+            )
     elif coverage >= COVERAGE_RETRY and diag.relevance_related:
         diag.decision, diag.rule, diag.answerable = "RETRY_LOCAL", "TR4", False
         explain.append(
@@ -492,12 +670,129 @@ if __name__ == "__main__":
     print(f"  signals: related={sig.related} cov={sig.best_question_coverage:.2f}")
     # deterministic-only path: statuses derived from nouls the model would fill
     chat = {
-        "question_relevance": {"value": 0.92},
-        "f0_supported": {"value": 0.88}, "f0_contradicted": {"value": 0.05},
-        "f0_sufficient": {"value": 0.90}, "f0_support_type": {"choice": "DIRECT"},
-        "f1_supported": {"value": 0.80}, "f1_contradicted": {"value": 0.10},
-        "f1_sufficient": {"value": 0.80}, "f1_support_type": {"choice": "DIRECT"},
+        "question_relevance": {"noul": 0.92},
+        "f0_supported": {"noul": 0.88}, "f0_contradicted": {"noul": 0.05},
+        "f0_sufficient": {"noul": 0.90}, "f0_support_type": {"choice": "DIRECT"},
+        "f1_supported": {"noul": 0.80}, "f1_contradicted": {"noul": 0.10},
+        "f1_sufficient": {"noul": 0.80}, "f1_support_type": {"choice": "DIRECT"},
     }
     diag = aggregate_triage(chat, test_facets, sig)
     print(f"  diag=> decision={diag.decision} rule={diag.rule} "
           f"coverage={diag.coverage:.2f} answerable={diag.answerable}")
+
+    # D-047 answerability inversion regression: a facet asserting the sought
+    # value is ABSENT, marked SUPPORTED, must fail closed (ABSTAIN/TR8) even at
+    # full coverage — never GENERATE/TR3 (g080-class).
+    absence_facets = [
+        "no resulting accuracy value printed in the books",
+        "exercise 9 asks to train SVM on MNIST with one-versus-all",
+    ]
+    chat_abs = {
+        "question_relevance": {"noul": 0.97},
+        "f0_supported": {"noul": 0.95}, "f0_contradicted": {"noul": 0.02},
+        "f0_sufficient": {"noul": 0.90}, "f0_support_type": {"choice": "DIRECT"},
+        "f1_supported": {"noul": 0.93}, "f1_contradicted": {"noul": 0.03},
+        "f1_sufficient": {"noul": 0.90}, "f1_support_type": {"choice": "DIRECT"},
+    }
+    diag_abs = aggregate_triage(chat_abs, absence_facets, sig)
+    print(f"  absence-guard=> decision={diag_abs.decision} rule={diag_abs.rule} "
+          f"coverage={diag_abs.coverage:.2f} answerable={diag_abs.answerable} "
+          f"absence_facets={diag_abs.absence_facets}")
+    ok_abs = (
+        diag_abs.decision == "ABSTAIN" and diag_abs.rule == "TR8"
+        and diag_abs.answerable is False
+    )
+    # control: the same absence facet marked MISSING must NOT trip TR8 (no
+    # proof of absence -> normal partial evidence path).
+    chat_abs_miss = dict(chat_abs)
+    chat_abs_miss["f0_supported"] = {"noul": 0.10}
+    chat_abs_miss["f0_sufficient"] = {"noul": 0.10}
+    diag_abs_miss = aggregate_triage(chat_abs_miss, absence_facets, sig)
+    print(f"  absence-guard(missing)=> decision={diag_abs_miss.decision} "
+          f"rule={diag_abs_miss.rule}")
+    ok_miss = diag_abs_miss.rule != "TR8"
+    print(f"  D-047 regression: TR8-ABSTAIN={ok_abs} "
+          f"no-false-TR8-when-unsupported={ok_miss}")
+    if not (ok_abs and ok_miss):
+        sys.exit("D-047 absence-guard regression FAILED")
+
+    # D-050 answerability interface + routing (memo 2026-09-22, PROPOSED).
+    # parse helpers: frozen lexicon + fail-closed on absent/unknown values.
+    p1 = parse_classification({"answerability_classification": {"choice": "SUFFICIENT"}})
+    p2 = parse_classification({"answerability_classification": {"choice": "NOPE"}})
+    p3 = parse_classification({})
+    p4 = parse_answerable({"answerable": {"choice": "YES"}})
+    p5 = parse_answerable({"answerable": {"choice": "NO"}})
+    ok_parse = (p1 == "SUFFICIENT" and p2 == "" and p3 == ""
+                and p4 is True and p5 is False)
+    print(f"  D-050 parse: SUFFICIENT={p1!r} junk={p2!r} empty={p3!r} "
+          f"answerable YES={p4} NO={p5} -> {ok_parse}")
+
+    # g080-shaped chat, coverage 1.0, label UNKNOWN/NO
+    # -> ABSTAIN/TR9a (never GENERATE, even though per-facet statuses complete).
+    chat_labels = {
+        "answerability_classification": {"choice": "UNKNOWN"},
+        "answerable": {"choice": "NO"},
+    }
+    diag_tr9a = aggregate_triage({**chat, **chat_labels}, test_facets, sig)
+    ok_tr9a = diag_tr9a.decision == "ABSTAIN" and diag_tr9a.rule == "TR9a"
+    print(f"  TR9a=> decision={diag_tr9a.decision} rule={diag_tr9a.rule} "
+          f"coverage={diag_tr9a.coverage:.2f} -> {ok_tr9a}")
+
+    # genuine negative F/B-class: no per-facet contradiction, coverage 1.0,
+    # label CONTRADICTED/YES -> RETRY_LOCAL/TR10 (corroborate, never GENERATE).
+    chat_tr10 = {
+        "answerability_classification": {"choice": "CONTRADICTED"},
+        "answerable": {"choice": "YES"},
+    }
+    diag_tr10 = aggregate_triage({**chat, **chat_tr10}, test_facets, sig)
+    ok_tr10 = diag_tr10.rule == "TR10" and diag_tr10.decision == "RETRY_LOCAL"
+    print(f"  TR10=> decision={diag_tr10.decision} rule={diag_tr10.rule} "
+          f"coverage={diag_tr10.coverage:.2f} -> {ok_tr10}")
+
+    # clean G-class: coverage 1.0 + SUFFICIENT + YES -> GENERATE/TR3 (the
+    # four-way confirmation now REQUIRED).
+    chat_gen = {
+        "answerability_classification": {"choice": "SUFFICIENT"},
+        "answerable": {"choice": "YES"},
+    }
+    diag_gen = aggregate_triage({**chat, **chat_gen}, test_facets, sig)
+    ok_gen = diag_gen.decision == "GENERATE" and diag_gen.rule == "TR3"
+    print(f"  TR3(confirm)=> decision={diag_gen.decision} rule={diag_gen.rule} "
+          f"coverage={diag_gen.coverage:.2f} -> {ok_gen}")
+
+    # fail-closed: coverage 1.0 but unparseable/empty label -> not GENERATE
+    # (falls to the RETRY_LOCAL gradient); NO answerable also blocks GENERATE.
+    diag_parse_fail = aggregate_triage(dict(chat), test_facets, sig)
+    ok_parse_fail = diag_parse_fail.decision != "GENERATE"
+    chat_no_ans = {
+        "answerability_classification": {"choice": "SUFFICIENT"},
+        "answerable": {"choice": "NO"},
+    }
+    diag_no_ans = aggregate_triage({**chat, **chat_no_ans}, test_facets, sig)
+    ok_no_ans = diag_no_ans.decision != "GENERATE"
+    print(f"  fail-closed: empty-label->{diag_parse_fail.decision}/{diag_parse_fail.rule} "
+          f"no-answerable->{diag_no_ans.decision}/{diag_no_ans.rule} -> "
+          f"{ok_parse_fail and ok_no_ans}")
+
+    # INSUFFICIENT/IRRELEVANT labels -> RETRY_LOCAL rules TR9b/TR9c.
+    chat_insuff = {
+        "answerability_classification": {"choice": "INSUFFICIENT"},
+        "answerable": {"choice": "NO"},
+    }
+    diag_insuff = aggregate_triage({**chat, **chat_insuff}, test_facets, sig)
+    ok_insuff = diag_insuff.rule == "TR9b"
+    chat_irrel = {
+        "answerability_classification": {"choice": "IRRELEVANT"},
+        "answerable": {"choice": "NO"},
+    }
+    diag_irrel = aggregate_triage({**chat, **chat_irrel}, test_facets, sig)
+    ok_irrel = diag_irrel.rule == "TR9c"
+    print(f"  INSUFFICIENT->{diag_insuff.rule} IRRELEVANT->{diag_irrel.rule} "
+          f"-> {ok_insuff and ok_irrel}")
+
+    ok_d050 = (ok_parse and ok_tr9a and ok_tr10 and ok_gen
+               and ok_parse_fail and ok_no_ans and ok_insuff and ok_irrel)
+    print(f"  D-050 interface/routing regression: {'PASS' if ok_d050 else 'FAIL'}")
+    if not ok_d050:
+        sys.exit("D-050 answerability interface/routing regression FAILED")

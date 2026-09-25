@@ -4,6 +4,50 @@ Status: pre-dataset analysis, written BEFORE any retrieval run. Gold evidence wa
 established from direct PDF inspection (PyMuPDF text extraction on the three source
 PDFs), never from RAG/retriever output.
 
+## ID namespace and construction
+
+`books_v2` uses a sparse, stable `g` namespace rather than a continuous numeric
+range. The shipped inventory is `g001`–`g016`, `g049`–`g060`, and `g062`–`g083`:
+50 records total, with `g017`–`g048` and `g061` absent. The `g060`–`g083` slice
+is a 23-record file-order tail, not a 24-record continuous dataset.
+
+The authoritative construction source is `evaluation/suite/generate_books_v2.py`.
+A current read-only AST comparison finds zero remaining field mismatches
+between the generator cases and shipped JSON. The generator still omits the
+later `gold_chunk_*` enrichment fields, so a raw generator run must not
+overwrite the shipped dataset. Questions are literal `case(...)` calls appended
+to an initially empty `CASES`
+list; there is no automatic counter, question-bank import, sorting, or renaming
+from `books_v1`. The generator opens the three source PDFs, records physical
+`evidence_pages_pdf` indices and printed-page ranges, verifies the declared
+answerable evidence anchors, and checks each unanswerable probe against all
+three normalized books before writing. A later enrichment pass adds gold chunk
+locators without changing IDs. See
+[`evaluation/datasets/books_v2_id_provenance.md`](books_v2_id_provenance.md) for
+the exact `g060`–`g083` call map and experiment-selection rules.
+
+## Dataset/KB audit status (2026-09-23)
+
+The offline audit found that the current 44 answerable records contain 110
+required facts, 43 legacy single-string anchors, and 8 newly adjudicated
+fact-level anchors; 40 cases are multi-fact and per-book completeness is not
+fully represented. Before Phase 1,
+the persisted 6,721-chunk index had `page=0`/`page_end=1` for every chunk; the
+corrected promoted index now has physical page provenance. The g063/g069/g076
+focus cases show boundary, contract, or normalization effects. See
+`evaluation/results/golden_dataset_kb_root_cause_2026-09-23.md` and
+`golden_dataset_kb_audit_2026-09-23.json`. The current post-adjudication
+baseline is chunk-grounded R@1 34.9% (15/43), R@3 58.1% (25/43), R@5 69.8%
+(30/43), R@10 76.7% (33/43), MRR@10 0.486.
+
+## Fact-level migration status (2026-09-23)
+
+The fact-level manifest now represents all 50 cases, 110 answerable facts, and 13
+unanswerable probe facts. Eight facts have adjudicated anchors for g060, g069,
+and g083; 115 remain pending. Validate it with
+`evaluation/suite/validate_fact_manifest.py`; the canonical dataset and manifest
+are kept separate.
+
 ## A. Corpus coverage
 
 | Book | Title | PDF pages | Offset (pdf idx = printed + N) | Chunks in production index |
@@ -20,14 +64,14 @@ scikit-learn pipelines/ensembles/deep nets/RL (book3).
 
 | Category | Shipped | Examples |
 |---|---:|---|
-| direct_retrieval | 16 | sum-of-squares error (b1 p5), softmax stabilization (b2 p81), precision (b3 p85) |
+| direct_retrieval | 17 | sum-of-squares error (b1 p5), softmax stabilization (b2 p81), precision (b3 p85), model-compression transfer (b2 p448) |
 | conceptual_synthesis | 8 | dropout≈bagging, BN train/test stats, Lasso geometry, n-gram lookup |
 | cross_document | 5 | bias-variance (b1+b3), MAP weight decay (b2+b3), K-means (b1+b3), NFL (b2+b1/b3), GD variants (b3+b2) |
 | retrieval_discrimination | 8 | pooling vs conv, Gini vs CART, K-means vs EM, NFL scope, L1 geometry, dropout rates, DAE vs undercomplete, AdaBoost vs GB |
 | multi_hop | 6 | particle filter→SIR, EM bound mechanics, K-means/EM bridge, MAP→regularization, cascade, attention+enc-dec |
-| unanswerable | 7 | BN 2018 benchmark number, layer normalization, Transformer, exercise-solution values, Kaggle score, XGBoost, distillation |
+| unanswerable | 6 | BN 2018 benchmark number, layer normalization, Transformer, exercise-solution values, Kaggle score, XGBoost |
 
-Total: 50 (16+8+5+8+6+7). Books: book1 15, book2 25, book3 10.
+Total: 50 (17+8+5+8+6+6). Books: book1 15, book2 25, book3 10.
 Difficulty: easy 17, medium 17, hard 16.
 
 ## C. Ground-truth methodology
@@ -36,7 +80,10 @@ Difficulty: easy 17, medium 17, hard 16.
    `get_text()` on computed index, never the retriever) → copy a verbatim 60–250 char
    span of prose (avoid formulas/figures where extraction fuses symbols) → record
    printed page, computed physical index, section.
-2. Multi-passage cases require ≥2 independently located verbatim spans.
+2. Multi-passage/cross-document cases are intended to require multiple source
+   locations. The legacy record still stores one `expected_evidence` anchor;
+   the fact-level manifest now supplies explicit anchors for the adjudicated
+   g060/g069/g083 cases, with the remaining cases still pending.
 3. Negative cases: phrase verified ABSENT by whole-corpus text search (all three PDFs,
    normalized matching) AND at least one related-but-insufficient passage recorded.
 4. Verdict labels follow the CRAG contract: CORRECT (local evidence suffices),
@@ -46,10 +93,10 @@ Difficulty: easy 17, medium 17, hard 16.
 
 ## D. Potential leakage (wording that makes retrieval artificially easy)
 
-- Four questions quote distinctive verbatim phrases ("regularized version",
-  "no free lunch", "expected loss = (bias)2 + variance + noise"); all are
-  marked `leakage_risk: medium` in the JSON and paired with paraphrased
-  discriminators.
+- Four questions quote distinctive verbatim phrases in the authoring source;
+  only g001 is currently marked `leakage_risk: medium` in the shipped JSON.
+  The other records are marked `low`, so the leakage annotation is not a
+  reliable count of distinctive questions.
 - "How does X do Y?" phrasing reuses the section's own vocabulary; expected —
   corpus terminology is the correct probe — but flagged where the question is
   nearly a restatement of a heading.
@@ -59,8 +106,9 @@ Difficulty: easy 17, medium 17, hard 16.
 ## E. Ambiguity review
 
 - Verdict prediction for sparse-evidence items (e.g. ELBO-style partial coverage) is
-  model-tier dependent: local-only vs web-merge both defensible. Mitigation: such items
-  declare `accept_verdicts` with ≥2 legitimate end-states, mirroring golden_set.py.
+  model-tier dependent: local-only vs web-merge can be defensible. The intended
+  mitigation is multiple `accept_verdicts`, but the shipped v2 records currently
+  have one verdict each; do not assume the multi-end-state contract is present.
 - "Unanswerable" requires the negative evidence to be stable; where a topic is
   partially covered (e.g. transformers appear only as named references in book2
   ch10.12/15.18-era content but no mechanism), the item states exactly which fact is
@@ -83,16 +131,20 @@ Difficulty: easy 17, medium 17, hard 16.
 
 ## G. Validation results (post-build)
 
-- `evaluation/validate_dataset_v2.py`: structural pass; all 43 answerable
-  evidence spans verbatim-verified on declared PDF pages (0 review); all 7
-  unanswerable probes verified absent corpus-wide; related-but-insufficient
-  passages recorded for each.
-- `evaluation/suite/enrich_chunk_ids_v2.py` (2026-09-18): 41/43 answerable
-  records matched to gold chunks (docstore UUID + 0-based position); g004
-  (formula "(bias)2" ligature fusion) and g076 (fused "vectorc") are
-  PDF-text-layer damage and stay un-matched with a reason; multi-chunk
-  evidence: g011, g014, g068 (2 chunks each). Fail-closed round-trip check
-  (pos -> uuid -> content) before writing.
+- `evaluation/validate_dataset_v2.py`: structural pass; all 44 current
+  answerable **single evidence anchors** verbatim-verified on declared PDF
+  pages (0 review); all 6 current unanswerable probes verified absent
+  corpus-wide; related-but-insufficient passages recorded for each. This does
+  not verify every required fact or every named source in a cross-document
+  question.
+- `evaluation/suite/enrich_chunk_ids_v2.py` (historical 2026-09-18 run):
+  41/43 answerable records matched to gold chunks; g004 and g076 were
+  unmatched at that time. **Phase 1/3 update (2026-09-23):** g076 matches at
+  position 4073, g083 is now answerable with two fact-level anchors, and g060
+  has four source-specific anchors. The current count is 43/44 matched; g004
+  remains unmatched. Older metric tables retain their pre-adjudication values
+  and must not be silently recomputed. Fail-closed round-trip check
+  (pos -> uuid -> content) passes.
 - `evaluation/suite/retrieval_metrics_v2.py` (hybrid RRF, k=10): weak
   same-book Recall@1 90.7% / R@3 100% / MRR@10 .953 remain book-proximity
   signals only. **Chunk-grounded** Recall@1 36.6% (15/41), R@3 61.0%,
@@ -109,18 +161,21 @@ Difficulty: easy 17, medium 17, hard 16.
 
 ## H. 2026-09-18 audit vs golden-dataset specification
 
+The H/I tables below are historical pre-adjudication snapshots. The current
+composition and fact counts are recorded in sections B and the 2026-09-23
+updates above.
 Deliverable #1-#4 of the K-State evaluation task (audit before dataset work).
 
 **H.1 Coverage of the requested question taxonomy** (50 shipped):
 
 | Requested type | Existing category | Count |
 |---|---:|
-| direct factual retrieval | `direct_retrieval` | 16 |
+| direct factual retrieval | `direct_retrieval` | 17 |
 | conceptual questions | `conceptual_synthesis` | 8 |
 | multi-chunk questions | `multi_hop` (+ multi-page synthesis) | 6 (+5) |
 | cross-book questions | `cross_document` | 5 |
 | retrieval-distractor / near-miss | `retrieval_discrimination` | 8 |
-| insufficient-evidence / unanswerable | `unanswerable` | 7 |
+| insufficient-evidence / unanswerable | `unanswerable` | 6 |
 
 Every record already carries: question, category, answerability,
 expected_book / chapter / expected_page_ranges (PRINTED) /
@@ -128,15 +183,15 @@ evidence_pages_pdf (PHYSICAL pdf index), required_facts, expected_verdict,
 accept_verdicts, reference_answer, expected_insufficient_behavior,
 difficulty, leakage_risk, insufficient_supporting_passage.
 
-**H.2 Schema gap found:** gold chunk IDs were NOT present. The production
-index (6,721 chunks, pymupdf_md) has `metadata.page=0` on every chunk
-(broken), so the only stable chunk-level locators are (a) FAISS docstore
-UUIDs (durable) and (b) position-0-based order within `all_chunks`
+**H.2 Schema gap found (historical):** gold chunk IDs were NOT present. The
+production index (6,721 chunks, pymupdf_md) had `metadata.page=0` on every
+chunk before Phase 1, so the only stable chunk-level locators were (a) FAISS
+docstore UUIDs (durable) and (b) position-0-based order within `all_chunks`
 (verified: `index_to_docstore_id` order == `all_chunks` order).
 `evaluation/suite/enrich_chunk_ids_v2.py` attaches `gold_chunk_ids` /
 `gold_chunk_pos` / `gold_chunk_status` / `gold_chunk_reason`.
 
-**H.3 Chunk-level evidence recoverability (43 answerable, offline, no LLM):**
+**H.3 Chunk-level evidence recoverability (historical 43-answerable run, offline, no LLM):**
 41/43 evidence spans are verbatim-recoverable inside a chunk (squash-normalized,
 full span, >=25 chars). Unrecoverable: g004 (formula "(bias)2" fuses ligatures)
 and g076 (fused "vectorc") — both genuine PDF-text-layer damage, not dataset

@@ -1,0 +1,98 @@
+{
+  "version": "books_v2_case_adjudication",
+  "date": "2026-09-23",
+  "status": "applied_pending_metric_refresh",
+  "source_manifest": "evaluation/datasets/books_v2_fact_manifest.json",
+  "decisions": [
+    {
+      "case_id": "g060",
+      "current_answerability": "answerable",
+      "proposed_answerability": "answerable",
+      "decision": "split_cross_document_requirements",
+      "reason": "The literal question names three books, but the legacy record has one expected_book and one composite bias-variance fact.",
+      "proposed_required_sources": ["book1", "book2", "book3"],
+      "proposed_facts": [
+        {
+          "fact_id": "g060-f01",
+          "statement": "NFL: no universal best algorithm",
+          "anchors": [
+            {"source": "book2", "page": 131, "chunk_position": 2823, "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb", "role": "positive"}
+          ]
+        },
+        {
+          "fact_id": "g060-f02",
+          "statement": "Regularization encodes task preferences",
+          "anchors": [
+            {"source": "book2", "page": 133, "chunk_position": 2827, "chunk_id": "19c8fb73-cee9-45ec-b1ca-d0056a579909", "role": "positive"}
+          ]
+        },
+        {
+          "fact_id": "g060-f03",
+          "statement": "Bishop: bias-variance decomposition connects capacity and generalization error",
+          "anchors": [
+            {"source": "book1", "page": 168, "chunk_position": 520, "chunk_id": "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec", "role": "positive"}
+          ]
+        },
+        {
+          "fact_id": "g060-f04",
+          "statement": "Geron: high-bias models underfit and high-variance models overfit",
+          "anchors": [
+            {"source": "book3", "page": 147, "chunk_position": 5534, "chunk_id": "038e89f6-423d-4792-94d6-902fd6f7fff7", "role": "positive"}
+          ]
+        }
+      ],
+      "notes": "The old g060-f03 is a composite Geron/Bishop label and must not be treated as one source anchor."
+    },
+    {
+      "case_id": "g069",
+      "current_answerability": "answerable",
+      "proposed_answerability": "answerable",
+      "decision": "remove_unprompted_fact",
+      "reason": "The question asks what the DAE corruption process feeds the network; it does not ask for a contrast with an undercomplete autoencoder.",
+      "proposed_required_sources": ["book2"],
+      "proposed_facts": [
+        {
+          "fact_id": "g069-f01",
+          "statement": "DAE input = corrupted point via C(x~|x)",
+          "anchors": [
+            {"source": "book2", "page": 525, "chunk_position": 4190, "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30", "role": "positive"}
+          ]
+        },
+        {
+          "fact_id": "g069-f02",
+          "statement": "The DAE target is the original uncorrupted point",
+          "anchors": [
+            {"source": "book2", "page": 525, "chunk_position": 4190, "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30", "role": "positive"}
+          ]
+        }
+      ],
+      "removed_fact": "differs from plain undercomplete: no corruption",
+      "available_but_unused_anchor": {"source": "book2", "page": 518, "chunk_position": 4166, "chunk_id": "7f52c98d-6d4b-45f9-a1a3-4c70cb79d156"}
+    },
+    {
+      "case_id": "g083",
+      "current_answerability": "unanswerable",
+      "proposed_answerability": "answerable",
+      "decision": "reclassify_semantic_support",
+      "reason": "The exact phrase is absent, but the model-compression passage explicitly trains a smaller model to match a larger model and copy its posterior distribution over incorrect classes.",
+      "proposed_required_sources": ["book2"],
+      "proposed_facts": [
+        {
+          "fact_id": "g083-f01",
+          "statement": "A student model is trained on outputs from a larger teacher model",
+          "anchors": [
+            {"source": "book2", "page": 462, "chunk_position": 3970, "chunk_id": "8349d34b-1275-4be3-9cd7-5b149484ddac", "role": "positive"}
+          ]
+        },
+        {
+          "fact_id": "g083-f02",
+          "statement": "The student can copy the teacher's posterior distribution over incorrect classes",
+          "anchors": [
+            {"source": "book2", "page": 462, "chunk_position": 3971, "chunk_id": "212de839-510e-40a9-8850-405664f116af", "role": "positive"}
+          ]
+        }
+      ],
+      "impact": "The unanswerable denominator would change from 7 to 6 if this proposal is accepted; existing safety metrics must be recomputed."
+    }
+  ]
+}

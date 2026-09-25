@@ -15,7 +15,9 @@ from retrieval import (
     get_doc_hash,
     HybridRetriever,
     AgenticSearchLoop,
+    build_chunks_pymupdf_md,
 )
+from evaluation.suite.enrich_chunk_ids_v2 import squash_compact
 from models import ContextEvaluationStatus, DecomposedSubqueries
 from policy import Stage
 
@@ -282,3 +284,46 @@ async def test_decompose_question_fallback_on_error():
     subqueries = await loop.decompose_question("original question")
 
     assert subqueries == ["original question"]
+
+
+def test_pymupdf_page_number_is_one_based(tmp_path):
+    (tmp_path / "book1.pdf").write_bytes(b"pdf")
+    text = "# Section\n" + ("evidence body " * 12)
+    with patch("pymupdf4llm.to_markdown", return_value=[{"metadata": {"page_number": 7}, "text": text}]):
+        docs = build_chunks_pymupdf_md(str(tmp_path))
+    assert len(docs) == 1
+    assert docs[0].metadata["page"] == 6
+    assert docs[0].metadata["page_end"] == 7
+    assert "pp.7-7" in docs[0].page_content
+
+
+def test_pymupdf_legacy_page_key_is_supported(tmp_path):
+    (tmp_path / "book1.pdf").write_bytes(b"pdf")
+    text = "# Section\n" + ("evidence body " * 12)
+    with patch("pymupdf4llm.to_markdown", return_value=[{"metadata": {"page": 9}, "text": text}]):
+        docs = build_chunks_pymupdf_md(str(tmp_path))
+    assert docs[0].metadata["page"] == 8
+    assert docs[0].metadata["page_end"] == 9
+
+
+def test_pymupdf_missing_page_metadata_fails_closed(tmp_path):
+    (tmp_path / "book1.pdf").write_bytes(b"pdf")
+    with patch("pymupdf4llm.to_markdown", return_value=[{"metadata": {}, "text": "# Section\nbody"}]):
+        with pytest.raises(ValueError, match="missing physical page metadata"):
+            build_chunks_pymupdf_md(str(tmp_path))
+
+
+def test_pymupdf_page_metadata_fix_preserves_geometry(tmp_path):
+    (tmp_path / "book1.pdf").write_bytes(b"pdf")
+    text = "# Section\n" + ("evidence body " * 40)
+    with patch("pymupdf4llm.to_markdown", return_value=[{"metadata": {"page_number": 7}, "text": text}]):
+        first = build_chunks_pymupdf_md(str(tmp_path))
+    with patch("pymupdf4llm.to_markdown", return_value=[{"metadata": {"page_number": 8}, "text": text}]):
+        second = build_chunks_pymupdf_md(str(tmp_path))
+    assert len(first) == len(second)
+    assert [len(doc.page_content.split("\n", 1)[1]) for doc in first] == [len(doc.page_content.split("\n", 1)[1]) for doc in second]
+    assert [doc.page_content.split("\n", 1)[1] for doc in first] == [doc.page_content.split("\n", 1)[1] for doc in second]
+
+
+def test_g076_compact_fused_token_normalization():
+    assert squash_compact("context vectorc") == squash_compact("context vector **_c_**")

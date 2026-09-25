@@ -128,10 +128,18 @@ def build_chunks_pymupdf_md(books_dir: str) -> List[Document]:
         page_chunks = pymupdf4llm.to_markdown(path, page_chunks=True)
         pages = []
         for pc in page_chunks:
+            metadata = pc.get("metadata") or {}
+            raw_page = metadata.get("page_number")
+            if raw_page is None:
+                raw_page = metadata.get("page")
+            if raw_page is None:
+                raise ValueError(f"{path}: missing physical page metadata")
             try:
-                pg = int(pc.get("metadata", {}).get("page", 0)) + 1
-            except (TypeError, ValueError):
-                pg = 1
+                pg = int(raw_page)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{path}: invalid physical page metadata {raw_page!r}") from exc
+            if pg < 1:
+                raise ValueError(f"{path}: invalid physical page {raw_page!r}")
             pages.append((pg, pc.get("text", "") or ""))
         out.extend(_chunk_markdown_pages(path, pages))
     return out

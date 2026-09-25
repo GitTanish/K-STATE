@@ -255,11 +255,14 @@ async def run_arm(
         row["decision"] = diag.decision
         row["rule"] = diag.rule
         row["answerable"] = diag.answerable
+        row["classification"] = diag.classification
+        row["answerable_label"] = diag.answerable_label
         row["coverage"] = diag.coverage
         row["relevance"] = diag.relevance_value
         row["related"] = diag.related
         row["contradicted"] = diag.contradicted
         row["missing_facets"] = diag.missing_facets
+        row["absence_facets"] = diag.absence_facets
         row["per_facet"] = [f.to_dict() for f in diag.per_facet]
         row["explain"] = diag.explain
     except Exception as exc:
@@ -272,13 +275,14 @@ async def run_arm(
     return row
 
 
-def format_report(rows: List[Dict[str, Any]], detail: bool = False) -> str:
+def format_report(rows: List[Dict[str, Any]], detail: bool = False,
+                  prior: Dict[str, str] | None = None) -> str:
     answerable = [r for r in rows if r.get("answerable_expected")]
     unans = [r for r in rows if not r.get("answerable_expected")]
     dec = Counter(r.get("decision", "ABSTAIN") for r in rows)
 
     lines = [
-        "books_v2 triage benchmark (D-045)",
+        "books_v2 triage benchmark (D-045/D-050)",
         "=" * 72,
         f"answerable={len(answerable)} unanswerable={len(unans)}",
         "",
@@ -310,6 +314,64 @@ def format_report(rows: List[Dict[str, Any]], detail: bool = False) -> str:
         f"{len(unans) - len(unans_gen)}",
     ]
 
+    if unans:
+        lines.append("")
+        lines.append("unanswerable cases (detail):")
+        for r in sorted(unans, key=lambda x: x["cid"]):
+            lines.append(
+                f"  {r['cid']:<8} decision={r.get('decision'):<11} "
+                f"rule={r.get('rule'):<6} class={r.get('classification','')}"
+            )
+
+    false_abstain = [r for r in answerable if r.get("decision") == "ABSTAIN"]
+    lines += [
+        "",
+        f"false ABSTAIN (answerable_expected but ABSTAIN): "
+        f"{len(false_abstain)} "
+        f"[{', '.join(r['cid'] for r in false_abstain)}]",
+    ]
+
+    retry = [r for r in rows if r.get("decision") == "RETRY_LOCAL"]
+    lines += [
+        "",
+        f"RETRY_LOCAL rate: {len(retry)}/{len(rows)} "
+        f"({100.0 * len(retry) / max(len(rows), 1):.1f}%)",
+        f"  retry rules: {dict(Counter(r.get('rule') for r in retry))}",
+    ]
+
+    if prior:
+        lines.append("")
+        lines.append("agreement vs D-046 prior captures (per arm, by cid):")
+        for arm, path in prior.items():
+            try:
+                prior_rows = json.loads(
+                    Path(path).read_text(encoding="utf-8"))["rows"]
+            except Exception as exc:
+                lines.append(f"  {arm}: could not load prior {path}: {exc}")
+                continue
+            prior_by_cid = {r["cid"]: r for r in prior_rows}
+            cur_by_cid = {r["cid"]: r for r in rows if r.get("arm") == arm}
+            agree = disagree = 0
+            diffs = []
+            for cid, pr in prior_by_cid.items():
+                cr = cur_by_cid.get(cid)
+                if cr is None:
+                    continue
+                if pr.get("decision") == cr.get("decision"):
+                    agree += 1
+                else:
+                    disagree += 1
+                    diffs.append(
+                        f"{cid}: {pr.get('decision')}/{pr.get('rule')} -> "
+                        f"{cr.get('decision')}/{cr.get('rule')}")
+            n = agree + disagree
+            pct = 100.0 * agree / n if n else 0.0
+            lines.append(f"  {arm}: {agree}/{n} agree ({pct:.1f}%)")
+            for d in diffs[:20]:
+                lines.append(f"    {d}")
+            if len(diffs) > 20:
+                lines.append(f"    ... (+{len(diffs)-20} more)")
+
     if detail:
         lines.append("")
         lines.append("per-case:")
@@ -317,7 +379,8 @@ def format_report(rows: List[Dict[str, Any]], detail: bool = False) -> str:
             lines.append(
                 f"  {r['cid']:<8} {'ans' if r.get('answerable_expected') else 'unans':<5} "
                 f"gold={str(r.get('gold_present')):<5} "
-                f"{r.get('decision'):<12} rule={r.get('rule')}"
+                f"{r.get('decision'):<12} rule={r.get('rule')} "
+                f"cls={r.get('classification','')}"
             )
     return "\n".join(lines)
 
@@ -329,6 +392,7 @@ async def main(
     dry: bool,
     limit: int = 0,
     only: str = "",
+    prior: Dict[str, str] | None = None,
 ) -> None:
     questions = load_questions()
     answerable = [q for q in questions if is_answerable(q)]
@@ -355,14 +419,21 @@ async def main(
               f"{', '.join(r.get('decision', '?') for r in rows if r['cid'] == q['id'])}",
               flush=True)
 
-    report = format_report(rows, detail=detail)
+    report = format_report(rows, detail=detail, prior=prior)
     print("\n" + report)
 
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
     fname = f"books_v2_triage_{'_'.join(arms)}_{stamp}.json"
+    from provenance import provenance
     (RESULTS / fname).write_text(
-        json.dumps({"model": None, "arms": arms, "top_k": TOP_K, "rows": rows},
-                   ensure_ascii=False, indent=1),
+        json.dumps({
+            "model": None,
+            "arms": arms,
+            "top_k": TOP_K,
+            "pace_seconds": pace,
+            "provenance": provenance(),
+            "rows": rows,
+        }, ensure_ascii=False, indent=1),
         encoding="utf-8",
     )
     print(f"\nCaptured: {RESULTS / fname}")
@@ -383,7 +454,24 @@ if __name__ == "__main__":
                     help="comma-separated cids to run (default all)")
     ap.add_argument("--model", default="",
                     help="LLM model name (set STAGE_DOC_GRADING_MODEL pre-import)")
+    ap.add_argument("--prior", default="",
+                    help="optional JSON file mapping arm -> prior capture path "
+                         "for D-046 agreement; empty = use built-in D-046 paths")
     args = ap.parse_args()
+    prior_map: Dict[str, str] = {}
+    if args.prior:
+        prior_map = json.loads(Path(args.prior).read_text(encoding="utf-8"))
+    else:
+        # default: compare against the D-046 authoritative captures for the
+        # arms actually being run (jev 16-07-50, gpt merged 2026-09-22).
+        defaults = {
+            "jev": RESULTS / "books_v2_triage_jev_2026-09-22_16-07-50.json",
+            "gpt": RESULTS / "triage_router_benchmark_2026-09-22.json",
+        }
+        arms_run = ["jev", "gpt"] if args.arm == "both" else [args.arm]
+        for a in arms_run:
+            if a in defaults and defaults[a].exists():
+                prior_map[a] = str(defaults[a])
     asyncio.run(main(
         arms=["jev", "gpt"] if args.arm == "both"
               else ([args.arm] if args.arm != "both" else []),
@@ -392,6 +480,7 @@ if __name__ == "__main__":
         dry=False,
         limit=args.limit,
         only=args.only,
+        prior=prior_map,
     ))
     if args.pace and args.arm in ("gpt", "both"):
         print("(groq pace active — never unpaced gpt arms)")

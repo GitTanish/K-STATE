@@ -1,13 +1,12 @@
 """Offline retrieval scoring for books_v2 (evidence-only, no LLM calls).
 
-Judging mirrors evaluation/suite/retrieval_metrics.py but adapts to the
-production pymupdf_md index whose page metadata is non-functional (all
-page=0): strong = verbatim evidence in chunk; weak = same-book chunk in
-top-k. Adds chunk-grounded Recall@1/3/5/10 + MRR where an evidence hit is a
-chunk whose 0-based position in all_chunks appears in the record's
-gold_chunk_pos (from enrich_chunk_ids_v2.py). Records with gold_chunk_status
-'unmatched' (PDF-text-layer damage) or 'unanswerable' are triaged, never
-silently dropped.
+Judging mirrors evaluation/suite/retrieval_metrics.py but uses the Phase 1
+pymupdf_md index with physical page provenance. Strong = verbatim evidence in
+chunk; weak = same-book chunk in top-k. Adds chunk-grounded Recall@1/3/5/10 +
+MRR where an evidence hit is a chunk whose 0-based position in all_chunks
+appears in the record's gold_chunk_pos (from enrich_chunk_ids_v2.py). Records
+with gold_chunk_status 'unmatched' or 'unanswerable' are triaged, never silently
+dropped.
 
 Run: .venv/Scripts/python.exe evaluation/suite/retrieval_metrics_v2.py
 """

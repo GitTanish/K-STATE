@@ -1,9 +1,10 @@
 # GPT-OSS claim pipeline vs Jev on books_v2 real retrieval — Decision Memo
 
 **Date**: 2026-09-18
-**Scope**: 43 answerable books_v2 cases, real top-10 hybrid-RRF retrieval from the
-production 6,721-chunk pymupdf_md index, cache off, no case filtering, no
-production changes (`graph.py`/`models.py`/`model_router.py` untouched).
+**Scope**: 43 answerable `books_v2` cases (the 7 unanswerable records are excluded
+by design), real top-10 hybrid-RRF retrieval from the production 6,721-chunk
+pymupdf_md index, cache off, no production changes
+(`graph.py`/`models.py`/`model_router.py` untouched).
 **Arms**: GPT-OSS claim pipeline (`claim_evaluator.evaluate_claims` @
 `groq:openai/gpt-oss-120b`, D-042) and Jev claim-level (P1 unanimity) + holistic
 (TypeSafe direct `jev-latest` → `jev-1.13.0`, D-043).

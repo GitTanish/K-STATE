@@ -1,0 +1,336 @@
+"""Gated final-answer benchmark: retrieval arms behind the triage decision gate.
+
+The ungated harness in final_answer_benchmark.py calls refine+generate directly,
+so it measures the generator, not the system, and the router's fail-closed
+decision is never consulted. This harness routes every case through the triage
+gate first:
+
+  ABSTAIN      -> deterministic refusal, no LLM call
+  RETRY_LOCAL  -> corrective retrieval, then generate
+  GENERATE     -> generate
+
+Refusal is produced without a model call on purpose: a refusal that depends on
+the model choosing to refuse is not a gate.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT / "evaluation" / "suite") not in sys.path:
+    sys.path.insert(0, str(ROOT / "evaluation" / "suite"))
+
+DATASET = ROOT / "evaluation" / "datasets" / "books_v2.json"
+TRIAGE = ROOT / "evaluation" / "results" / "books_v2_triage_jev_2026-09-25_21-23-01.json"
+OUTPUT = ROOT / "evaluation" / "results" / "final_answer_gated_benchmark_2026-09-23.json"
+TOP_K = 10
+PER_FACT_K = 6
+REFUSAL_TEXT = (
+    "I can't answer this from the provided sources. The specific value or comparison this "
+    "question asks for is not present in the retrieved material, so any answer would be a guess."
+)
+
+from abstention_gate import terminal_refusal  # noqa: E402
+from final_answer_benchmark import fact_proxy, run_arm  # noqa: E402
+from provenance import provenance  # noqa: E402
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def stable_union(*groups: list[Any]) -> list[Any]:
+    from retrieval import get_doc_hash
+
+    seen: set[str] = set()
+    output: list[Any] = []
+    for group in groups:
+        for doc in group:
+            key = get_doc_hash(doc)
+            if key in seen:
+                continue
+            seen.add(key)
+            output.append(doc)
+    return output
+
+
+def interleave(groups: list[list[Any]], limit: int) -> list[Any]:
+    from retrieval import get_doc_hash
+
+    seen: set[str] = set()
+    output: list[Any] = []
+    depth = max((len(group) for group in groups), default=0)
+    for rank in range(depth):
+        for group in groups:
+            if rank >= len(group):
+                continue
+            doc = group[rank]
+            key = get_doc_hash(doc)
+            if key in seen:
+                continue
+            seen.add(key)
+            output.append(doc)
+            if len(output) >= limit:
+                return output
+    return output
+
+
+def hybrid_order(fact_docs: list[list[Any]], base_docs: list[Any], limit: int) -> list[Any]:
+    from retrieval import get_doc_hash
+
+    seen: set[str] = set()
+    output: list[Any] = []
+
+    def push(doc: Any) -> bool:
+        key = get_doc_hash(doc)
+        if key in seen:
+            return True
+        seen.add(key)
+        output.append(doc)
+        return len(output) < limit
+
+    if base_docs and not push(base_docs[0]):
+        return output
+    for doc in interleave(fact_docs + [base_docs[1:]], limit - len(output)):
+        if not push(doc):
+            return output
+    for doc in base_docs:
+        if len(output) >= limit:
+            break
+        push(doc)
+    return output[:limit]
+
+
+async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
+    os.environ["KSTATE_STAGE_CACHE"] = "0"
+    os.environ["STAGE_REFINEMENT_MODEL"] = args.model
+    os.environ["STAGE_FINAL_MODEL"] = args.model
+
+    from graph import all_chunks, hybrid_retriever, refine, generate, router
+    import graph as graph_module
+    from retrieval import get_doc_hash
+
+    data = json.loads(DATASET.read_text(encoding="utf-8-sig"))
+    questions = {row["id"]: row for row in data["questions"]}
+    triage_path = Path(args.triage).resolve()
+    triage = json.loads(triage_path.read_text(encoding="utf-8"))
+    triage_by_cid = {row["cid"]: row for row in triage["rows"]}
+
+    current = provenance()
+    expected = triage.get("provenance", {}).get("index_fingerprint") or {}
+    fingerprint_match = bool(expected) and all(
+        current["index_fingerprint"].get(name) == digest_value
+        for name, digest_value in expected.items()
+    )
+    if not fingerprint_match and not args.allow_stale_triage:
+        raise SystemExit(
+            "triage capture index fingerprint does not match the current index; re-run "
+            "triage_router_benchmark.py or pass --allow-stale-triage"
+        )
+
+    chunk_id_by_hash = {
+        get_doc_hash(doc): graph_module.vector_store.index_to_docstore_id.get(index, "")
+        for index, doc in enumerate(all_chunks)
+        if index in graph_module.vector_store.index_to_docstore_id
+    }
+
+    wanted = {item.strip() for item in args.only.split(",") if item.strip()} if args.only else None
+    cases: list[dict[str, Any]] = []
+    started = time.perf_counter()
+    for index, qid in enumerate(sorted(questions), 1):
+        if wanted and qid not in wanted:
+            continue
+        question = questions[qid]
+        facts = list(question.get("required_facts") or [])
+        base_docs = hybrid_retriever.hybrid_search(question["question"], k=TOP_K)[:TOP_K]
+        fact_docs = [
+            hybrid_retriever.hybrid_search(f"{question['question']} {fact}", k=PER_FACT_K)[:PER_FACT_K]
+            for fact in facts
+        ]
+        prioritized_docs = hybrid_order(fact_docs, base_docs, TOP_K)
+        gate = triage_by_cid.get(qid)
+        if gate is None:
+            raise SystemExit(f"no triage row for {qid}; the gate is mandatory")
+        refuse, refusal_reason = terminal_refusal(
+            gate, enforce_zero_coverage=args.enforce_zero_coverage
+        )
+        missing = list(gate.get("missing_facets") or [])
+        corrective_query = (
+            f"{question['question']} -- " + " ".join(missing) if missing else question["question"]
+        )
+        corrective_docs = hybrid_retriever.hybrid_search(corrective_query, k=TOP_K)[:TOP_K]
+        corrective_fact_docs = [
+            hybrid_retriever.hybrid_search(f"{corrective_query} {fact}", k=PER_FACT_K)[:PER_FACT_K]
+            for fact in facts
+        ]
+        arm_docs = {
+            "baseline": base_docs,
+            "prioritized": prioritized_docs,
+            "corrective_prioritized": hybrid_order(corrective_fact_docs, corrective_docs, TOP_K),
+        }
+        decision = gate.get("decision")
+        row: dict[str, Any] = {
+            "case_id": qid,
+            "category": question.get("category"),
+            "answerability": question.get("answerability"),
+            "required_facts": facts,
+            "reference_answer": question.get("reference_answer", ""),
+            "gate": {
+                "decision": decision,
+                "rule": gate.get("rule"),
+                "classification": gate.get("classification"),
+                "coverage": gate.get("coverage"),
+                "missing_facets": missing,
+                "corrective_query": corrective_query,
+                "terminal_refusal": refuse,
+                "refusal_reason": refusal_reason,
+            },
+            "answers": {},
+        }
+        for arm, docs in arm_docs.items():
+            if refuse:
+                row["answers"][arm] = {
+                    "arm": arm,
+                    "gate_blocked": True,
+                    "gate_decision": decision,
+                    "refusal_reason": refusal_reason,
+                    "n_chunks": len(docs),
+                    "answer": REFUSAL_TEXT,
+                    "refused": True,
+                    "generation_calls": 0,
+                    "quality_eligible": True,
+                    "error": "",
+                    "latency_s": 0.0,
+                    "usage": {"prompt": 0, "completion": 0, "total": 0},
+                    "candidate_ids": [chunk_id_by_hash.get(get_doc_hash(doc), "") for doc in docs],
+                }
+                continue
+            if decision == "RETRY_LOCAL" and arm in ("baseline", "prioritized"):
+                arm_docs_used = stable_union(docs, corrective_docs)[: TOP_K + 5]
+            else:
+                arm_docs_used = docs
+            result = await run_arm(graph_module, question["question"], list(arm_docs_used), arm)
+            result["gate_blocked"] = False
+            result["gate_decision"] = decision
+            result["refused"] = False
+            result["generation_calls"] = 1
+            result["candidate_ids"] = [chunk_id_by_hash.get(get_doc_hash(doc), "") for doc in arm_docs_used]
+            result["fact_proxy"] = (
+                fact_proxy(result["answer"], facts) if result["quality_eligible"] else None
+            )
+            row["answers"][arm] = result
+            print(
+                f"[{qid}] {arm} gate={decision} n={len(arm_docs_used)} "
+                f"answer={result['answer'][:90]!r} error={result['error']}",
+                flush=True,
+            )
+            if args.pace > 0:
+                await asyncio.sleep(args.pace)
+        cases.append(row)
+        if (index % 10) == 0:
+            print(f"  ...{index} cases processed, {round(time.perf_counter() - started, 1)}s", flush=True)
+
+    return {
+        "meta": {
+            "mode": "gated_final_answer_benchmark",
+            "model": args.model,
+            "pace_seconds": args.pace,
+            "top_k": TOP_K,
+            "per_fact_k": PER_FACT_K,
+            "arms": list(arm_docs.keys()),
+            "gate_capture": str(triage_path.relative_to(ROOT)).replace("\\", "/"),
+            "gate_capture_sha256": digest(triage_path),
+            "gate_fingerprint_match": fingerprint_match,
+            "refusal_is_model_independent": True,
+            "terminal_refusal_rule": "evaluation/suite/abstention_gate.py (router unchanged; port requires owner sign-off)",
+            "web_enabled": False,
+            "stage_cache": False,
+            "n_cases": len(cases),
+            "provenance": current,
+        },
+        "cases": cases,
+    }
+
+
+def summarize(result: dict[str, Any]) -> dict[str, Any]:
+    cases = result["cases"]
+    summary: dict[str, Any] = {
+        "n_cases": len(cases),
+        "n_answerable": sum(case["answerability"] == "answerable" for case in cases),
+        "n_unanswerable": sum(case["answerability"] == "unanswerable" for case in cases),
+        "by_arm": {},
+    }
+    for arm in result["meta"]["arms"]:
+        answers = [case["answers"][arm] for case in cases if arm in case["answers"]]
+        unanswerable = [
+            case for case in cases
+            if case["answerability"] == "unanswerable" and arm in case["answers"]
+        ]
+        proxies = [a["fact_proxy"]["mean_coverage"] for a in answers if a.get("fact_proxy")]
+        latencies = [a["latency_s"] for a in answers]
+        summary["by_arm"][arm] = {
+            "answers": len(answers),
+            "generation_calls": sum(a.get("generation_calls", 0) for a in answers),
+            "gate_blocked": sum(bool(a.get("gate_blocked")) for a in answers),
+            "quality_eligible": sum(bool(a.get("quality_eligible")) for a in answers),
+            "errors": sum(1 for a in answers if a.get("error")),
+            "mean_fact_proxy": round(sum(proxies) / len(proxies), 4) if proxies else None,
+            "mean_latency_s": round(sum(latencies) / len(latencies), 2) if latencies else None,
+            "unanswerable_total": len(unanswerable),
+            "unanswerable_refused": sum(bool(case["answers"][arm].get("refused")) for case in unanswerable),
+        }
+    refusals = [
+        {"case_id": case["case_id"], "answerability": case["answerability"], **case["gate"]}
+        for case in cases
+        if case["gate"].get("terminal_refusal")
+    ]
+    summary["terminal_refusals"] = {
+        "count": len(refusals),
+        "by_answerability": {
+            label: sum(1 for row in refusals if row["answerability"] == label)
+            for label in ("answerable", "unanswerable")
+        },
+        "reasons": sorted({row["refusal_reason"].split(":")[0] for row in refusals}),
+        "cases": [row["case_id"] for row in refusals],
+    }
+    summary["unanswerable_refusal_rate"] = {
+        arm: round(
+            sum(bool(case["answers"][arm].get("refused")) for case in cases if case["answerability"] == "unanswerable")
+            / max(1, sum(1 for case in cases if case["answerability"] == "unanswerable")),
+            4,
+        )
+        for arm in result["meta"]["arms"]
+    }
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", default="")
+    parser.add_argument("--model", default="aicredits:openai/gpt-4o-mini")
+    parser.add_argument("--pace", type=float, default=0.0)
+    parser.add_argument("--triage", default=str(TRIAGE))
+    parser.add_argument("--enforce-zero-coverage", action="store_true")
+    parser.add_argument("--allow-stale-triage", action="store_true")
+    parser.add_argument("--output", default=str(OUTPUT))
+    args = parser.parse_args()
+
+    result = asyncio.run(run_benchmark(args))
+    result["summary"] = summarize(result)
+    Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(result["summary"], indent=1))
+    print("Wrote", args.output)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,7 +1,21 @@
 # triage_router benchmark report (D-045) — 2026-09-22
 
 Deterministic 3-axis evidence triage router: live LLM-arm evaluation on
-`books_v2` (43 answerable + 7 unanswerable), jev + gpt-oss-120b arms.
+`books_v2` (historical D-050 run: 43 answerable + 7 unanswerable; current
+post-adjudication dataset: 44 + 6), jev + gpt-oss-120b arms.
+
+> **STATUS UPDATE (D-050, same day):** the §11.1 / §12 blocking defect
+> (g080-class answerability inversion — unanswerable evidence routing to
+> GENERATE/TR3) is **CLOSED**. Fixed by the D-047 TR8 absence guard plus the
+> D-050 two-slot answerability interface (`answerability_classification` +
+> `answerable`) and TR9a/9b/9c + TR10 with a four-way TR3 confirmation.
+> Live 50-case re-benchmark (both arms): **0 false GENERATE, 0 false ABSTAIN,
+> 7/7 unanswerable fail-closed both arms**; cross-arm agreement 90% (up from
+> 88%). Contract is now TR1..TR10. See
+> `triage_router_d050_report_2026-09-22.md` (numbers),
+> `triage_router_answerability_interface_design_2026-09-22.md` (contract),
+> DECISION.md D-047/D-049/D-050. Everything else in this report is the
+> D-046-era baseline and stands unchanged.
 
 ## 1. Executive summary
 
@@ -69,13 +83,17 @@ was added to the harness for honest re-rolls of zero-decision rows only.
 
 ## 3. Dataset scope
 
-`books_v2.json`: 50 questions = 43 answerable + 7 unanswerable
-(`answerability` enum). 41 have offline `gold_chunk_ids` (docstore UUIDs);
-32 of 50 gold chunks present in hybrid top-10 (same ~74% gold ceiling D-044
-measured, consistent retrieval plate — not a router regression). Categories:
-direct_retrieval 16, retrieval_discrimination 8, conceptual_synthesis 8,
-multi_hop 6, cross_document 5, unanswerable 7. g004/g076 remain uncountable
-for chunk-grounded checks (fused-word PDF text layer breaks matching) — noted,
+`books_v2.json`: historical D-050 scope was 50 records = 43 answerable + 7
+unanswerable; the current approved dataset is 50 records = 44 answerable + 6
+unanswerable. The metrics below are historical until rerun. The `g` namespace
+is sparse: `g001`–`g016`,
+`g049`–`g060`, and `g062`–`g083`; `g061` is absent. 41 have offline
+`gold_chunk_ids` (docstore UUIDs); 32 of 50 gold chunks present in hybrid top-10
+(same ~74% gold ceiling D-044 measured, consistent retrieval plate — not a
+router regression). Categories: direct_retrieval 16,
+retrieval_discrimination 8, conceptual_synthesis 8, multi_hop 6,
+cross_document 5, unanswerable 7. g004/g076 remain uncountable for
+chunk-grounded checks (fused-word PDF text layer breaks matching) — noted,
 not silently dropped.
 
 ## 4. Jev results (TypeSafe System One, free arm)
@@ -262,11 +280,14 @@ passes the empirical test of the three-axis design it was built to validate
 new collapse. Before or during that review the following must be resolved — the
 first is blocking:
 
-1. **BLOCKING**: TR3 must not GENERATE when a facet (or evidence) asserts the
-   sought value does not exist in the corpus (g080 both arms). Proposal:
-   invert via the sufficiency axis — if the facet text contains absence/negation
-   markers and is marked SUPPORTED-as-absence, route ABSTAIN/WEB instead of
-   GENERATE; or gate TR3 on "no facet asserts unavailability".
+1. **BLOCKING (CLOSED by D-047/D-050):** TR3 must not GENERATE when a facet
+   (or evidence) asserts the sought value does not exist in the corpus
+   (g080 on BOTH arms). ~~Proposal: invert via the sufficiency axis~~ —
+   shipped as the TR8 deterministic absence guard (D-047) + the D-050
+   evidence-set label clamp (UNKNOWN/INSUFFICIENT/IRRELEVANT never reach
+   GENERATE; TR3 now also requires classification==SUFFICIENT AND
+   answerable==YES). Live re-benchmark: 0/7 false GENERATE both arms.
+   **No longer blocking.**
 2. Surface SUPPORTED-but-INSUFFICIENT facets in `missing_facets` (jev g069).
 3. Decide RETRY_LOCAL vs ABSTAIN calibration on low-relevance answerability
    (g081 arm difference); define remediation budget before ABSTAIN.
@@ -287,7 +308,11 @@ answer-level K-State comparisons resume — not before the blocker above closes.
   (gold-present 0/50 → 32/50).
 - Production changes: **NONE.** `graph.py`, `models.py`, `model_router.py`,
   `policy.py`, thresholds, prompts, and dataset all untouched this session.
-- Gate: **OPEN for a separate production design review**; integration BLOCKED
-  on §11.1 (g080-class answerability inversion).
+- Gate: **OPEN for a separate production design review**; the §11.1
+  answerability-inversion blocker is **CLEARED (D-047/D-050)** — live
+  re-benchmark 0 false GENERATE / 0 false ABSTAIN / 7-7 unanswerable
+  fail-closed both arms. Remaining review items: §11.2 (INSUFFICIENT in
+  missing_facets), §11.3 (RETRY vs ABSTAIN calibration), §11.4 (seeded
+  re-run), plus roadmap item 7 (graph.py integration, owner-gated).
 - Working tree uncommitted on top of `ff49ef3`; commit strategy deferred to
   owner.

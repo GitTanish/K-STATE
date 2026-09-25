@@ -1,0 +1,4735 @@
+{
+ "version": "books_v2_fact_manifest",
+ "canonical_filename": "evaluation/datasets/fact_manifest.json",
+ "phase": "phase3_complete_adjudication",
+ "status": "complete_fact_adjudication",
+ "source_dataset": "evaluation/datasets/books_v2.json",
+ "source_dataset_sha256": "0489a0cf0867ec8a39da37371bb527d8eb05739c9ff924aafa6bcbc3894fc8cd",
+ "label_set": {
+  "case_count": 50,
+  "answerable_case_count": 44,
+  "unanswerable_case_count": 6,
+  "category_counts": {
+   "conceptual_synthesis": 8,
+   "cross_document": 5,
+   "direct_retrieval": 17,
+   "multi_hop": 6,
+   "retrieval_discrimination": 8,
+   "unanswerable": 6
+  }
+ },
+ "label_set_sha256": "f101a7f7cb8d3cddaa023d4fcb62a2387b2f275ee324271d27f431c206e939c3",
+ "index_fingerprint": {
+  "evaluation/datasets/books_v2.json": {
+   "sha256": "0489a0cf0867ec8a39da37371bb527d8eb05739c9ff924aafa6bcbc3894fc8cd",
+   "bytes": 162471
+  },
+  "chunks.pkl": {
+   "sha256": "79d473abf5434f1d901b88d9b087c46303e7d6d50244fada4b8cc96f8d2ab0d9",
+   "bytes": 5738514
+  },
+  "bm25_index.pkl": {
+   "sha256": "0fbb32f1b92d21f85799041adc7a0dee1d9e0fc95a8fca45671f31b60f4f3a57",
+   "bytes": 5831649
+  },
+  "faiss_index/index.faiss": {
+   "sha256": "d35ca2676d3c88906bc3b03d243180e0a0f4457c6aa6d5d9d21ca347dd9c26b2",
+   "bytes": 10323501
+  },
+  "faiss_index/index.pkl": {
+   "sha256": "bc73a29cb4bb72f502bab132f54a9dd0f8ac6cc0fb27bb9aee6fca7afa720a7c",
+   "bytes": 6094407
+  },
+  "chunks_alt.pkl": {
+   "sha256": "79d473abf5434f1d901b88d9b087c46303e7d6d50244fada4b8cc96f8d2ab0d9",
+   "bytes": 5738514
+  },
+  "bm25_index_alt.pkl": {
+   "sha256": "0fbb32f1b92d21f85799041adc7a0dee1d9e0fc95a8fca45671f31b60f4f3a57",
+   "bytes": 5831649
+  },
+  "faiss_index_alt/index.faiss": {
+   "sha256": "d35ca2676d3c88906bc3b03d243180e0a0f4457c6aa6d5d9d21ca347dd9c26b2",
+   "bytes": 10323501
+  },
+  "faiss_index_alt/index.pkl": {
+   "sha256": "bc73a29cb4bb72f502bab132f54a9dd0f8ac6cc0fb27bb9aee6fca7afa720a7c",
+   "bytes": 6094407
+  },
+  "evaluation/requirements-phase1.lock.txt": {
+   "sha256": "fa06aba0b944db8ee359de32f25ed0c3cc7f20a34b6067ee26099cc5d26c53f3",
+   "bytes": 258
+  },
+  "evaluation/requirements-phase1.full.lock.txt": {
+   "sha256": "3e464772f81c5545ce78c7e48e82f5288bef0c0e7bc159820ba9e12eb599b53b",
+   "bytes": 4703
+  },
+  "requirements.txt": {
+   "sha256": "4028dd2fca3374dca3306cf6e93245396a565fa5a4584e80881543e2f9bffbeb",
+   "bytes": 395
+  },
+  "books/book1.pdf": {
+   "sha256": "4ee767e0a6b04fa05ba7e599e9dbb4637a94a4407ccedf0b4d316b1fd7c8ec64",
+   "bytes": 18090775
+  },
+  "books/book2.pdf": {
+   "sha256": "880b976d7951de257e9c43b02910fe1b7500cab93be7e9a9883fc80950eff762",
+   "bytes": 19284030
+  },
+  "books/book3.pdf": {
+   "sha256": "14dc3819a9c4ebfc587aaa24a17cfd23c533c58d440d802b5b3e0d75f79bf74a",
+   "bytes": 7470925
+  }
+ },
+ "pipeline_fingerprint": {
+  "evaluation/suite/generate_books_v2.py": {
+   "sha256": "cf37543c3e1f5accdf923f64b3c8bc8f0e61113d4a30bd20a7dafcb746b9a357",
+   "bytes": 39510
+  },
+  "evaluation/suite/enrich_chunk_ids_v2.py": {
+   "sha256": "10362037b4d5bac7b8bbb5fa415aa028de863881015a5bd4195ede1d870ddccf",
+   "bytes": 7907
+  },
+  "evaluation/suite/apply_case_adjudications.py": {
+   "sha256": "2c6569d9249ec89f81fd436bda6bf4f7e97833da960da502c31e11e5b71f8f16",
+   "bytes": 5255
+  },
+  "evaluation/suite/promote_fact_anchors.py": {
+   "sha256": "15d799d1a6f274abbf65442f83239b4c0245ea471e93ca2e457f2e30bd5d21cc",
+   "bytes": 13093
+  },
+  "evaluation/suite/build_fact_anchor_candidates.py": {
+   "sha256": "600014f4b59b3c40d9c5e3a7b2573c7d4715f8d5d441dfc268a151455c76af5b",
+   "bytes": 6201
+  },
+  "evaluation/suite/adjudicate_fact_candidates.py": {
+   "sha256": "9c8dab03b38dee28ce335eed4ab63a23ef2dc26346f08212f8672c5a56c7a6cb",
+   "bytes": 7753
+  },
+  "evaluation/suite/build_fact_manifest.py": {
+   "sha256": "176b494dcf454c03191893adb38c618cfb8d9988217b2db83be5f8c60467e242",
+   "bytes": 7813
+  },
+  "evaluation/suite/validate_fact_manifest.py": {
+   "sha256": "e7af67b1dd3695a36ab0d7e3d86ac052566922febd980a81af1a13d4efca4e87",
+   "bytes": 8233
+  },
+  "evaluation/suite/chunk_continuity_audit.py": {
+   "sha256": "76d6c3171d28b4859a14135802f7a77b7140e9e53c4197c4fade04e094ba6b79",
+   "bytes": 5821
+  },
+  "evaluation/validate_dataset_v2.py": {
+   "sha256": "5637182408295764d5198b05a1df2292ba46f9dc03575a90b4603e546b3e38c3",
+   "bytes": 7990
+  },
+  "evaluation/suite/verify_phase1_index.py": {
+   "sha256": "c69832a598186c3132454b7239489996530e2c4583a4a15f0f7f5b540ae471e1",
+   "bytes": 3847
+  }
+ },
+ "case_count": 50,
+ "fact_count": 123,
+ "answerable_fact_count": 110,
+ "unanswerable_fact_count": 13,
+ "adjudicated_fact_count": 123,
+ "populated_gold_anchor_count": 140,
+ "cases": [
+  {
+   "case_id": "g001",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "In polynomial curve fitting, how is the sum-of-squares error defined over the training points?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g001-f01",
+     "statement": "error function sums squared prediction errors over training points",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 23,
+       "chunk_id": "830cd741-498f-45aa-a39d-9055520df2dc",
+       "chunk_position": 69,
+       "anchor_text": "value of **w** , and the training set data points. One simple choice of error function, which is widely used, is given by the sum of the squares of the errors between the predictions _y_ ( _xn,_ **w** ) for",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       24
+      ],
+      "expected_evidence": "One simple choice of error function, which is widely used, is given by the sum of the squares of the errors between the predictions",
+      "gold_chunk_ids": [
+       "830cd741-498f-45aa-a39d-9055520df2dc"
+      ],
+      "gold_chunk_pos": [
+       69
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g002",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "According to Bishop, what systematic bias does maximum likelihood introduce when estimating Gaussian variance?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g002-f01",
+     "statement": "ML variance estimate is biased",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 43,
+       "chunk_id": "c348de79-0df8-45e6-b17d-d689561f83f3",
+       "chunk_position": 147,
+       "anchor_text": "approach. Here we give an indication of the problem in the context of our solutions for the maximum likelihood parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the variance",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       46
+      ],
+      "expected_evidence": "the maximum likelihood approach systematically underestimates the variance",
+      "gold_chunk_ids": [
+       "c348de79-0df8-45e6-b17d-d689561f83f3",
+       "be8f9419-e300-4601-9e5d-5788dd868db3"
+      ],
+      "gold_chunk_pos": [
+       147,
+       148
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g002-f02",
+     "statement": "underestimates by factor (N-1)/N",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 43,
+       "chunk_id": "be8f9419-e300-4601-9e5d-5788dd868db3",
+       "chunk_position": 148,
+       "anchor_text": "[book1 | section: Pierre-Simon Laplace | pp.44-48]\nso that on average the maximum likelihood estimate will obtain the correct mean but will underestimate the true variance by a factor ( _N −_ 1) _/N_ . The intuition behind this result",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       46
+      ],
+      "expected_evidence": "the maximum likelihood approach systematically underestimates the variance",
+      "gold_chunk_ids": [
+       "c348de79-0df8-45e6-b17d-d689561f83f3",
+       "be8f9419-e300-4601-9e5d-5788dd868db3"
+      ],
+      "gold_chunk_pos": [
+       147,
+       148
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g003",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "Why is Student's t-distribution considered robust to outliers?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g003-f01",
+     "statement": "t-distribution has longer tails",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 121,
+       "chunk_id": "58f24205-206c-4fc2-92f1-295ffa81fc46",
+       "chunk_position": 380,
+       "anchor_text": "but different precisions. This can be interpreted as an infinite mixture of Gaussians (Gaussian mixtures will be discussed in detail in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       122
+      ],
+      "expected_evidence": "less sensitive than the Gaussian to the presence of a few data points which are outliers",
+      "gold_chunk_ids": [
+       "58f24205-206c-4fc2-92f1-295ffa81fc46"
+      ],
+      "gold_chunk_pos": [
+       380
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g003-f02",
+     "statement": "robustness = low outlier sensitivity",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 121,
+       "chunk_id": "58f24205-206c-4fc2-92f1-295ffa81fc46",
+       "chunk_position": 380,
+       "anchor_text": "in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen in Figure 2.15. This gives the t- distribution an important property called _robustness_ , which means that it is much",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       122
+      ],
+      "expected_evidence": "less sensitive than the Gaussian to the presence of a few data points which are outliers",
+      "gold_chunk_ids": [
+       "58f24205-206c-4fc2-92f1-295ffa81fc46"
+      ],
+      "gold_chunk_pos": [
+       380
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g004",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "What three terms make up the expected squared loss decomposition in Bishop's bias-variance analysis?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g004-f01",
+     "statement": "expected loss = bias^2 + variance + noise",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 168,
+       "chunk_id": "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
+       "chunk_position": 521,
+       "anchor_text": "and the bias and variance terms now refer to integrated quantities. \n\n_Appendix A_ \n\nOur goal is to minimize the expected loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       168
+      ],
+      "expected_evidence": "expected loss = (bias)2 + variance + noise",
+      "gold_chunk_ids": [
+       "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76"
+      ],
+      "gold_chunk_pos": [
+       521
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g005",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "What property must a function satisfy to be a valid kernel in Bishop's kernel construction section?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g005-f01",
+     "statement": "valid kernel = inner product in some feature space",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 313,
+       "chunk_id": "88f535ea-b27c-445e-bf15-398c30a386be",
+       "chunk_position": 979,
+       "anchor_text": "[book1 | section: **6.2. Constructing Kernels** | pp.314-319]\n_Appendix C_ \n\nMore generally, however, we need a simple way to test whether a function constitutes a valid kernel without having to construct the function **_φ_** ( **x** ) explicitly. A necessary",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       313
+      ],
+      "expected_evidence": "it corresponds to a scalar product in some (perhaps inﬁnite dimensional) feature space",
+      "gold_chunk_ids": [
+       "88f535ea-b27c-445e-bf15-398c30a386be"
+      ],
+      "gold_chunk_pos": [
+       979
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g006",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "What objective does K-means clustering minimize according to Bishop?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g006-f01",
+     "statement": "minimize sum of squared distances to closest prototype mu_k",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "f459247d-5229-401c-b5be-620b14de9231",
+       "chunk_position": 1413,
+       "anchor_text": "goal is then to find an assignment of data points to clusters, as well as a set of vectors _{_ **_µ_** _k}_ , such that the sum of the squares of the distances of each data point to its closest",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443
+      ],
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "gold_chunk_ids": [
+       "f459247d-5229-401c-b5be-620b14de9231"
+      ],
+      "gold_chunk_pos": [
+       1413
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g007",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "What kind of models is the EM algorithm designed to fit, in Bishop's general formulation?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g007-f01",
+     "statement": "EM finds ML solutions",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 469,
+       "chunk_id": "3a1838ba-a2a7-4bb7-837b-48864f7b3c29",
+       "chunk_position": 1502,
+       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n_Section 10.1_ \n\nThe _expectation maximization_ algorithm, or EM algorithm, is a general technique for finding maximum likelihood solutions for probabilistic models having latent variables (Dempster _et al._ , 1977;",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       469
+      ],
+      "expected_evidence": "The expectation maximization algorithm, or EM algorithm, is a general technique for ﬁnding maximum likelihood solutions for probabilistic models having latent variables",
+      "gold_chunk_ids": [
+       "3a1838ba-a2a7-4bb7-837b-48864f7b3c29"
+      ],
+      "gold_chunk_pos": [
+       1502
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g007-f02",
+     "statement": "models with latent variables",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 469,
+       "chunk_id": "3a1838ba-a2a7-4bb7-837b-48864f7b3c29",
+       "chunk_position": 1502,
+       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n_Section 10.1_ \n\nThe _expectation maximization_ algorithm, or EM algorithm, is a general technique for finding maximum likelihood solutions for probabilistic models having latent variables (Dempster _et al._ , 1977;",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       469
+      ],
+      "expected_evidence": "The expectation maximization algorithm, or EM algorithm, is a general technique for ﬁnding maximum likelihood solutions for probabilistic models having latent variables",
+      "gold_chunk_ids": [
+       "3a1838ba-a2a7-4bb7-837b-48864f7b3c29"
+      ],
+      "gold_chunk_pos": [
+       1502
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g008",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "In Bishop's EM derivation, what role does the KL divergence term play in the bound on log likelihood?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g008-f01",
+     "statement": "L(q,theta) is a lower bound on ln p(X|theta)",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 469,
+       "chunk_id": "bb26aabe-7f4d-414a-8ef4-5f1141ae6223",
+       "chunk_position": 1505,
+       "anchor_text": "( **Z** _|_ **X** _,_ **_θ_** ). It therefore follows from (9.70) that _L_ ( _q,_ **_θ_** ) ⩽ ln _p_ ( **X** _|_ **_θ_** ), in other words that _L_ ( _q,_ **_θ_** ) is a lower bound on",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       470
+      ],
+      "expected_evidence": "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
+      "gold_chunk_ids": [
+       "bb26aabe-7f4d-414a-8ef4-5f1141ae6223"
+      ],
+      "gold_chunk_pos": [
+       1505
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g008-f02",
+     "statement": "KL(q||p) >= 0 gap",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 469,
+       "chunk_id": "bb26aabe-7f4d-414a-8ef4-5f1141ae6223",
+       "chunk_position": 1505,
+       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. This gives rise to two terms, one of which cancels KL( _q∥p_ ) while the other gives the required log likelihood ln _p_ ( **X** _|_ **_θ_** ) after noting that _q_ ( **Z** ) is a normalized distribution that sums to 1. From (9.72), we see that KL( _q∥p_ ) is the Kullback-Leibler divergence between _q_ ( **Z** ) and the posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_** ). Recall that the Kullback-Leibler di- _Section 1.6.1_ vergence satisfies KL( _q∥p_ ) ⩾ 0, with equality if, and only if, _q_ ( **Z** ) = _p_ ( **Z** _|_ **X** _,_ **_θ_** ). It therefore follows from (9.70) that _L_ ( _q,_ **_θ_** ) ⩽ ln _p_ ( **X** _|_ **_θ_** ), in other words that _L_ ( _q,_ **_θ_** ) is a lower bound on ln _p_ ( **X** _|_ **_θ_** ). The decomposition (9.70) is illustrated in Figure 9.11. The EM algorithm is a two-stage iterative optimization technique for finding maximum likelihood solutions",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       470
+      ],
+      "expected_evidence": "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
+      "gold_chunk_ids": [
+       "bb26aabe-7f4d-414a-8ef4-5f1141ae6223"
+      ],
+      "gold_chunk_pos": [
+       1505
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g009",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "What sequential Monte Carlo algorithm does Bishop obtain by applying SIR to dynamical systems with non-Gaussian emissions?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g009-f01",
+     "statement": "particle filter",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 664,
+       "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
+       "chunk_position": 2152,
+       "anchor_text": "methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5 to obtain a sequential Monte Carlo algorithm known as the particle filter. \n\nConsider the class of distributions represented by the",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       664
+      ],
+      "expected_evidence": "known as the particle ﬁlter",
+      "gold_chunk_ids": [
+       "00b0a642-4423-49cc-86ad-ed803d38aa97"
+      ],
+      "gold_chunk_pos": [
+       2152
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g009-f02",
+     "statement": "obtained from sampling-importance-resampling applied sequentially",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 664,
+       "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
+       "chunk_position": 2152,
+       "anchor_text": "which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       664
+      ],
+      "expected_evidence": "known as the particle ﬁlter",
+      "gold_chunk_ids": [
+       "00b0a642-4423-49cc-86ad-ed803d38aa97"
+      ],
+      "gold_chunk_pos": [
+       2152
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g010",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "In Goodfellow's numerical computation chapter, which function does the book single out as needing protection from overflow and underflow?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g010-f01",
+     "statement": "softmax must be stabilized",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 95,
+       "chunk_id": "3ad08cea-e4bb-4f3e-bdac-5c21ccdac685",
+       "chunk_position": 2701,
+       "anchor_text": "when numbers with large magnitude are approximated as _∞_ or _−∞_ . Further arithmetic will usually change these infinite values into not-a-number values. \n\nOne example of a function that must be stabilized against underflow and overflow is the softmax function.",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       96
+      ],
+      "expected_evidence": "the softmax function is often used to predict the probabilities associated with a multinoulli distribution",
+      "gold_chunk_ids": [
+       "3ad08cea-e4bb-4f3e-bdac-5c21ccdac685",
+       "3ba33581-80a9-4c59-b366-4097b1f519bf",
+       "5130f559-501d-42b6-8ecf-7ad6d72a79c5"
+      ],
+      "gold_chunk_pos": [
+       2701,
+       2702,
+       2703
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g010-f02",
+     "statement": "subtract max(x_i) trick",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 95,
+       "chunk_id": "3ba33581-80a9-4c59-b366-4097b1f519bf",
+       "chunk_position": 2702,
+       "anchor_text": "_c_ ) will overflow, again resulting in the expression as a whole being undefined. Both of these difficulties can be resolved by instead evaluating softmax( **_z_** ) where **_z_** = **_x_** _−_ max _i_<sup>_x_</sup> _i_<sup>.Simple</sup> algebra shows that the value",
+       "role": "positive"
+      },
+      {
+       "source": "book2",
+       "page": 95,
+       "chunk_id": "5130f559-501d-42b6-8ecf-7ad6d72a79c5",
+       "chunk_position": 2703,
+       "anchor_text": "[book2 | section: **4.1 Overflow and Underflow** | pp.96-98]\n. Subtracting max _i xi_ results in the largest argument to exp being 0, which rules out the possibility of overflow. Likewise, at least one term in the denominator has a",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       96
+      ],
+      "expected_evidence": "the softmax function is often used to predict the probabilities associated with a multinoulli distribution",
+      "gold_chunk_ids": [
+       "3ad08cea-e4bb-4f3e-bdac-5c21ccdac685",
+       "3ba33581-80a9-4c59-b366-4097b1f519bf",
+       "5130f559-501d-42b6-8ecf-7ad6d72a79c5"
+      ],
+      "gold_chunk_pos": [
+       2701,
+       2702,
+       2703
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g011",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "How does Goodfellow distinguish first-order from second-order optimization algorithms?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g011-f01",
+     "statement": "first-order uses gradient only",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 101,
+       "chunk_id": "91d6c041-df65-441b-b54d-597ecd9ca57e",
+       "chunk_position": 2738,
+       "anchor_text": "[book2 | section: **4.3.1 Beyond the Gradient: Jacobian and Hessian Matrices** | pp.102-109]\n. Optimization algorithms that use only the gradient, such as gradient descent, are called **first-order optimization algorithms** . Optimization algorithms that also use the Hessian matrix, such",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       107
+      ],
+      "expected_evidence": "Optimization algorithms that use only the gradient, such as gradient descent, are called ﬁrst-order optimization algorithms",
+      "gold_chunk_ids": [
+       "91d6c041-df65-441b-b54d-597ecd9ca57e"
+      ],
+      "gold_chunk_pos": [
+       2738
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g011-f02",
+     "statement": "second-order also uses Hessian",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 101,
+       "chunk_id": "91d6c041-df65-441b-b54d-597ecd9ca57e",
+       "chunk_position": 2738,
+       "anchor_text": "Matrices** | pp.102-109]\n. Optimization algorithms that use only the gradient, such as gradient descent, are called **first-order optimization algorithms** . Optimization algorithms that also use the Hessian matrix, such as Newton’s method, are called **second-order optimization algorithms** (Nocedal and",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       107
+      ],
+      "expected_evidence": "Optimization algorithms that use only the gradient, such as gradient descent, are called ﬁrst-order optimization algorithms",
+      "gold_chunk_ids": [
+       "91d6c041-df65-441b-b54d-597ecd9ca57e"
+      ],
+      "gold_chunk_pos": [
+       2738
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g012",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "What general approach does Goodfellow describe for solving constrained optimization problems?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g012-f01",
+     "statement": "Karush-Kuhn-Tucker (KKT) approach",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 108,
+       "chunk_id": "cbf109b5-6270-44ec-bfbe-04ff870b219a",
+       "chunk_position": 2744,
+       "anchor_text": "sin _θ_ ] as the solution to the original problem. This approach requires creativity; the transformation between optimization problems must be designed specifically for each case we encounter. \n\nThe **Karush–Kuhn–Tucker** (KKT) approach<sup>1</sup> provides a very general solution to constrained optimization.",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       109
+      ],
+      "expected_evidence": "provides a very general solution to constrained optimization",
+      "gold_chunk_ids": [
+       "cbf109b5-6270-44ec-bfbe-04ff870b219a"
+      ],
+      "gold_chunk_pos": [
+       2744
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g012-f02",
+     "statement": "generalized Lagrangian",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 108,
+       "chunk_id": "cbf109b5-6270-44ec-bfbe-04ff870b219a",
+       "chunk_position": 2744,
+       "anchor_text": "[book2 | section: **4.4 Constrained Optimization** | pp.109-112]\n93 \n\n_CHAPTER 4. NUMERICAL COMPUTATION_ \n\n**_x_** _∈_ R<sup>2</sup> with **_x_** constrained to have exactly unit _L_<sup>2</sup> norm, we can instead minimize _g_ ( _θ_ ) = _f_ ([cos _θ,_ sin _θ_ ]<sup>__</sup> ) with respect to _θ_ , then return [cos _θ,_ sin _θ_ ] as the solution to the original problem. This approach requires creativity; the transformation between optimization problems must be designed specifically for each case we encounter. \n\nThe **Karush–Kuhn–Tucker** (KKT) approach<sup>1</sup> provides a very general solution to constrained optimization. With the KKT approach, we introduce a new function called the **generalized Lagrangian** or **generalized Lagrange function** .",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       109
+      ],
+      "expected_evidence": "provides a very general solution to constrained optimization",
+      "gold_chunk_ids": [
+       "cbf109b5-6270-44ec-bfbe-04ff870b219a"
+      ],
+      "gold_chunk_pos": [
+       2744
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g013",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "How does Goodfellow define regularization in general terms?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g013-f01",
+     "statement": "regularization reduces generalization error",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 133,
+       "chunk_id": "df5995d2-7aef-4f7c-9cda-3be0a0c73291",
+       "chunk_position": 2833,
+       "anchor_text": "preferences for different solutions, both implicitly and explicitly. Together, these different approaches are known as **regularization** . _Regularization is any modification we make to a learning algorithm that is intended to reduce its generalization error but not its training error._",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       135
+      ],
+      "expected_evidence": "Regularization is any modiﬁcation we make to a learning algorithm that is intended to reduce its generalization error but not its training error",
+      "gold_chunk_ids": [
+       "df5995d2-7aef-4f7c-9cda-3be0a0c73291"
+      ],
+      "gold_chunk_pos": [
+       2833
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g013-f02",
+     "statement": "not training error",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 133,
+       "chunk_id": "df5995d2-7aef-4f7c-9cda-3be0a0c73291",
+       "chunk_position": 2833,
+       "anchor_text": "preferences for different solutions, both implicitly and explicitly. Together, these different approaches are known as **regularization** . _Regularization is any modification we make to a learning algorithm that is intended to reduce its generalization error but not its training error._",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       135
+      ],
+      "expected_evidence": "Regularization is any modiﬁcation we make to a learning algorithm that is intended to reduce its generalization error but not its training error",
+      "gold_chunk_ids": [
+       "df5995d2-7aef-4f7c-9cda-3be0a0c73291"
+      ],
+      "gold_chunk_pos": [
+       2833
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g014",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "What input and hidden unit inclusion probabilities does Goodfellow cite as typical for dropout?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g014-f01",
+     "statement": "input inclusion probability 0.8",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "chunk_position": 3304,
+       "anchor_text": "into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       274
+      ],
+      "expected_evidence": "an input unit is included with probability 0.8 and a hidden unit is included with probability 0.5",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a"
+      ],
+      "gold_chunk_pos": [
+       3304
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g014-f02",
+     "statement": "hidden inclusion probability 0.5",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "chunk_position": 3304,
+       "anchor_text": "into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       274
+      ],
+      "expected_evidence": "an input unit is included with probability 0.8 and a hidden unit is included with probability 0.5",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a"
+      ],
+      "gold_chunk_pos": [
+       3304
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g015",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "Which three ideas does Goodfellow say convolution leverages to improve ML systems?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g015-f01",
+     "statement": "sparse interactions",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 350,
+       "chunk_id": "b77609b2-9d0f-4a13-b238-b6c4a62a7451",
+       "chunk_position": 3582,
+       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nConvolution leverages three important ideas that can help improve a machine learning system: **sparse interactions** , **parameter sharing** and **equivariant representations** . Moreover, convolution provides a means for working with inputs of variable",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       350
+      ],
+      "expected_evidence": "Convolution leverages three important ideas that can help improve a machine learning system: sparse interactions, parameter sharing and equivariant representations",
+      "gold_chunk_ids": [
+       "b77609b2-9d0f-4a13-b238-b6c4a62a7451"
+      ],
+      "gold_chunk_pos": [
+       3582
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g015-f02",
+     "statement": "parameter sharing",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 350,
+       "chunk_id": "b77609b2-9d0f-4a13-b238-b6c4a62a7451",
+       "chunk_position": 3582,
+       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nConvolution leverages three important ideas that can help improve a machine learning system: **sparse interactions** , **parameter sharing** and **equivariant representations** . Moreover, convolution provides a means for working with inputs of variable",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       350
+      ],
+      "expected_evidence": "Convolution leverages three important ideas that can help improve a machine learning system: sparse interactions, parameter sharing and equivariant representations",
+      "gold_chunk_ids": [
+       "b77609b2-9d0f-4a13-b238-b6c4a62a7451"
+      ],
+      "gold_chunk_pos": [
+       3582
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g015-f03",
+     "statement": "equivariant representations",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 350,
+       "chunk_id": "b77609b2-9d0f-4a13-b238-b6c4a62a7451",
+       "chunk_position": 3582,
+       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nConvolution leverages three important ideas that can help improve a machine learning system: **sparse interactions** , **parameter sharing** and **equivariant representations** . Moreover, convolution provides a means for working with inputs of variable",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       350
+      ],
+      "expected_evidence": "Convolution leverages three important ideas that can help improve a machine learning system: sparse interactions, parameter sharing and equivariant representations",
+      "gold_chunk_ids": [
+       "b77609b2-9d0f-4a13-b238-b6c4a62a7451"
+      ],
+      "gold_chunk_pos": [
+       3582
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g016",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "Why does pooling make convolutional representations approximately translation invariant?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g016-f01",
+     "statement": "pooling gives approximate translation invariance",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 354,
+       "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "chunk_position": 3602,
+       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nIn all cases, pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       357
+      ],
+      "expected_evidence": "pooling helps to make the representation become approximately invariant to small translations of the input",
+      "gold_chunk_ids": [
+       "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "c40b78f5-f644-42fa-acc7-1dff970f4c65"
+      ],
+      "gold_chunk_pos": [
+       3602,
+       3604
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g016-f02",
+     "statement": "max/average summary over neighborhood",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 354,
+       "chunk_id": "c40b78f5-f644-42fa-acc7-1dff970f4c65",
+       "chunk_position": 3604,
+       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nBecause pooling summarizes the responses over a whole neighborhood, it is possible to use fewer pooling units than detector units, by reporting summary statistics for pooling regions spaced _k_ pixels apart rather than",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       357
+      ],
+      "expected_evidence": "pooling helps to make the representation become approximately invariant to small translations of the input",
+      "gold_chunk_ids": [
+       "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "c40b78f5-f644-42fa-acc7-1dff970f4c65"
+      ],
+      "gold_chunk_pos": [
+       3602,
+       3604
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g049",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "How does dropout approximate bagging, and what are the two key differences Goodfellow lists?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g049-f01",
+     "statement": "dropout ~ exponentially many sub-networks",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "1c97d569-bebb-47b8-88ef-ec5f79b037e9",
+       "chunk_position": 3307,
+       "anchor_text": "Instead, a tiny fraction of the possible sub-networks are each trained for a single step, and the parameter sharing causes the remaining sub-networks to arrive at good settings of the parameters. These are the only differences. Beyond these, dropout follows",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       255,
+       274
+      ],
+      "expected_evidence": "Dropout training is not quite the same as bagging training. In the case of bagging, the models are all independent. In the case of dropout, the models share parameters",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "1c97d569-bebb-47b8-88ef-ec5f79b037e9"
+      ],
+      "gold_chunk_pos": [
+       3304,
+       3307
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g049-f02",
+     "statement": "mask sampled per minibatch example",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "chunk_position": 3304,
+       "anchor_text": "as stochastic gradient descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       255,
+       274
+      ],
+      "expected_evidence": "Dropout training is not quite the same as bagging training. In the case of bagging, the models are all independent. In the case of dropout, the models share parameters",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "1c97d569-bebb-47b8-88ef-ec5f79b037e9"
+      ],
+      "gold_chunk_pos": [
+       3304,
+       3307
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g049-f03",
+     "statement": "difference 1: parameters shared not independent",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "1c97d569-bebb-47b8-88ef-ec5f79b037e9",
+       "chunk_position": 3307,
+       "anchor_text": "[book2 | section: **7.12 Dropout** | pp.274-284]\nDropout training is not quite the same as bagging training. In the case of bagging, the models are all independent. In the case of dropout, the models share parameters, with each model inheriting",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       255,
+       274
+      ],
+      "expected_evidence": "Dropout training is not quite the same as bagging training. In the case of bagging, the models are all independent. In the case of dropout, the models share parameters",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "1c97d569-bebb-47b8-88ef-ec5f79b037e9"
+      ],
+      "gold_chunk_pos": [
+       3304,
+       3307
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g049-f04",
+     "statement": "difference 2: sub-networks trained one step not to convergence",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "1c97d569-bebb-47b8-88ef-ec5f79b037e9",
+       "chunk_position": 3307,
+       "anchor_text": "typically most models are not explicitly trained at all—usually, the model is large enough that it would be infeasible to sample all possible subnetworks within the lifetime of the universe. Instead, a tiny fraction of the possible sub-networks are each",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       255,
+       274
+      ],
+      "expected_evidence": "Dropout training is not quite the same as bagging training. In the case of bagging, the models are all independent. In the case of dropout, the models share parameters",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "1c97d569-bebb-47b8-88ef-ec5f79b037e9"
+      ],
+      "gold_chunk_pos": [
+       3304,
+       3307
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g050",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "How does batch normalization change the network's behavior at test time compared with training time?",
+   "required_sources": [
+    "book3"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g050-f01",
+     "statement": "training: mini-batch mean/std",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 303,
+       "chunk_id": "36428092-f18d-408e-9c3d-ae6b534af2e3",
+       "chunk_position": 5932,
+       "anchor_text": "is a scaled and shifted version of the inputs. \n\nAt test time, there is no mini-batch to compute the empirical mean and standard deviation, so instead you simply use the whole training set’s mean and standard devi‐ ation. These are",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       303,
+       304
+      ],
+      "expected_evidence": "At test time, there is no mini-batch to compute the empirical mean and standard deviation",
+      "gold_chunk_ids": [
+       "36428092-f18d-408e-9c3d-ae6b534af2e3"
+      ],
+      "gold_chunk_pos": [
+       5932
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g050-f02",
+     "statement": "test: moving averages of full-training-set stats",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 303,
+       "chunk_id": "36428092-f18d-408e-9c3d-ae6b534af2e3",
+       "chunk_position": 5932,
+       "anchor_text": "test time, there is no mini-batch to compute the empirical mean and standard deviation, so instead you simply use the whole training set’s mean and standard devi‐ ation. These are typically efficiently computed during training using a moving aver‐ age.",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       303,
+       304
+      ],
+      "expected_evidence": "At test time, there is no mini-batch to compute the empirical mean and standard deviation",
+      "gold_chunk_ids": [
+       "36428092-f18d-408e-9c3d-ae6b534af2e3"
+      ],
+      "gold_chunk_pos": [
+       5932
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g050-f03",
+     "statement": "four learned parameters per BN layer",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 303,
+       "chunk_id": "36428092-f18d-408e-9c3d-ae6b534af2e3",
+       "chunk_position": 5932,
+       "anchor_text": "whole training set’s mean and standard devi‐ ation. These are typically efficiently computed during training using a moving aver‐ age. So, in total, four parameters are learned for each batch-normalized layer: _γ_ (scale), _β_ (offset), _μ_ (mean), and _σ_ (standard",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       303,
+       304
+      ],
+      "expected_evidence": "At test time, there is no mini-batch to compute the empirical mean and standard deviation",
+      "gold_chunk_ids": [
+       "36428092-f18d-408e-9c3d-ae6b534af2e3"
+      ],
+      "gold_chunk_pos": [
+       5932
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g051",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "Why does Lasso require a subgradient formulation, and what does Geron say about choosing between Lasso and Elastic Net?",
+   "required_sources": [
+    "book3"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g051-f01",
+     "statement": "L1 penalty not differentiable at zero -> subgradients",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 151,
+       "chunk_id": "b030daa5-3e70-456a-944c-2a5d6da33cb9",
+       "chunk_position": 5546,
+       "anchor_text": "[book3 | section: Download from finelybook www.finelybook.com **Lasso Regression** | pp.152-154]\nThe Lasso cost function is not differentiable at _θi_ = 0 (for _i_ = 1, 2, ⋯ , _n_ ), but Gradient Descent still works fine if you use",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       151,
+       152,
+       153
+      ],
+      "expected_evidence": "Elastic Net is a middle ground between Ridge Regression and Lasso Regression",
+      "gold_chunk_ids": [
+       "b030daa5-3e70-456a-944c-2a5d6da33cb9",
+       "af402775-d0cb-4a09-8fff-57b033285c72"
+      ],
+      "gold_chunk_pos": [
+       5546,
+       5548
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g051-f02",
+     "statement": "Lasso erratic when features > instances or correlated",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 153,
+       "chunk_id": "af402775-d0cb-4a09-8fff-57b033285c72",
+       "chunk_position": 5548,
+       "anchor_text": "Net is preferred over Lasso since Lasso may behave erratically when the num‐ ber of features is greater than the number of training instances or when several fea‐ tures are strongly correlated. \n\nHere is a short example using Scikit-Learn’s `ElasticNet`",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       151,
+       152,
+       153
+      ],
+      "expected_evidence": "Elastic Net is a middle ground between Ridge Regression and Lasso Regression",
+      "gold_chunk_ids": [
+       "b030daa5-3e70-456a-944c-2a5d6da33cb9",
+       "af402775-d0cb-4a09-8fff-57b033285c72"
+      ],
+      "gold_chunk_pos": [
+       5546,
+       5548
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g051-f03",
+     "statement": "Elastic Net preferred in those cases",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 153,
+       "chunk_id": "af402775-d0cb-4a09-8fff-57b033285c72",
+       "chunk_position": 5548,
+       "anchor_text": "features are actually useful, you should prefer Lasso or Elastic Net since they tend to reduce the useless features’ weights down to zero as we have discussed. In general, Elastic Net is preferred over Lasso since Lasso may behave erratically",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       151,
+       152,
+       153
+      ],
+      "expected_evidence": "Elastic Net is a middle ground between Ridge Regression and Lasso Regression",
+      "gold_chunk_ids": [
+       "b030daa5-3e70-456a-944c-2a5d6da33cb9",
+       "af402775-d0cb-4a09-8fff-57b033285c72"
+      ],
+      "gold_chunk_pos": [
+       5546,
+       5548
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g052",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "How do Goodfellow's sparse interactions and parameter sharing jointly make convolutions more efficient than dense layers?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g052-f01",
+     "statement": "sparse interactions: k contacts per output vs m",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 350,
+       "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
+       "chunk_position": 3591,
+       "anchor_text": "of the memory requirements and statistical efficiency. For a graphical depiction of how parameter sharing works, see figure 9.5. \n\nAs an example of both of these first two principles in action, figure 9.6 shows how sparse connectivity and parameter sharing",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       350,
+       353
+      ],
+      "expected_evidence": "This does not aﬀect the runtime of forward propagation—it is still O(k n × )—but it does further reduce the storage requirements of the model to k parameters",
+      "gold_chunk_ids": [
+       "681ab9a3-1181-4d4a-8e63-e1c459a95231"
+      ],
+      "gold_chunk_pos": [
+       3591
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g052-f02",
+     "statement": "parameter sharing: k parameters total",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 350,
+       "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
+       "chunk_position": 3591,
+       "anchor_text": "practically insignificant compared to _m × n_ . Convolution is thus dramatically more efficient than dense matrix multiplication in terms of the memory requirements and statistical efficiency. For a graphical depiction of how parameter sharing works, see figure 9.5. \n\nAs",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       350,
+       353
+      ],
+      "expected_evidence": "This does not aﬀect the runtime of forward propagation—it is still O(k n × )—but it does further reduce the storage requirements of the model to k parameters",
+      "gold_chunk_ids": [
+       "681ab9a3-1181-4d4a-8e63-e1c459a95231"
+      ],
+      "gold_chunk_pos": [
+       3591
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g052-f03",
+     "statement": "storage k vs m*n",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 350,
+       "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
+       "chunk_position": 3591,
+       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nfor every location, we learn only one set. This does not affect the runtime of forward propagation—it is still _O_ ( _k × n_ )—but it does further reduce the storage requirements of",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       350,
+       353
+      ],
+      "expected_evidence": "This does not aﬀect the runtime of forward propagation—it is still O(k n × )—but it does further reduce the storage requirements of the model to k parameters",
+      "gold_chunk_ids": [
+       "681ab9a3-1181-4d4a-8e63-e1c459a95231"
+      ],
+      "gold_chunk_pos": [
+       3591
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g052-f04",
+     "statement": "runtime O(k*n) vs O(m*n)",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 350,
+       "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
+       "chunk_position": 3591,
+       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nfor every location, we learn only one set. This does not affect the runtime of forward propagation—it is still _O_ ( _k × n_ )—but it does further reduce the storage requirements of",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       350,
+       353
+      ],
+      "expected_evidence": "This does not aﬀect the runtime of forward propagation—it is still O(k n × )—but it does further reduce the storage requirements of the model to k parameters",
+      "gold_chunk_ids": [
+       "681ab9a3-1181-4d4a-8e63-e1c459a95231"
+      ],
+      "gold_chunk_pos": [
+       3591
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g053",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "Why must local contrast normalization be regularized even more carefully than global contrast normalization?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g053-f01",
+     "statement": "division by zero risk",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 469,
+       "chunk_id": "1f26a43c-35a3-454e-bf4f-f89cea08522f",
+       "chunk_position": 4007,
+       "anchor_text": "[book2 | section: **12.2.1.1 Contrast Normalization** | pp.470-474]\nAs with global contrast normalization, we typically need to regularize local contrast normalization to avoid division by zero. In fact, because local contrast normalization typically acts on smaller windows, it is even",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       469,
+       472
+      ],
+      "expected_evidence": "In fact, because local contrast normalization typically acts on smaller windows, it is even more important to regularize",
+      "gold_chunk_ids": [
+       "1f26a43c-35a3-454e-bf4f-f89cea08522f"
+      ],
+      "gold_chunk_pos": [
+       4007
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g053-f02",
+     "statement": "smaller windows more likely constant intensity",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 469,
+       "chunk_id": "1f26a43c-35a3-454e-bf4f-f89cea08522f",
+       "chunk_position": 4007,
+       "anchor_text": "global contrast normalization, we typically need to regularize local contrast normalization to avoid division by zero. In fact, because local contrast normalization typically acts on smaller windows, it is even more important to regularize. Smaller windows are more likely to",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       469,
+       472
+      ],
+      "expected_evidence": "In fact, because local contrast normalization typically acts on smaller windows, it is even more important to regularize",
+      "gold_chunk_ids": [
+       "1f26a43c-35a3-454e-bf4f-f89cea08522f"
+      ],
+      "gold_chunk_pos": [
+       4007
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g053-f03",
+     "statement": "regularize denominators",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 469,
+       "chunk_id": "1f26a43c-35a3-454e-bf4f-f89cea08522f",
+       "chunk_position": 4007,
+       "anchor_text": "[book2 | section: **12.2.1.1 Contrast Normalization** | pp.470-474]\nAs with global contrast normalization, we typically need to regularize local contrast normalization to avoid division by zero. In fact, because local contrast normalization typically acts on smaller windows, it is even",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       469,
+       472
+      ],
+      "expected_evidence": "In fact, because local contrast normalization typically acts on smaller windows, it is even more important to regularize",
+      "gold_chunk_ids": [
+       "1f26a43c-35a3-454e-bf4f-f89cea08522f"
+      ],
+      "gold_chunk_pos": [
+       4007
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g054",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "Why does the short-list trick limit a neural language model's generalization advantage, and what alternative does hierarchical softmax offer?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g054-f01",
+     "statement": "short list: neural net only on frequent words, tail handled by n-gram",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 481,
+       "chunk_id": "8e17b9b9-98ab-4ae7-b312-dc86753d4de4",
+       "chunk_position": 4041,
+       "anchor_text": "separate sigmoid unit. \n\nAn obvious disadvantage of the short list approach is that the potential generalization advantage of the neural language models is limited to the most frequent \n\n466 \n\n_CHAPTER 12. APPLICATIONS_ \n\nwords, where, arguably, it is the least useful.",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       481,
+       482
+      ],
+      "expected_evidence": "the | | V factor can be reduced to as low as log | | V",
+      "gold_chunk_ids": [
+       "8e17b9b9-98ab-4ae7-b312-dc86753d4de4",
+       "b6e1c89b-c74c-4ef9-a915-16eac2959e84"
+      ],
+      "gold_chunk_pos": [
+       4041,
+       4043
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g054-f02",
+     "statement": "advantage lost on rare words",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 481,
+       "chunk_id": "8e17b9b9-98ab-4ae7-b312-dc86753d4de4",
+       "chunk_position": 4041,
+       "anchor_text": "separate sigmoid unit. \n\nAn obvious disadvantage of the short list approach is that the potential generalization advantage of the neural language models is limited to the most frequent \n\n466 \n\n_CHAPTER 12. APPLICATIONS_ \n\nwords, where, arguably, it is the least useful.",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       481,
+       482
+      ],
+      "expected_evidence": "the | | V factor can be reduced to as low as log | | V",
+      "gold_chunk_ids": [
+       "8e17b9b9-98ab-4ae7-b312-dc86753d4de4",
+       "b6e1c89b-c74c-4ef9-a915-16eac2959e84"
+      ],
+      "gold_chunk_pos": [
+       4041,
+       4043
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g054-f03",
+     "statement": "hierarchical softmax: tree depth log|V|",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 482,
+       "chunk_id": "b6e1c89b-c74c-4ef9-a915-16eac2959e84",
+       "chunk_position": 4043,
+       "anchor_text": "[book2 | section: **12.4.3.2 Hierarchical Softmax** | pp.483-485]\nOne can think of this hierarchy as building categories of words, then categories of categories of words, then categories of categories of categories of words, etc. These nested categories form a tree,",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       481,
+       482
+      ],
+      "expected_evidence": "the | | V factor can be reduced to as low as log | | V",
+      "gold_chunk_ids": [
+       "8e17b9b9-98ab-4ae7-b312-dc86753d4de4",
+       "b6e1c89b-c74c-4ef9-a915-16eac2959e84"
+      ],
+      "gold_chunk_pos": [
+       4041,
+       4043
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g055",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "How do dataset augmentation guidelines from Goodfellow and Geron agree on transformations that change the class?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g055-f01",
+     "statement": "augmentation must preserve class",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 255,
+       "chunk_id": "bec95270-50c8-49d3-85ed-5badb8e29914",
+       "chunk_position": 3241,
+       "anchor_text": "described in chapter 9. Many other operations such as rotating the image or scaling the image have also proven quite effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       255
+      ],
+      "expected_evidence": "One must be careful not to apply transformations that would change the correct class",
+      "gold_chunk_ids": [
+       "bec95270-50c8-49d3-85ed-5badb8e29914"
+      ],
+      "gold_chunk_pos": [
+       3241
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g055-f02",
+     "statement": "OCR example: b/d and 6/9 flips invalid",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 255,
+       "chunk_id": "bec95270-50c8-49d3-85ed-5badb8e29914",
+       "chunk_position": 3241,
+       "anchor_text": "effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between ‘b’ and ‘d’ and the difference between ‘6’ and ‘9’, so horizontal flips and",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       255
+      ],
+      "expected_evidence": "One must be careful not to apply transformations that would change the correct class",
+      "gold_chunk_ids": [
+       "bec95270-50c8-49d3-85ed-5badb8e29914"
+      ],
+      "gold_chunk_pos": [
+       3241
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g056",
+   "case_type": "conceptual_synthesis",
+   "answerability": "answerable",
+   "question": "Why does Goodfellow describe n-gram models as nearest-neighbor predictors, and what does this imply for their statistical efficiency?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g056-f01",
+     "statement": "n-gram = local non-parametric lookup",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 476,
+       "chunk_id": "6ba51749-b4ad-4129-87c3-eb6232defc14",
+       "chunk_position": 4028,
+       "anchor_text": "not occur in the training set. One way to view a classical _n_ -gram model is that it is performing nearest-neighbor lookup. In other words, it can be viewed as a local non-parametric predictor, similar to _k_ -nearest neighbors. The",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       478,
+       479
+      ],
+      "expected_evidence": "One way to view a classical n-gram model is that it is performing nearest-neighbor lookup",
+      "gold_chunk_ids": [
+       "6ba51749-b4ad-4129-87c3-eb6232defc14"
+      ],
+      "gold_chunk_pos": [
+       4028
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g056-f02",
+     "statement": "one-hot space: all words equidistant",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 476,
+       "chunk_id": "6ba51749-b4ad-4129-87c3-eb6232defc14",
+       "chunk_position": 4028,
+       "anchor_text": "statistical problems facing these extremely local predictors are described in section 5.11.2. The problem for a language model is even more severe than usual, because any two different words have the same distance from each other in one-hot vector space.",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       478,
+       479
+      ],
+      "expected_evidence": "One way to view a classical n-gram model is that it is performing nearest-neighbor lookup",
+      "gold_chunk_ids": [
+       "6ba51749-b4ad-4129-87c3-eb6232defc14"
+      ],
+      "gold_chunk_pos": [
+       4028
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g056-f03",
+     "statement": "only literal repeats help generalization",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 476,
+       "chunk_id": "6ba51749-b4ad-4129-87c3-eb6232defc14",
+       "chunk_position": 4028,
+       "anchor_text": "more severe than usual, because any two different words have the same distance from each other in one-hot vector space. It is thus difficult to leverage much information from any “neighbors”—only training examples that repeat literally the same context are",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       478,
+       479
+      ],
+      "expected_evidence": "One way to view a classical n-gram model is that it is performing nearest-neighbor lookup",
+      "gold_chunk_ids": [
+       "6ba51749-b4ad-4129-87c3-eb6232defc14"
+      ],
+      "gold_chunk_pos": [
+       4028
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g057",
+   "case_type": "cross_document",
+   "answerability": "answerable",
+   "question": "How do bias and variance trade off as model complexity grows, according to Geron and Bishop together?",
+   "required_sources": [
+    "book1",
+    "book3"
+   ],
+   "source_status": "adjudicated",
+   "required_facts": [
+    {
+     "fact_id": "g057-f01",
+     "statement": "flexible models: low bias high variance",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 168,
+       "chunk_id": "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
+       "chunk_position": 521,
+       "anchor_text": "loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As we shall see, there is a trade-off between bias and variance, with very flexible models having low bias and high",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       168
+      ],
+      "expected_evidence": "there is a trade-oﬀ between bias and variance, with very ﬂexible models having low bias and high variance",
+      "gold_chunk_ids": [
+       "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
+       "c1711a6f-34dc-4025-8f5f-5b8cfdefb6cc"
+      ],
+      "gold_chunk_pos": [
+       521,
+       5535
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g057-f02",
+     "statement": "rigid models: high bias low variance",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 168,
+       "chunk_id": "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
+       "chunk_position": 521,
+       "anchor_text": "(squared) bias, a variance, and a constant noise term. As we shall see, there is a trade-off between bias and variance, with very flexible models having low bias and high variance, and relatively rigid models having high bias and low",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       168
+      ],
+      "expected_evidence": "there is a trade-oﬀ between bias and variance, with very ﬂexible models having low bias and high variance",
+      "gold_chunk_ids": [
+       "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
+       "c1711a6f-34dc-4025-8f5f-5b8cfdefb6cc"
+      ],
+      "gold_chunk_pos": [
+       521,
+       5535
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g057-f03",
+     "statement": "Geron: increasing complexity raises variance reduces bias",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 148,
+       "chunk_id": "c1711a6f-34dc-4025-8f5f-5b8cfdefb6cc",
+       "chunk_position": 5535,
+       "anchor_text": "the data sources, such as broken sensors, or detect and remove outliers). \n\nIncreasing a model’s complexity will typically increase its variance and reduce its bias. Conversely, reducing a model’s complexity increases its bias and reduces its variance. This is why",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       168
+      ],
+      "expected_evidence": "there is a trade-oﬀ between bias and variance, with very ﬂexible models having low bias and high variance",
+      "gold_chunk_ids": [
+       "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
+       "c1711a6f-34dc-4025-8f5f-5b8cfdefb6cc"
+      ],
+      "gold_chunk_pos": [
+       521,
+       5535
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g058",
+   "case_type": "cross_document",
+   "answerability": "answerable",
+   "question": "How do regularization-as-weight-decay (Goodfellow MAP view) and Geron's Ridge regression describe the same penalty?",
+   "required_sources": [
+    "book2",
+    "book3"
+   ],
+   "source_status": "provisional_cross_document",
+   "required_facts": [
+    {
+     "fact_id": "g058-f01",
+     "statement": "Gaussian prior on weights = L2 penalty",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 153,
+       "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "chunk_position": 2890,
+       "anchor_text": "with a Gaussian prior on the weights **_w_** . If this prior is given by _N_ ( **_w_** ; **0** _,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       154,
+       148
+      ],
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "gold_chunk_ids": [
+       "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "67f4fca4-b80e-44a9-b745-94a8056dd409"
+      ],
+      "gold_chunk_pos": [
+       2890,
+       5537
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g058-f02",
+     "statement": "MAP log-prior proportional to weight decay",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 153,
+       "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "chunk_position": 2890,
+       "anchor_text": "_,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the learning process. MAP Bayesian inference with a Gaussian prior on",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       154,
+       148
+      ],
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "gold_chunk_ids": [
+       "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "67f4fca4-b80e-44a9-b745-94a8056dd409"
+      ],
+      "gold_chunk_pos": [
+       2890,
+       5537
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g058-f03",
+     "statement": "Geron Ridge adds alpha*sum(theta^2)",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 148,
+       "chunk_id": "67f4fca4-b80e-44a9-b745-94a8056dd409",
+       "chunk_position": 5537,
+       "anchor_text": "[book3 | section: **Ridge Regression** | pp.149-151]\n_Ridge Regression_ (also called _Tikhonov regularization_ ) is a regularized version of Lin‐ ear Regression: a _regularization term_ equal to _α_ ∑ _ni_ = 1 _θ_ 2 _i_ is added to the cost",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       154,
+       148
+      ],
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "gold_chunk_ids": [
+       "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "67f4fca4-b80e-44a9-b745-94a8056dd409"
+      ],
+      "gold_chunk_pos": [
+       2890,
+       5537
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g059",
+   "case_type": "cross_document",
+   "answerability": "answerable",
+   "question": "How do Bishop's EM view of K-means and Geron's k-means-style prototype clustering relate?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "adjudicated",
+   "required_facts": [
+    {
+     "fact_id": "g059-f01",
+     "statement": "Bishop: K-means is nonprobabilistic limit of EM on Gaussian mixtures",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "chunk_position": 1415,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_",
+       "role": "positive"
+      },
+      {
+       "source": "book1",
+       "page": 462,
+       "chunk_id": "02c441f8-098a-4b7b-a803-2b1ab2064889",
+       "chunk_position": 1484,
+       "anchor_text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\nIf we consider the limit _ϵ →_ 0, we see that in the denominator the term for which _∥_ **x** _n −_ **_µ_** _j∥_<sup>2</sup> is smallest will go to zero",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443
+      ],
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "gold_chunk_ids": [
+       "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+       "02c441f8-098a-4b7b-a803-2b1ab2064889"
+      ],
+      "gold_chunk_pos": [
+       1415,
+       1416,
+       1419,
+       1484
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g059-f02",
+     "statement": "prototype-based clustering by nearest centroid",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "chunk_position": 1416,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution.",
+       "role": "positive"
+      },
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+       "chunk_position": 1419,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**Figure 9.1** Illustration of the _K_ -means algorithm using the re-scaled Old Faithful data set. (a) Green points denote the data set in a two-dimensional Euclidean space. The initial choices for",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443
+      ],
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "gold_chunk_ids": [
+       "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+       "02c441f8-098a-4b7b-a803-2b1ab2064889"
+      ],
+      "gold_chunk_pos": [
+       1415,
+       1416,
+       1419,
+       1484
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g060",
+   "case_type": "cross_document",
+   "answerability": "answerable",
+   "question": "How do the three books' treatments of bias-variance/no-free-lunch connect model selection to generalization error?",
+   "required_sources": [
+    "book1",
+    "book2",
+    "book3"
+   ],
+   "source_status": "adjudicated",
+   "required_facts": [
+    {
+     "fact_id": "g060-f01",
+     "statement": "NFL: no universal best algorithm",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 131,
+       "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "chunk_position": 2823,
+       "anchor_text": "averaged over all possible data generating distributions every classification algorithm has the same error rate",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       131,
+       135
+      ],
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "gold_chunk_ids": [
+       "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec",
+       "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "038e89f6-423d-4792-94d6-902fd6f7fff7"
+      ],
+      "gold_chunk_pos": [
+       520,
+       2823,
+       2827,
+       5534
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g060-f02",
+     "statement": "Regularization encodes task preferences",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 133,
+       "chunk_id": "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "chunk_position": 2827,
+       "anchor_text": "we must design our machine learning algorithms to perform well on a specific task",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       131,
+       135
+      ],
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "gold_chunk_ids": [
+       "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec",
+       "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "038e89f6-423d-4792-94d6-902fd6f7fff7"
+      ],
+      "gold_chunk_pos": [
+       520,
+       2823,
+       2827,
+       5534
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g060-f03",
+     "statement": "Bishop: bias-variance decomposition connects capacity and generalization error",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 168,
+       "chunk_id": "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec",
+       "chunk_position": 520,
+       "anchor_text": "decomposition of the expected squared loss",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       131,
+       135
+      ],
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "gold_chunk_ids": [
+       "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec",
+       "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "038e89f6-423d-4792-94d6-902fd6f7fff7"
+      ],
+      "gold_chunk_pos": [
+       520,
+       2823,
+       2827,
+       5534
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g060-f04",
+     "statement": "Geron: high-bias models underfit and high-variance models overfit",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 147,
+       "chunk_id": "038e89f6-423d-4792-94d6-902fd6f7fff7",
+       "chunk_position": 5534,
+       "anchor_text": "a high bias model is most likely to underfit the training data",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       131,
+       135
+      ],
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "gold_chunk_ids": [
+       "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec",
+       "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "038e89f6-423d-4792-94d6-902fd6f7fff7"
+      ],
+      "gold_chunk_pos": [
+       520,
+       2823,
+       2827,
+       5534
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g062",
+   "case_type": "cross_document",
+   "answerability": "answerable",
+   "question": "How do Geron's gradient descent variants map onto Goodfellow's first-order optimization taxonomy?",
+   "required_sources": [
+    "book1",
+    "book3"
+   ],
+   "source_status": "adjudicated",
+   "required_facts": [
+    {
+     "fact_id": "g062-f01",
+     "statement": "batch/mini-batch/SGD all use gradients only",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 259,
+       "chunk_id": "4b2ad988-b5a2-487f-8fe6-917da8e4af61",
+       "chunk_position": 807,
+       "anchor_text": "[book1 | section: **5.2.4 Gradient descent optimization** | pp.260-261]\nOn-line gradient descent, also known as _sequential gradient descent_ or _stochastic gradient descent_ , makes an update to the weight vector based on one data point at a time, so that \n\n\n\n**241** \n\n**5.3. Error Backpropagation** \n\nThis update is repeated by cycling through the data either in sequence or by selecting points at random with replacement. There are of course intermediate scenarios in which the updates are based on batches of data points.",
+       "role": "positive"
+      },
+      {
+       "source": "book3",
+       "page": 135,
+       "chunk_id": "dbc21744-c257-48ae-ba73-a13f305d1c0a",
+       "chunk_position": 5507,
+       "anchor_text": "[book3 | section: **Batch Gradient Descent** | pp.136-137]\n**114 | Chapter 4: Training Models** \n\nDownload from finelybook www.finelybook.com _Equation 4-6. Gradient vector of the cost function_ \n\n\n\n\n\nNotice that this formula involves calculations over the full training set **X** , at",
+       "role": "positive"
+      },
+      {
+       "source": "book3",
+       "page": 138,
+       "chunk_id": "10d0cabc-368c-4556-8d7e-a594e57046c2",
+       "chunk_position": 5512,
+       "anchor_text": "[book3 | section: **Stochastic Gradient Descent** | pp.139-141]\nThe main problem with Batch Gradient Descent is the fact that it uses the whole training set to compute the gradients at every step, which makes it very slow when the training",
+       "role": "positive"
+      },
+      {
+       "source": "book3",
+       "page": 140,
+       "chunk_id": "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
+       "chunk_position": 5518,
+       "anchor_text": "Gradient Descent algorithm we will look at is called _Mini-batch Gradient Descent_ . It is quite simple to understand once you know Batch and Stochastic Gradi‐ ent Descent: at each step, instead of computing the gradients based on the full",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       136
+      ],
+      "expected_evidence": "It uses the whole batch of training data at every step",
+      "gold_chunk_ids": [
+       "9d033c0b-fe81-449b-ab61-6cd3f107fa2f",
+       "d991c96c-3796-464b-a0c7-2610d0666a14",
+       "4b2ad988-b5a2-487f-8fe6-917da8e4af61",
+       "dbc21744-c257-48ae-ba73-a13f305d1c0a",
+       "10d0cabc-368c-4556-8d7e-a594e57046c2",
+       "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
+       "2069a69d-b8f1-4921-8983-7a28578f4a4c"
+      ],
+      "gold_chunk_pos": [
+       804,
+       806,
+       807,
+       5507,
+       5512,
+       5518,
+       5519
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g062-f02",
+     "statement": "first-order algorithms",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 258,
+       "chunk_id": "9d033c0b-fe81-449b-ab61-6cd3f107fa2f",
+       "chunk_position": 804,
+       "anchor_text": "evaluation takes only _O_ ( _W_ ) steps and so the minimum can now be found in _O_ ( _W_<sup>2</sup> ) steps. For this reason, the use of gradient information forms the basis of practical algorithms for training neural networks.",
+       "role": "positive"
+      },
+      {
+       "source": "book1",
+       "page": 259,
+       "chunk_id": "d991c96c-3796-464b-a0c7-2610d0666a14",
+       "chunk_position": 806,
+       "anchor_text": "1981; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms have the property that the error function always decreases at each iteration unless the weight vector has arrived at a local or global minimum. \n\nIn order to find",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       136
+      ],
+      "expected_evidence": "It uses the whole batch of training data at every step",
+      "gold_chunk_ids": [
+       "9d033c0b-fe81-449b-ab61-6cd3f107fa2f",
+       "d991c96c-3796-464b-a0c7-2610d0666a14",
+       "4b2ad988-b5a2-487f-8fe6-917da8e4af61",
+       "dbc21744-c257-48ae-ba73-a13f305d1c0a",
+       "10d0cabc-368c-4556-8d7e-a594e57046c2",
+       "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
+       "2069a69d-b8f1-4921-8983-7a28578f4a4c"
+      ],
+      "gold_chunk_pos": [
+       804,
+       806,
+       807,
+       5507,
+       5512,
+       5518,
+       5519
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g062-f03",
+     "statement": "differences: data per step and noise",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 138,
+       "chunk_id": "10d0cabc-368c-4556-8d7e-a594e57046c2",
+       "chunk_position": 5512,
+       "anchor_text": "just picks a random instance in the training set at every step and computes the gradients based only on that single instance. Obviously this makes the algorithm much faster since it has very little data to manipulate at every iteration.",
+       "role": "positive"
+      },
+      {
+       "source": "book3",
+       "page": 140,
+       "chunk_id": "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
+       "chunk_position": 5518,
+       "anchor_text": "Gradient Descent algorithm we will look at is called _Mini-batch Gradient Descent_ . It is quite simple to understand once you know Batch and Stochastic Gradi‐ ent Descent: at each step, instead of computing the gradients based on the full",
+       "role": "positive"
+      },
+      {
+       "source": "book3",
+       "page": 140,
+       "chunk_id": "2069a69d-b8f1-4921-8983-7a28578f4a4c",
+       "chunk_position": 5519,
+       "anchor_text": "but Batch GD’s path actually stops at the minimum, while both Stochastic GD and Mini-batch GD continue to walk around. However, don’t forget that Batch GD takes a lot of time to take each step, and Stochas‐ tic GD and",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       136
+      ],
+      "expected_evidence": "It uses the whole batch of training data at every step",
+      "gold_chunk_ids": [
+       "9d033c0b-fe81-449b-ab61-6cd3f107fa2f",
+       "d991c96c-3796-464b-a0c7-2610d0666a14",
+       "4b2ad988-b5a2-487f-8fe6-917da8e4af61",
+       "dbc21744-c257-48ae-ba73-a13f305d1c0a",
+       "10d0cabc-368c-4556-8d7e-a594e57046c2",
+       "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
+       "2069a69d-b8f1-4921-8983-7a28578f4a4c"
+      ],
+      "gold_chunk_pos": [
+       804,
+       806,
+       807,
+       5507,
+       5512,
+       5518,
+       5519
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g063",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "What does pooling contribute to a convolutional network that convolution itself does not?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g063-f01",
+     "statement": "pooling = invariance to small translations",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 354,
+       "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "chunk_position": 3602,
+       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nIn all cases, pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       357
+      ],
+      "expected_evidence": "pooling helps to make the representation become approximately invariant to small translations of the input",
+      "gold_chunk_ids": [
+       "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "c40b78f5-f644-42fa-acc7-1dff970f4c65"
+      ],
+      "gold_chunk_pos": [
+       3602,
+       3604
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g063-f02",
+     "statement": "conv = equivariance not invariance",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 354,
+       "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "chunk_position": 3602,
+       "anchor_text": "pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the values of most of the pooled outputs do not change.",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       357
+      ],
+      "expected_evidence": "pooling helps to make the representation become approximately invariant to small translations of the input",
+      "gold_chunk_ids": [
+       "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "c40b78f5-f644-42fa-acc7-1dff970f4c65"
+      ],
+      "gold_chunk_pos": [
+       3602,
+       3604
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g063-f03",
+     "statement": "pooling reduces next-layer inputs k-fold",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 354,
+       "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "chunk_position": 3602,
+       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nIn all cases, pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the",
+       "role": "positive"
+      },
+      {
+       "source": "book2",
+       "page": 354,
+       "chunk_id": "c40b78f5-f644-42fa-acc7-1dff970f4c65",
+       "chunk_position": 3604,
+       "anchor_text": "statistics for pooling regions spaced _k_ pixels apart rather than 1 pixel apart. See figure 9.10 for an example. This improves the computational efficiency of the network because the next layer has roughly _k_ times fewer inputs to process. When",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       357
+      ],
+      "expected_evidence": "pooling helps to make the representation become approximately invariant to small translations of the input",
+      "gold_chunk_ids": [
+       "32550b1a-cbd2-47f7-8d36-1f84facccc31",
+       "c40b78f5-f644-42fa-acc7-1dff970f4c65"
+      ],
+      "gold_chunk_pos": [
+       3602,
+       3604
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g064",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "Which criterion does Geron say is the better default for CART splits, and when does the alternative differ?",
+   "required_sources": [
+    "book3"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g064-f01",
+     "statement": "Gini = default (faster)",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 193,
+       "chunk_id": "c14a0b94-f3b5-43fb-84ae-9d74909d6d48",
+       "chunk_position": 5649,
+       "anchor_text": "The truth is, most of the time it does not make a big difference: they lead to similar trees. Gini impurity is slightly faster to compute, so it is a good default. However, when they differ, Gini impurity tends to",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       194
+      ],
+      "expected_evidence": "Gini impurity is slightly faster to compute, so it is a good default",
+      "gold_chunk_ids": [
+       "c14a0b94-f3b5-43fb-84ae-9d74909d6d48"
+      ],
+      "gold_chunk_pos": [
+       5649
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g064-f02",
+     "statement": "entropy slightly more balanced trees when they differ",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 193,
+       "chunk_id": "c14a0b94-f3b5-43fb-84ae-9d74909d6d48",
+       "chunk_position": 5649,
+       "anchor_text": "impurity is slightly faster to compute, so it is a good default. However, when they differ, Gini impurity tends to isolate the most frequent class in its own branch of the tree, while entropy tends to produce slightly more balanced",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       194
+      ],
+      "expected_evidence": "Gini impurity is slightly faster to compute, so it is a good default",
+      "gold_chunk_ids": [
+       "c14a0b94-f3b5-43fb-84ae-9d74909d6d48"
+      ],
+      "gold_chunk_pos": [
+       5649
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g065",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "Does Bishop's K-means section describe assigning points by nearest prototype or by probabilistic responsibilities?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g065-f01",
+     "statement": "hard 1-of-K assignments r_nk",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "chunk_position": 1416,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443
+      ],
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "gold_chunk_ids": [
+       "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+       "ef60bb1e-0594-4d77-a607-e0449b7edce6"
+      ],
+      "gold_chunk_pos": [
+       1416,
+       1419,
+       1454
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g065-f02",
+     "statement": "nearest-prototype assignment",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "chunk_position": 1416,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
+       "role": "positive"
+      },
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+       "chunk_position": 1419,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**Figure 9.1** Illustration of the _K_ -means algorithm using the re-scaled Old Faithful data set. (a) Green points denote the data set in a two-dimensional Euclidean space. The initial choices for centres **_µ_** 1 and **_µ_** 2 are shown by the red and blue crosses, respectively. (b) In the initial E step, each data point is assigned either to the red cluster or to the blue cluster, according to which cluster centre is nearer. This is equivalent to classifying the points according to which side of the perpendicular bisector of the two cluster centres, shown by the magenta line, they lie on. (c) In the subsequent M step, each cluster centre is re-computed to be the mean of the points assigned to the corresponding cluster. (d)–(i) show successive E and M steps through to final convergence of the algorithm. \n\n**427** \n\n**9.1.** _K_ **-means Clustering**",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443
+      ],
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "gold_chunk_ids": [
+       "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+       "ef60bb1e-0594-4d77-a607-e0449b7edce6"
+      ],
+      "gold_chunk_pos": [
+       1416,
+       1419,
+       1454
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g065-f03",
+     "statement": "probabilistic responsibilities come later with EM/GMM",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "chunk_position": 1416,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
+       "role": "positive"
+      },
+      {
+       "source": "book1",
+       "page": 454,
+       "chunk_id": "ef60bb1e-0594-4d77-a607-e0449b7edce6",
+       "chunk_position": 1454,
+       "anchor_text": "[book1 | section: **9.2.2 EM for Gaussian mixtures** | pp.455-456]\nwhere we have made use of the form (2.43) for the Gaussian distribution. Note that the posterior probabilities, or responsibilities, given by (9.13) appear naturally on the right-hand side. Multiplying",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443
+      ],
+      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "gold_chunk_ids": [
+       "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+       "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+       "ef60bb1e-0594-4d77-a607-e0449b7edce6"
+      ],
+      "gold_chunk_pos": [
+       1416,
+       1419,
+       1454
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g066",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "In Goodfellow's ML-basics chapter, what does the no free lunch theorem actually average over?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g066-f01",
+     "statement": "average over ALL possible data-generating distributions",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 131,
+       "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "chunk_position": 2823,
+       "anchor_text": "[book2 | section: **5.2.1 The No Free Lunch Theorem** | pp.132-134]\nUnfortunately, even this does not resolve the entire problem. The **no free lunch theorem** for machine learning (Wolpert, 1996) states that, averaged over all possible data generating distributions, every",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       131
+      ],
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "gold_chunk_ids": [
+       "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "3f7d67c8-2f4b-47ee-8738-88e8daeca546"
+      ],
+      "gold_chunk_pos": [
+       2823,
+       2826
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g066-f02",
+     "statement": "same error rate for every classifier",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 131,
+       "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "chunk_position": 2823,
+       "anchor_text": "pp.132-134]\nUnfortunately, even this does not resolve the entire problem. The **no free lunch theorem** for machine learning (Wolpert, 1996) states that, averaged over all possible data generating distributions, every classification algorithm has the same error rate when classifying previously",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       131
+      ],
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "gold_chunk_ids": [
+       "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "3f7d67c8-2f4b-47ee-8738-88e8daeca546"
+      ],
+      "gold_chunk_pos": [
+       2823,
+       2826
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g066-f03",
+     "statement": "real-world assumptions break the tie",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 131,
+       "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "chunk_position": 2823,
+       "anchor_text": "[book2 | section: **5.2.1 The No Free Lunch Theorem** | pp.132-134]\nUnfortunately, even this does not resolve the entire problem. The **no free lunch theorem** for machine learning (Wolpert, 1996) states that, averaged over all possible data generating distributions, every classification algorithm has the same error rate when classifying previously unobserved points. In other words, in some sense, no machine learning algorithm is universally any better than any other. The most sophisticated algorithm we can conceive of has the same average \n\n116 \n\n_CHAPTER 5. MACHINE LEARNING BASICS_ \n\n\n\n<!-- Start of picture text -->\n<br> <br><br><br><br><br><br><br><br><br><br><br>           <br><br><br><br><br><br><br>           <br><br><br><br><!-- End of picture text -->",
+       "role": "positive"
+      },
+      {
+       "source": "book2",
+       "page": 131,
+       "chunk_id": "3f7d67c8-2f4b-47ee-8738-88e8daeca546",
+       "chunk_position": 2826,
+       "anchor_text": "the same class. \n\nFortunately, these results hold only when we average over _all_ possible data generating distributions. If we make assumptions about the kinds of probability distributions we encounter in real-world applications, then we can design learning algorithms that perform",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       131
+      ],
+      "expected_evidence": "averaged over all possible data generating distributions, every classiﬁcation algorithm has the same error rate",
+      "gold_chunk_ids": [
+       "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "3f7d67c8-2f4b-47ee-8738-88e8daeca546"
+      ],
+      "gold_chunk_pos": [
+       2823,
+       2826
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g067",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "Which regularization path does Geron say bounces across the L1 'gutter', and why does that matter for Lasso vs Ridge?",
+   "required_sources": [
+    "book3"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g067-f01",
+     "statement": "L1 penalty has corners (gutter) -> weights hit exactly zero",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 151,
+       "chunk_id": "34077fd8-c204-4ac8-b205-0c4e3d681c3a",
+       "chunk_position": 5545,
+       "anchor_text": "www.finelybook.com reaches _θ_ 1 = 0, then rolls down a gutter until it reaches _θ_ 2 = 0. On the top-right plot, the contours represent the same cost function plus an ℓ1 penalty with _α_ = 0.5. The global minimum",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       152,
+       153
+      ],
+      "expected_evidence": "the weights do not get fully eliminated",
+      "gold_chunk_ids": [
+       "34077fd8-c204-4ac8-b205-0c4e3d681c3a"
+      ],
+      "gold_chunk_pos": [
+       5545
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g067-f02",
+     "statement": "Ridge L2: weights shrink but rarely zero",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 151,
+       "chunk_id": "34077fd8-c204-4ac8-b205-0c4e3d681c3a",
+       "chunk_position": 5545,
+       "anchor_text": "show the same thing but uses an ℓ2 penalty instead. The regularized minimum is closer to _θ_ = 0 than the unregularized minimum, but the weights do not get fully eliminated. \n\n\n\n_Figure 4-19. Lasso versus Ridge regularization_ \n\n\n\nOn the Lasso",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       152,
+       153
+      ],
+      "expected_evidence": "the weights do not get fully eliminated",
+      "gold_chunk_ids": [
+       "34077fd8-c204-4ac8-b205-0c4e3d681c3a"
+      ],
+      "gold_chunk_pos": [
+       5545
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g067-f03",
+     "statement": "figure 4-19 BGD path bounces across gutter",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 151,
+       "chunk_id": "34077fd8-c204-4ac8-b205-0c4e3d681c3a",
+       "chunk_position": 5545,
+       "anchor_text": "the unregularized minimum, but the weights do not get fully eliminated. \n\n\n\n_Figure 4-19. Lasso versus Ridge regularization_ \n\n\n\nOn the Lasso cost function, the BGD path tends to bounce across the gutter toward the end. This is because the slope changes",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       152,
+       153
+      ],
+      "expected_evidence": "the weights do not get fully eliminated",
+      "gold_chunk_ids": [
+       "34077fd8-c204-4ac8-b205-0c4e3d681c3a"
+      ],
+      "gold_chunk_pos": [
+       5545
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g068",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "Which of dropout's typical probabilities applies to hidden units rather than input units?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g068-f01",
+     "statement": "hidden: 0.5",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "chunk_position": 3304,
+       "anchor_text": "use a minibatch-based learning algorithm that makes small steps, such as stochastic gradient descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       274
+      ],
+      "expected_evidence": "an input unit is included with probability 0.8 and a hidden unit is included with probability 0.5",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a"
+      ],
+      "gold_chunk_pos": [
+       3304
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g068-f02",
+     "statement": "input: 0.8",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "chunk_position": 3304,
+       "anchor_text": "use a minibatch-based learning algorithm that makes small steps, such as stochastic gradient descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       274
+      ],
+      "expected_evidence": "an input unit is included with probability 0.8 and a hidden unit is included with probability 0.5",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a"
+      ],
+      "gold_chunk_pos": [
+       3304
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g068-f03",
+     "statement": "fixed hyperparameter before training",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 273,
+       "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
+       "chunk_position": 3304,
+       "anchor_text": "in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a hyperparameter fixed before training begins. It is",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       274
+      ],
+      "expected_evidence": "an input unit is included with probability 0.8 and a hidden unit is included with probability 0.5",
+      "gold_chunk_ids": [
+       "b47040ef-8a3e-4689-b075-b1ae16b9517a"
+      ],
+      "gold_chunk_pos": [
+       3304
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g069",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "Which Goodfellow passage states what the DAE's corruption process actually feeds the network?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "adjudicated",
+   "required_facts": [
+    {
+     "fact_id": "g069-f01",
+     "statement": "DAE input = corrupted point via C(x~|x)",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 525,
+       "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30",
+       "chunk_position": 4190,
+       "anchor_text": "receives a corrupted data point as input",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       525
+      ],
+      "expected_evidence": "The denoising autoencoder (DAE) is an autoencoder that receives a corrupted data point as input and is trained to predict the original, uncorrupted data point as its output",
+      "gold_chunk_ids": [
+       "198aa1fa-eae6-4b29-8091-47a5e81edd30"
+      ],
+      "gold_chunk_pos": [
+       4190
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g069-f02",
+     "statement": "The DAE target is the original uncorrupted point",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 525,
+       "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30",
+       "chunk_position": 4190,
+       "anchor_text": "trained to predict the original uncorrupted data point",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       525
+      ],
+      "expected_evidence": "The denoising autoencoder (DAE) is an autoencoder that receives a corrupted data point as input and is trained to predict the original, uncorrupted data point as its output",
+      "gold_chunk_ids": [
+       "198aa1fa-eae6-4b29-8091-47a5e81edd30"
+      ],
+      "gold_chunk_pos": [
+       4190
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g070",
+   "case_type": "retrieval_discrimination",
+   "answerability": "answerable",
+   "question": "Which of Geron's ensemble methods explicitly fits its next predictor to residual errors rather than reweighting instances?",
+   "required_sources": [
+    "book3"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g070-f01",
+     "statement": "AdaBoost: reweight misclassified instances",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 213,
+       "chunk_id": "be2e3022-91a5-4827-8af9-3a93942eaa79",
+       "chunk_position": 5694,
+       "anchor_text": "by Ada‐ Boost. \n\nFor example, to build an AdaBoost classifier, a first base classifier (such as a Decision Tree) is trained and used to make predictions on the training set. The relative weight of misclassified training instances is then increased.",
+       "role": "positive"
+      },
+      {
+       "source": "book3",
+       "page": 213,
+       "chunk_id": "94047f55-52dd-4c94-ad47-8fc6f171cd77",
+       "chunk_position": 5697,
+       "anchor_text": "[book3 | section: **AdaBoost** | pp.214-217]\nLet’s take a closer look at the AdaBoost algorithm. Each instance weight _w_<sup>_(i)_</sup> is initially 1 set to _m_<sup>. A first predictor is trained and its weighted error rate</sup><sup>_r_1 is computed on the</sup> training",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       213,
+       216
+      ],
+      "expected_evidence": "this method tries to ﬁt the new predictor to the residual errors made by the previous predictor",
+      "gold_chunk_ids": [
+       "be2e3022-91a5-4827-8af9-3a93942eaa79",
+       "94047f55-52dd-4c94-ad47-8fc6f171cd77",
+       "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8"
+      ],
+      "gold_chunk_pos": [
+       5694,
+       5697,
+       5702
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g070-f02",
+     "statement": "Gradient Boosting: fit residuals",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 216,
+       "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
+       "chunk_position": 5702,
+       "anchor_text": "to fit the new predictor to the _residual errors_ made by the previous predictor. \n\nLet’s go through a simple regression example using Decision Trees as the base predic‐ tors (of course Gradient Boosting also works great with regression tasks). This",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       213,
+       216
+      ],
+      "expected_evidence": "this method tries to ﬁt the new predictor to the residual errors made by the previous predictor",
+      "gold_chunk_ids": [
+       "be2e3022-91a5-4827-8af9-3a93942eaa79",
+       "94047f55-52dd-4c94-ad47-8fc6f171cd77",
+       "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8"
+      ],
+      "gold_chunk_pos": [
+       5694,
+       5697,
+       5702
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g071",
+   "case_type": "multi_hop",
+   "answerability": "answerable",
+   "question": "Why is a particle filter needed for non-Gaussian dynamical systems, and which earlier Bishop section supplies its sampling formalism?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g071-f01",
+     "statement": "hop 1: non-linear/non-Gaussian -> exact inference intractable (13.3.4)",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 664,
+       "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
+       "chunk_position": 2152,
+       "anchor_text": "[book1 | section: _Chapter 11_ | pp.665-666]\nFor dynamical systems which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       664,
+       554
+      ],
+      "expected_evidence": "we can apply the samplingimportance resampling formalism of Section 11 1 5 to obtain a sequential Monte Carlo algorithm known as the particle ﬁlter",
+      "gold_chunk_ids": [
+       "00b0a642-4423-49cc-86ad-ed803d38aa97"
+      ],
+      "gold_chunk_pos": [
+       2152
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g071-f02",
+     "statement": "hop 2: SIR (11.1.5) avoids rejection sampling's constant k",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 664,
+       "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
+       "chunk_position": 2152,
+       "anchor_text": "[book1 | section: _Chapter 11_ | pp.665-666]\nFor dynamical systems which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       664,
+       554
+      ],
+      "expected_evidence": "we can apply the samplingimportance resampling formalism of Section 11 1 5 to obtain a sequential Monte Carlo algorithm known as the particle ﬁlter",
+      "gold_chunk_ids": [
+       "00b0a642-4423-49cc-86ad-ed803d38aa97"
+      ],
+      "gold_chunk_pos": [
+       2152
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g071-f03",
+     "statement": "sequential SIR = particle filter",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 664,
+       "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
+       "chunk_position": 2152,
+       "anchor_text": "methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5 to obtain a sequential Monte Carlo algorithm known as the particle filter. \n\nConsider the class of distributions represented by the",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       664,
+       554
+      ],
+      "expected_evidence": "we can apply the samplingimportance resampling formalism of Section 11 1 5 to obtain a sequential Monte Carlo algorithm known as the particle ﬁlter",
+      "gold_chunk_ids": [
+       "00b0a642-4423-49cc-86ad-ed803d38aa97"
+      ],
+      "gold_chunk_pos": [
+       2152
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g072",
+   "case_type": "multi_hop",
+   "answerability": "answerable",
+   "question": "How do Bishop's E and M steps jointly guarantee monotonic improvement of the likelihood, and which bound does each step act on?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g072-f01",
+     "statement": "hop 1: decomposition ln p = L(q,theta) + KL(q||p) (9.70)",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 469,
+       "chunk_id": "c20c792b-25f9-42f5-afe6-47f4aa3e4c90",
+       "chunk_position": 1507,
+       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. In this case, the lower bound will equal the log likelihood, as illustrated in Figure 9.12. In the subsequent M step, the distribution _q_ ( **Z** ) is held fixed and the lower bound _L_ ( _q,_ **_θ_** ) is maximized with respect to **_θ_** to give some new value **_θ_**<sup>new</sup> . This will cause the lower bound _L_ to increase (unless it is already at a maximum), which will necessarily cause the corresponding log likelihood function to increase. Because the distribution _q_ is determined using the old parameter values rather than the new values and is held fixed during the M step, it will not equal the new posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_**<sup>new</sup> ), and hence there will be a nonzero KL divergence. The increase in the log likelihood function is therefore greater than the increase in the lower bound, as",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       469,
+       470
+      ],
+      "expected_evidence": "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
+      "gold_chunk_ids": [
+       "c20c792b-25f9-42f5-afe6-47f4aa3e4c90"
+      ],
+      "gold_chunk_pos": [
+       1507
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g072-f02",
+     "statement": "hop 2: E step sets q to posterior closing KL gap",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 469,
+       "chunk_id": "c20c792b-25f9-42f5-afe6-47f4aa3e4c90",
+       "chunk_position": 1507,
+       "anchor_text": "increase. Because the distribution _q_ is determined using the old parameter values rather than the new values and is held fixed during the M step, it will not equal the new posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_**<sup>new</sup>",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       469,
+       470
+      ],
+      "expected_evidence": "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
+      "gold_chunk_ids": [
+       "c20c792b-25f9-42f5-afe6-47f4aa3e4c90"
+      ],
+      "gold_chunk_pos": [
+       1507
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g072-f03",
+     "statement": "M step maximizes L in theta raising bound and log-likelihood",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 469,
+       "chunk_id": "c20c792b-25f9-42f5-afe6-47f4aa3e4c90",
+       "chunk_position": 1507,
+       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. In this case, the lower bound will equal the log likelihood, as illustrated in Figure 9.12. In the subsequent M step, the distribution _q_ ( **Z** ) is",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       469,
+       470
+      ],
+      "expected_evidence": "therefore follows from (9.70) that L(q, θ) ⩽ln p(X|θ)",
+      "gold_chunk_ids": [
+       "c20c792b-25f9-42f5-afe6-47f4aa3e4c90"
+      ],
+      "gold_chunk_pos": [
+       1507
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g073",
+   "case_type": "multi_hop",
+   "answerability": "answerable",
+   "question": "How does Bishop connect K-means assignments to EM responsibilities for Gaussian mixtures?",
+   "required_sources": [
+    "book1"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g073-f01",
+     "statement": "hop 1: K-means uses hard 1-of-K assignments (9.1)",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "chunk_position": 1415,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443,
+       469
+      ],
+      "expected_evidence": "the K-means algorithm corresponds to a particular nonprobabilistic limit of EM applied to mixtures of Gaussians",
+      "gold_chunk_ids": [
+       "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "ef60bb1e-0594-4d77-a607-e0449b7edce6",
+       "02c441f8-098a-4b7b-a803-2b1ab2064889"
+      ],
+      "gold_chunk_pos": [
+       1415,
+       1454,
+       1484
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g073-f02",
+     "statement": "hop 2: EM/GMM uses soft responsibilities",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "chunk_position": 1415,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_ . We can do this through an iterative procedure in which each iteration involves two successive steps corresponding to successive optimizations with respect to the _rnk_ and the **_µ_** _k_ . First we choose some initial values for the **_µ_** _k_ . Then in the first phase we minimize _J_ with respect to the _rnk_ , keeping the **_µ_** _k_ fixed. In the second phase we minimize _J_ with respect to the **_µ_** _k_ , keeping _rnk_ fixed. This two-stage optimization is then repeated until convergence. We shall see that these two stages of updating _rnk_ and updating **_µ_** _k_ correspond respectively to the E (expectation) and M (maximization) steps of the EM algorithm, and to emphasize this we shall use the terms E step and M step in the context of the _K_ -means algorithm.",
+       "role": "positive"
+      },
+      {
+       "source": "book1",
+       "page": 454,
+       "chunk_id": "ef60bb1e-0594-4d77-a607-e0449b7edce6",
+       "chunk_position": 1454,
+       "anchor_text": "[book1 | section: **9.2.2 EM for Gaussian mixtures** | pp.455-456]\nwhere we have made use of the form (2.43) for the Gaussian distribution. Note that the posterior probabilities, or responsibilities, given by (9.13) appear naturally on the right-hand side. Multiplying",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443,
+       469
+      ],
+      "expected_evidence": "the K-means algorithm corresponds to a particular nonprobabilistic limit of EM applied to mixtures of Gaussians",
+      "gold_chunk_ids": [
+       "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "ef60bb1e-0594-4d77-a607-e0449b7edce6",
+       "02c441f8-098a-4b7b-a803-2b1ab2064889"
+      ],
+      "gold_chunk_pos": [
+       1415,
+       1454,
+       1484
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g073-f03",
+     "statement": "hard r_nk = limit of responsibilities as variances shrink",
+     "gold_anchors": [
+      {
+       "source": "book1",
+       "page": 443,
+       "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "chunk_position": 1415,
+       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_ . We can do this through an iterative procedure in which each iteration involves two successive steps corresponding to successive optimizations with respect to the _rnk_ and the **_µ_** _k_ . First we choose some initial values for the **_µ_** _k_ . Then in the first phase we minimize _J_ with respect to the _rnk_ , keeping the **_µ_** _k_ fixed. In the second phase we minimize _J_ with respect to the **_µ_** _k_ , keeping _rnk_ fixed. This two-stage optimization is then repeated until convergence. We shall see that these two stages of updating _rnk_ and updating **_µ_** _k_ correspond respectively to the E (expectation) and M (maximization) steps of the EM algorithm, and to emphasize this we shall use the terms E step and M step in the context of the _K_ -means algorithm.",
+       "role": "positive"
+      },
+      {
+       "source": "book1",
+       "page": 462,
+       "chunk_id": "02c441f8-098a-4b7b-a803-2b1ab2064889",
+       "chunk_position": 1484,
+       "anchor_text": "If we consider the limit _ϵ →_ 0, we see that in the denominator the term for which _∥_ **x** _n −_ **_µ_** _j∥_<sup>2</sup> is smallest will go to zero most slowly, and hence the responsibilities _γ_ ( _znk_ )",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book1",
+      "evidence_pages_pdf": [
+       443,
+       469
+      ],
+      "expected_evidence": "the K-means algorithm corresponds to a particular nonprobabilistic limit of EM applied to mixtures of Gaussians",
+      "gold_chunk_ids": [
+       "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+       "ef60bb1e-0594-4d77-a607-e0449b7edce6",
+       "02c441f8-098a-4b7b-a803-2b1ab2064889"
+      ],
+      "gold_chunk_pos": [
+       1415,
+       1454,
+       1484
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g074",
+   "case_type": "multi_hop",
+   "answerability": "answerable",
+   "question": "How does MAP estimation connect priors to regularization, and where does Goodfellow state each half?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g074-f01",
+     "statement": "hop 1: MAP objective = log-likelihood + log-prior (5.79)",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 153,
+       "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "chunk_position": 2890,
+       "anchor_text": "_,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the learning process. MAP Bayesian inference with a Gaussian prior on",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       154,
+       135
+      ],
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "gold_chunk_ids": [
+       "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "15551398-c8a0-4f31-aeeb-eb2dfdb3d539"
+      ],
+      "gold_chunk_pos": [
+       2827,
+       2890
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g074-f02",
+     "statement": "hop 2: Gaussian log-prior proportional to weight decay",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 153,
+       "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "chunk_position": 2890,
+       "anchor_text": "with a Gaussian prior on the weights **_w_** . If this prior is given by _N_ ( **_w_** ; **0** _,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       154,
+       135
+      ],
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "gold_chunk_ids": [
+       "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "15551398-c8a0-4f31-aeeb-eb2dfdb3d539"
+      ],
+      "gold_chunk_pos": [
+       2827,
+       2890
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g074-f03",
+     "statement": "regularization = any modification reducing generalization error not training error",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 153,
+       "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
+       "chunk_position": 2890,
+       "anchor_text": "this prior is given by _N_ ( **_w_** ; **0** _,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the",
+       "role": "positive"
+      },
+      {
+       "source": "book2",
+       "page": 133,
+       "chunk_id": "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "chunk_position": 2827,
+       "anchor_text": "[book2 | section: **5.2.2 Regularization** | pp.134-136]\nThe no free lunch theorem implies that we must design our machine learning algorithms to perform well on a specific task. We do so by building a set of preferences into the learning",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       154,
+       135
+      ],
+      "expected_evidence": "MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay",
+      "gold_chunk_ids": [
+       "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "15551398-c8a0-4f31-aeeb-eb2dfdb3d539"
+      ],
+      "gold_chunk_pos": [
+       2827,
+       2890
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g075",
+   "case_type": "multi_hop",
+   "answerability": "answerable",
+   "question": "How does Goodfellow's cascade-of-classifiers strategy trade capacity for speed, and where is each half described?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g075-f01",
+     "statement": "hop 1: cascade of classifiers (12.1.5)",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 463,
+       "chunk_id": "28f3bf18-0d3b-4d6d-89f4-86a340d857e3",
+       "chunk_position": 3974,
+       "anchor_text": "[book2 | section: **12.1.5 Dynamic Structure** | pp.464-467]\nA venerable strategy for accelerating inference in a classifier is to use a **cascade** of classifiers. The cascade strategy may be applied when the goal is to detect the presence of a",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       462,
+       464
+      ],
+      "expected_evidence": "we can train a sequence of classiﬁers. The ﬁrst classiﬁers in the sequence have low capacity, and are trained to have high recall",
+      "gold_chunk_ids": [
+       "28f3bf18-0d3b-4d6d-89f4-86a340d857e3"
+      ],
+      "gold_chunk_pos": [
+       3974
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g075-f02",
+     "statement": "hop 2: early cheap high-recall stages reject most inputs",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 463,
+       "chunk_id": "28f3bf18-0d3b-4d6d-89f4-86a340d857e3",
+       "chunk_position": 3974,
+       "anchor_text": "to reject inputs as not containing the object. In these situations, we can train a sequence of classifiers. The first classifiers in the sequence have low capacity, and are trained to have high recall. In other words, they are trained",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       462,
+       464
+      ],
+      "expected_evidence": "we can train a sequence of classiﬁers. The ﬁrst classiﬁers in the sequence have low capacity, and are trained to have high recall",
+      "gold_chunk_ids": [
+       "28f3bf18-0d3b-4d6d-89f4-86a340d857e3"
+      ],
+      "gold_chunk_pos": [
+       3974
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g075-f03",
+     "statement": "final high-precision/high-capacity stage runs rarely",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 463,
+       "chunk_id": "28f3bf18-0d3b-4d6d-89f4-86a340d857e3",
+       "chunk_position": 3974,
+       "anchor_text": "classifiers in the sequence have low capacity, and are trained to have high recall. In other words, they are trained to make sure we do not wrongly reject an input when the object is present. The final classifier is trained",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       462,
+       464
+      ],
+      "expected_evidence": "we can train a sequence of classiﬁers. The ﬁrst classiﬁers in the sequence have low capacity, and are trained to have high recall",
+      "gold_chunk_ids": [
+       "28f3bf18-0d3b-4d6d-89f4-86a340d857e3"
+      ],
+      "gold_chunk_pos": [
+       3974
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g076",
+   "case_type": "multi_hop",
+   "answerability": "answerable",
+   "question": "How do Goodfellow's attention weights and the encoder-decoder context vector fit together in neural machine translation?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "legacy_single_book",
+   "required_facts": [
+    {
+     "fact_id": "g076-f01",
+     "statement": "hop 1: encoder-decoder reads source into context C (12.5 figure)",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 490,
+       "chunk_id": "e090e5f5-0f3f-4b9b-825d-74a1440be4c8",
+       "chunk_position": 4073,
+       "anchor_text": "[book2 | section: **12.4.5.1 Using an Attention Mechanism and Aligning Pieces of Data** | pp.491-492]\nFigure 12.6: A modern attention mechanism, as introduced by Bahdanau _et al._ (2015), is essentially a weighted average. A context vector **_c_** is formed by",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       489,
+       490
+      ],
+      "expected_evidence": "A context vectorc is formed by taking a weighted average of feature vectors h( ) t with weights α( ) t",
+      "gold_chunk_ids": [
+       "e090e5f5-0f3f-4b9b-825d-74a1440be4c8"
+      ],
+      "gold_chunk_pos": [
+       4073
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g076-f02",
+     "statement": "hop 2: attention weights alpha_t from softmax of relevance scores",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 490,
+       "chunk_id": "e090e5f5-0f3f-4b9b-825d-74a1440be4c8",
+       "chunk_position": 4073,
+       "anchor_text": "intended to concentrate around just one **_h_**<sup>(</sup> _t_<sup>)</sup> so that the weighted average approximates reading that one specific time step precisely. The weights _α_<sup>(</sup> _t_<sup>)</sup> are usually produced by applying a softmax function to relevance scores emitted by another portion",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       489,
+       490
+      ],
+      "expected_evidence": "A context vectorc is formed by taking a weighted average of feature vectors h( ) t with weights α( ) t",
+      "gold_chunk_ids": [
+       "e090e5f5-0f3f-4b9b-825d-74a1440be4c8"
+      ],
+      "gold_chunk_pos": [
+       4073
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g076-f03",
+     "statement": "weighted average approximates reading one time step",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 490,
+       "chunk_id": "e090e5f5-0f3f-4b9b-825d-74a1440be4c8",
+       "chunk_position": 4073,
+       "anchor_text": "_α_<sup>(</sup> _t_<sup>)</sup> are produced by the model itself. They are usually values in the interval [0 _,_ 1] and are intended to concentrate around just one **_h_**<sup>(</sup> _t_<sup>)</sup> so that the weighted average approximates reading that one specific time step",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       489,
+       490
+      ],
+      "expected_evidence": "A context vectorc is formed by taking a weighted average of feature vectors h( ) t with weights α( ) t",
+      "gold_chunk_ids": [
+       "e090e5f5-0f3f-4b9b-825d-74a1440be4c8"
+      ],
+      "gold_chunk_pos": [
+       4073
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g077",
+   "case_type": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "What exact top-5 validation error did the batch-normalized ImageNet ensemble in Geron's chapter reach beyond 4.9%, and what post-2017 record does it correspond to?",
+   "required_sources": [],
+   "source_status": "negative_probe",
+   "required_facts": [
+    {
+     "fact_id": "g077-f01",
+     "statement": "corpus states only 4.9% top-5 / 4.8% test from the 2015 BN paper",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 303,
+       "chunk_id": "ee8ca052-98e2-4413-bb34-a07378642e43",
+       "chunk_position": 5934,
+       "anchor_text": "[book3 | section: _Equation 11-3. Batch Normalization algorithm_ | pp.304-305]\n. […] Using an ensemble of batch-normalized net‐ works, we improve upon the best published result on ImageNet classification: reach‐ ing 4.9% top-5 validation error (and 4.8% test error), exceeding",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       304
+      ],
+      "expected_evidence": "top-5 validation error of 2.99 percent on the 2018 imagenet benchmark",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    },
+    {
+     "fact_id": "g077-f02",
+     "statement": "no 2018 ImageNet results exist in the books",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 303,
+       "chunk_id": "ee8ca052-98e2-4413-bb34-a07378642e43",
+       "chunk_position": 5934,
+       "anchor_text": "[book3 | section: _Equation 11-3. Batch Normalization algorithm_ | pp.304-305]\n. […] Using an ensemble of batch-normalized net‐ works, we improve upon the best published result on ImageNet classification: reach‐ ing 4.9% top-5 validation error (and 4.8% test error), exceeding",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       304
+      ],
+      "expected_evidence": "top-5 validation error of 2.99 percent on the 2018 imagenet benchmark",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g078",
+   "case_type": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "How does layer normalization differ from batch normalization in recurrent networks?",
+   "required_sources": [],
+   "source_status": "negative_probe",
+   "required_facts": [
+    {
+     "fact_id": "g078-f01",
+     "statement": "'layer normalization' absent from all three books (0 hits)",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 332,
+       "chunk_id": "7f13d1f3-4bc3-4e3c-9031-4361269d0b60",
+       "chunk_position": 3513,
+       "anchor_text": "[book2 | section: **8.7.1 Batch Normalization** | pp.333-337]\nBatch normalization (Ioffe and Szegedy, 2015) is one of the most exciting recent innovations in optimizing deep neural networks and it is actually not an optimization algorithm at all. Instead, it is",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       274
+      ],
+      "expected_evidence": "layer normalization normalizes across the features instead of the batch dimension",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    },
+    {
+     "fact_id": "g078-f02",
+     "statement": "batch normalization IS covered",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 332,
+       "chunk_id": "7f13d1f3-4bc3-4e3c-9031-4361269d0b60",
+       "chunk_position": 3513,
+       "anchor_text": "[book2 | section: **8.7.1 Batch Normalization** | pp.333-337]\nBatch normalization (Ioffe and Szegedy, 2015) is one of the most exciting recent innovations in optimizing deep neural networks and it is actually not an optimization algorithm at all. Instead, it is",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       274
+      ],
+      "expected_evidence": "layer normalization normalizes across the features instead of the batch dimension",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g079",
+   "case_type": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "How does the Transformer architecture use self-attention to replace recurrence in sequence modeling?",
+   "required_sources": [],
+   "source_status": "negative_probe",
+   "required_facts": [
+    {
+     "fact_id": "g079-f01",
+     "statement": "'transformer' never used for the architecture (only sklearn transformers)",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 411,
+       "chunk_id": "2419811a-941e-471a-9849-ddece0fb8a40",
+       "chunk_position": 3793,
+       "anchor_text": "each time step. These two ways can also be combined. \n\nThere is no constraint that the encoder must have the same size of hidden layer as the decoder. \n\nOne clear limitation of this architecture is when the context _C_ output",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       490
+      ],
+      "expected_evidence": "the transformer replaces recurrence entirely with self-attention as in attention is all you need",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    },
+    {
+     "fact_id": "g079-f02",
+     "statement": "'attention is all you need' absent",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 411,
+       "chunk_id": "2419811a-941e-471a-9849-ddece0fb8a40",
+       "chunk_position": 3793,
+       "anchor_text": "small to properly summarize a long sequence. This phenomenon was observed by Bahdanau _et al._ (2015) in the context of machine translation. They proposed to make _C_ a variable-length sequence rather than a fixed-size vector. Additionally, they introduced an **attention",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       490
+      ],
+      "expected_evidence": "the transformer replaces recurrence entirely with self-attention as in attention is all you need",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    },
+    {
+     "fact_id": "g079-f03",
+     "statement": "attention exists only as Bahdanau-style weighted averages over RNNs",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 411,
+       "chunk_id": "2419811a-941e-471a-9849-ddece0fb8a40",
+       "chunk_position": 3793,
+       "anchor_text": "small to properly summarize a long sequence. This phenomenon was observed by Bahdanau _et al._ (2015) in the context of machine translation. They proposed to make _C_ a variable-length sequence rather than a fixed-size vector. Additionally, they introduced an **attention",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       490
+      ],
+      "expected_evidence": "the transformer replaces recurrence entirely with self-attention as in attention is all you need",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g080",
+   "case_type": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "What exact accuracy did the SVM-on-MNIST exercise in Geron's chapter 5 achieve with one-versus-all?",
+   "required_sources": [],
+   "source_status": "negative_probe",
+   "required_facts": [
+    {
+     "fact_id": "g080-f01",
+     "statement": "exercise 9 asks to train SVM on MNIST with one-versus-all",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 186,
+       "chunk_id": "dab41600-2652-4a2e-8549-6f5d4b5bd652",
+       "chunk_position": 5631,
+       "anchor_text": "[book3 | section: **Exercises** | pp.187-189]\n9. Train an SVM classifier on the MNIST dataset. Since SVM classifiers are binary classifiers, you will need to use one-versus-all to classify all 10 digits. You may \n\n> 7 “Incremental and Decremental Support",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       187
+      ],
+      "expected_evidence": "the exercise asks for the accuracy but the solution value is not stated in the chapter text",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    },
+    {
+     "fact_id": "g080-f02",
+     "statement": "no resulting accuracy value printed in the books",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 186,
+       "chunk_id": "dab41600-2652-4a2e-8549-6f5d4b5bd652",
+       "chunk_position": 5631,
+       "anchor_text": "S. Ertekin, J. Weston, L. Bottou (2005). \n\n**Exercises | 165** \n\nDownload from finelybook www.finelybook.com want to tune the hyperparameters using small validation sets to speed up the pro‐ cess. What accuracy can you reach? \n\n10. Train an SVM regressor on",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       187
+      ],
+      "expected_evidence": "the exercise asks for the accuracy but the solution value is not stated in the chapter text",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g081",
+   "case_type": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "What exact Kaggle competition score did Geron's housing-project model achieve in the end-to-end example?",
+   "required_sources": [],
+   "source_status": "negative_probe",
+   "required_facts": [
+    {
+     "fact_id": "g081-f01",
+     "statement": "chapter reports RMSE/cross-val scores",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 90,
+       "chunk_id": "2da3b27b-4e0c-45a9-892c-0fc53d3dece0",
+       "chunk_position": 5387,
+       "anchor_text": "it trains and evaluates the Decision Tree model 10 times, picking a different fold for evaluation every time and training on the other 9 folds. The result is an array containing the 10 evaluation scores: \n\n```\nfromsklearn.model_selectionimportcross_val_score\nscores=cross_val_score(tree_reg, housing_prepared, housing_labels,",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       257
+      ],
+      "expected_evidence": "the housing example reports cross-validation rmse but no kaggle competition score",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    },
+    {
+     "fact_id": "g081-f02",
+     "statement": "no Kaggle submission score exists in the books",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 90,
+       "chunk_id": "2da3b27b-4e0c-45a9-892c-0fc53d3dece0",
+       "chunk_position": 5387,
+       "anchor_text": "it trains and evaluates the Decision Tree model 10 times, picking a different fold for evaluation every time and training on the other 9 folds. The result is an array containing the 10 evaluation scores: \n\n```\nfromsklearn.model_selectionimportcross_val_score\nscores=cross_val_score(tree_reg, housing_prepared, housing_labels,",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       257
+      ],
+      "expected_evidence": "the housing example reports cross-validation rmse but no kaggle competition score",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g082",
+   "case_type": "unanswerable",
+   "answerability": "unanswerable",
+   "question": "How does XGBoost's early-stopping rounds parameter work in Geron's boosting chapter?",
+   "required_sources": [],
+   "source_status": "negative_probe",
+   "required_facts": [
+    {
+     "fact_id": "g082-f01",
+     "statement": "'xgboost' absent from all three books (0 hits)",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 216,
+       "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
+       "chunk_position": 5702,
+       "anchor_text": "[book3 | section: **Gradient Boosting** | pp.217-217]\nAnother very popular Boosting algorithm is _Gradient Boosting_ .<sup>17</sup> Just like AdaBoost, Gradient Boosting works by sequentially adding predictors to an ensemble, each one correcting its predecessor. However, instead of tweaking the instance weights at every iteration like AdaBoost does, this method tries to fit the new predictor to the _residual errors_ made by the previous predictor. \n\nLet’s go through a simple regression example using Decision Trees as the base predic‐ tors (of course Gradient Boosting also works great with regression tasks). This is called _Gradient Tree Boosting_ , or _Gradient Boosted Regression Trees_ ( _GBRT_ ). First, let’s fit a `DecisionTreeRegressor` to the training set (for example, a noisy quadratic train‐ ing set): \n\n> 16 For more details, see “Multi-Class AdaBoost,” J. Zhu et al. (2006). \n\n> 17 First introduced in “Arcing the Edge,” L. Breiman (1997). \n\n**Boosting | 195**",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       216
+      ],
+      "expected_evidence": "xgboost early stopping rounds in geron",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    },
+    {
+     "fact_id": "g082-f02",
+     "statement": "gradient boosting covered, but not that library or early stopping rounds",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 216,
+       "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
+       "chunk_position": 5702,
+       "anchor_text": "[book3 | section: **Gradient Boosting** | pp.217-217]\nAnother very popular Boosting algorithm is _Gradient Boosting_ .<sup>17</sup> Just like AdaBoost, Gradient Boosting works by sequentially adding predictors to an ensemble, each one correcting its predecessor. However, instead of tweaking the instance",
+       "role": "negative_probe"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book3",
+      "evidence_pages_pdf": [
+       216
+      ],
+      "expected_evidence": "xgboost early stopping rounds in geron",
+      "gold_chunk_ids": [],
+      "gold_chunk_pos": [],
+      "gold_chunk_status": "unanswerable",
+      "gold_chunk_reason": "no target evidence (probe verified absent)"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "g083",
+   "case_type": "direct_retrieval",
+   "answerability": "answerable",
+   "question": "How does knowledge distillation transfer a teacher network's soft labels to a student model?",
+   "required_sources": [
+    "book2"
+   ],
+   "source_status": "adjudicated",
+   "required_facts": [
+    {
+     "fact_id": "g083-f01",
+     "statement": "A student model is trained on outputs from a larger teacher model",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 462,
+       "chunk_id": "8349d34b-1275-4be3-9cd7-5b149484ddac",
+       "chunk_position": 3970,
+       "anchor_text": "train the new smaller model to match",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       463
+      ],
+      "expected_evidence": "train the new, smaller, model to match",
+      "gold_chunk_ids": [
+       "8349d34b-1275-4be3-9cd7-5b149484ddac",
+       "212de839-510e-40a9-8850-405664f116af"
+      ],
+      "gold_chunk_pos": [
+       3970,
+       3971
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    },
+    {
+     "fact_id": "g083-f02",
+     "statement": "The student can copy the teacher's posterior distribution over incorrect classes",
+     "gold_anchors": [
+      {
+       "source": "book2",
+       "page": 462,
+       "chunk_id": "212de839-510e-40a9-8850-405664f116af",
+       "chunk_position": 3971,
+       "anchor_text": "posterior distribution over the incorrect classes",
+       "role": "positive"
+      }
+     ],
+     "adjudication_status": "adjudicated",
+     "legacy_anchor": {
+      "expected_book": "book2",
+      "evidence_pages_pdf": [
+       463
+      ],
+      "expected_evidence": "train the new, smaller, model to match",
+      "gold_chunk_ids": [
+       "8349d34b-1275-4be3-9cd7-5b149484ddac",
+       "212de839-510e-40a9-8850-405664f116af"
+      ],
+      "gold_chunk_pos": [
+       3970,
+       3971
+      ],
+      "gold_chunk_status": "matched",
+      "gold_chunk_reason": "fact-level two-order citation adjudication"
+     }
+    }
+   ]
+  }
+ ]
+}

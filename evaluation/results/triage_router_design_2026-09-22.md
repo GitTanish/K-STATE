@@ -5,6 +5,17 @@ Written before code (build log Step 1) as required by owner directive 2026-09-22
 NO production change: `graph.py` / `models.py` / `model_router.py` / `policy.py`
 untouched; no thresholds, prompts, or dataset edits.
 
+> **AMENDMENT (D-047 + D-050, same day):** the Decision Contract section below
+> describes the original TR1..TR7. The live contract is now **TR1..TR10** —
+> D-047 added TR8 (deterministic absence guard, ABSTAIN when a SUPPORTED facet
+> asserts the sought value is absent) and D-050 added the two evidence-set
+> answerability slots + TR9a/9b/9c + TR10, and hardened TR3 into a four-way
+> confirmation (coverage==1.0 AND relevance AND classification==SUFFICIENT AND
+> answerable==YES). Thresholds and the three-axis hypothesis are unchanged.
+> See `triage_router_answerability_interface_design_2026-09-22.md` (D-050
+> memo) and `triage_router_d050_report_2026-09-22.md` (live validation).
+> Body below is the original D-045 memo, kept for provenance.
+
 ## Problem (measured, D-044)
 
 The D-044 verbatim-quote containment guard collapsed relevance, support, and

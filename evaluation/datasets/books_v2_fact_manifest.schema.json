@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "books_v2_fact_manifest.schema.json",
+  "title": "books_v2 fact-level evidence manifest",
+  "type": "object",
+  "required": ["version", "source_dataset", "cases"],
+  "properties": {
+    "version": {"type": "string"},
+    "phase": {"type": "string"},
+    "status": {"type": "string"},
+    "source_dataset": {"type": "string"},
+    "source_dataset_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "index_fingerprint": {"type": "object"},
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "case_type", "answerability", "required_sources", "source_status", "required_facts"],
+        "properties": {
+          "case_id": {"type": "string", "pattern": "^g[0-9]{3}$"},
+          "case_type": {"type": "string"},
+          "answerability": {"type": "string", "enum": ["answerable", "unanswerable"]},
+          "question": {"type": "string"},
+          "required_sources": {"type": "array", "items": {"type": "string", "enum": ["book1", "book2", "book3"]}},
+          "source_status": {"type": "string", "enum": ["legacy_single_book", "provisional_cross_document", "negative_probe", "adjudicated"]},
+          "required_facts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["fact_id", "statement", "gold_anchors", "adjudication_status", "legacy_anchor"],
+              "properties": {
+                "fact_id": {"type": "string", "pattern": "^g[0-9]{3}-f[0-9]{2}$"},
+                "statement": {"type": "string", "minLength": 1},
+                "gold_anchors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["source", "page", "chunk_id", "chunk_position", "anchor_text", "role"],
+                    "properties": {
+                      "source": {"type": "string", "enum": ["book1", "book2", "book3"]},
+                      "page": {"type": "integer", "minimum": 0},
+                      "chunk_id": {"type": "string"},
+                      "chunk_position": {"type": "integer", "minimum": 0},
+                      "anchor_text": {"type": "string"},
+                      "role": {"type": "string", "enum": ["positive", "distractor", "negative_probe"]}
+                    }
+                  }
+                },
+                "adjudication_status": {"type": "string", "enum": ["pending", "adjudicated"]},
+                "legacy_anchor": {"type": "object"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

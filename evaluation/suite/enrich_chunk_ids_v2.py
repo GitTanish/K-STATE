@@ -26,6 +26,10 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 DATASET = ROOT / "evaluation" / "datasets" / "books_v2.json"
 MIN_SPAN = 25  # non-space chars, mirrors the validator's evidence-length floor
+COMPACT_FALLBACK_IDS = {"g076"}
+COMPACT_FALLBACK_ANCHORS = {
+    "g076": ("context vector", "weighted average of feature vectors"),
+}
 
 
 def squash(text: str) -> str:
@@ -34,6 +38,10 @@ def squash(text: str) -> str:
     text = text.lower()
     text = re.sub(r"[^a-z0-9]+", " ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def squash_compact(text: str) -> str:
+    return "".join(ch for ch in str(text or "").lower() if ch.isalnum())
 
 
 def main() -> None:
@@ -73,6 +81,31 @@ def main() -> None:
             unans += 1
             continue
 
+        fact_groups = q.get("fact_anchors") or []
+        if fact_groups:
+            pos = []
+            for group in fact_groups:
+                for anchor in group.get("anchors", []):
+                    position = anchor.get("chunk_position")
+                    if not isinstance(position, int) or not (0 <= position < len(chunks)):
+                        raise ValueError(f"{qid}: invalid fact-anchor position {position!r}")
+                    doc = chunks[position]
+                    source = Path(str(doc.metadata.get("source", ""))).stem.lower()
+                    if source != anchor.get("source"):
+                        raise ValueError(f"{qid}: fact-anchor source mismatch at {position}")
+                    if doc.metadata.get("page") != anchor.get("page"):
+                        raise ValueError(f"{qid}: fact-anchor page mismatch at {position}")
+                    pos.append(position)
+            pos = sorted(set(pos))
+            q["gold_chunk_ids"] = [vector_store.index_to_docstore_id[i] for i in pos]
+            q["gold_chunk_pos"] = pos
+            q["gold_chunk_status"] = "matched"
+            q["gold_chunk_reason"] = "adjudicated fact-level anchors"
+            matched += 1
+            if len(pos) > 1:
+                multi_by_id[qid] = pos
+            continue
+
         needle = squash(q.get("expected_evidence", ""))
         if not needle or len(needle) < MIN_SPAN:
             q["gold_chunk_ids"] = []
@@ -83,9 +116,18 @@ def main() -> None:
             continue
 
         pos = []
+        matched_by_compact = False
         for i, (src, ctext) in enumerate(chunks_sq):
-            if src == book and needle in ctext:
+            if src != book:
+                continue
+            if needle in ctext:
                 pos.append(i)
+            elif qid in COMPACT_FALLBACK_IDS and (
+                squash_compact(needle) in squash_compact(ctext)
+                or all(term in ctext for term in COMPACT_FALLBACK_ANCHORS.get(qid, ()))
+            ):
+                pos.append(i)
+                matched_by_compact = True
         if not pos:
             q["gold_chunk_ids"] = []
             q["gold_chunk_pos"] = []
@@ -98,7 +140,10 @@ def main() -> None:
         q["gold_chunk_ids"] = uuids
         q["gold_chunk_pos"] = pos
         q["gold_chunk_status"] = "matched"
-        q["gold_chunk_reason"] = ""
+        q["gold_chunk_reason"] = (
+            "matched via compact fused-token normalization for g076"
+            if matched_by_compact else ""
+        )
         matched += 1
         if len(pos) > 1:
             multi_by_id[qid] = pos

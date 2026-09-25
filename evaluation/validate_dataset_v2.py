@@ -8,7 +8,7 @@ retrieval runs:
   2. Answerable cases: the expected_evidence span must appear verbatim
      (squash-normalized) on at least one of the declared PDF page indices.
   3. Unanswerable cases: the probe phrase must be absent from the whole
-     corpus, and a related-but-insufficient passage must exist in-corpus.
+     corpus, and a related-but-insufficient passage must be recorded.
 
 Run: .venv\\Scripts\\python.exe evaluation\\validate_dataset_v2.py
 Exit code 0 only when every label is source-verified.
@@ -96,27 +96,27 @@ def main() -> None:
         if not ranges or not all(isinstance(r, list) and len(r) == 2 for r in ranges):
             errors.append(f"[{qid}] bad expected_page_ranges")
 
-    # --- gold chunk fields (added 2026-09-18) ------------------------------
-    status = q.get("gold_chunk_status")
-    ids_ = q.get("gold_chunk_ids", [])
-    pos = q.get("gold_chunk_pos", [])
-    if status not in ("matched", "unmatched", "unanswerable"):
-        errors.append(f"[{qid}] invalid gold_chunk_status {status}")
-    if len(ids_) != len(pos):
-        errors.append(f"[{qid}] gold_chunk_ids/pos length mismatch")
-    if status == "unanswerable" and (ids_ or pos):
-        errors.append(f"[{qid}] unanswerable but has gold chunks")
-    if status in ("matched", "unmatched"):
-        if is_unans:
-            errors.append(f"[{qid}] category=unanswerable but gold_chunk_status={status}")
-        if status == "matched" and not ids_:
-            errors.append(f"[{qid}] matched but empty gold_chunk_ids")
-        if status == "unmatched" and not q.get("gold_chunk_reason"):
-            errors.append(f"[{qid}] unmatched but no gold_chunk_reason")
-    if not all(isinstance(i, int) for i in pos):
-        errors.append(f"[{qid}] gold_chunk_pos must be ints")
-    if not all(isinstance(u, str) and u for u in ids_):
-        errors.append(f"[{qid}] gold_chunk_ids must be non-empty strings")
+        # --- gold chunk fields (added 2026-09-18) --------------------------
+        status = q.get("gold_chunk_status")
+        ids_ = q.get("gold_chunk_ids", [])
+        pos = q.get("gold_chunk_pos", [])
+        if status not in ("matched", "unmatched", "unanswerable"):
+            errors.append(f"[{qid}] invalid gold_chunk_status {status}")
+        if len(ids_) != len(pos):
+            errors.append(f"[{qid}] gold_chunk_ids/pos length mismatch")
+        if status == "unanswerable" and (ids_ or pos):
+            errors.append(f"[{qid}] unanswerable but has gold chunks")
+        if status in ("matched", "unmatched"):
+            if is_unans:
+                errors.append(f"[{qid}] category=unanswerable but gold_chunk_status={status}")
+            if status == "matched" and not ids_:
+                errors.append(f"[{qid}] matched but empty gold_chunk_ids")
+            if status == "unmatched" and not q.get("gold_chunk_reason"):
+                errors.append(f"[{qid}] unmatched but no gold_chunk_reason")
+        if not all(isinstance(i, int) for i in pos):
+            errors.append(f"[{qid}] gold_chunk_pos must be ints")
+        if not all(isinstance(u, str) and u for u in ids_):
+            errors.append(f"[{qid}] gold_chunk_ids must be non-empty strings")
 
     if errors:
         print("STRUCTURAL VALIDATION FAILED:")
@@ -138,10 +138,9 @@ def main() -> None:
         book = q["expected_book"]
         needle = squash(q.get("expected_evidence", ""))
         if q["category"] == "unanswerable":
-            # probe phrase must be absent everywhere; related material must exist
             probe = squash(q["expected_evidence"])
-            if probe and probe in whole[book]:
-                errors.append(f"[{qid}] 'absent' probe found in {book}")
+            if probe and any(probe in whole[source_book] for source_book in whole):
+                errors.append(f"[{qid}] 'absent' probe found in corpus")
             if not q.get("insufficient_supporting_passage"):
                 errors.append(f"[{qid}] unanswerable case lacks related-but-insufficient passage")
             continue

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import AsyncExitStack
 import json
 import logging
 import os
@@ -36,6 +37,9 @@ class ModelRouter:
         self._temperature = temperature
         self._max_cached_clients = max_cached_clients
         self._max_tokens = MAX_STAGE_TOKENS
+        self._aicredits_semaphore = asyncio.Semaphore(
+            max(1, int(os.getenv("AICREDITS_CONCURRENCY", "5")))
+        )
 
         # Content-addressed response cache: identical (stage, models, messages,
         # schema) invocations replay from disk instead of re-paying provider
@@ -59,6 +63,7 @@ class ModelRouter:
             "nvidia": self._extract_keys("NVIDIA_API_KEY"),
             "morph": self._extract_keys("MORPH_API_KEY"),
             "opencode": self._extract_keys("OPENCODE_API_KEY"),
+            "aicredits": self._extract_keys("OPENAI_API_KEY"),
         }
 
     def _extract_keys(self, base_name: str) -> List[str]:
@@ -131,6 +136,15 @@ class ModelRouter:
                 **base_kwargs
             )
             
+        elif provider == "aicredits":
+            base_url = os.getenv("OPENAI_BASE_URL", "https://api.aicredits.in/v1").strip()
+            if not base_url:
+                raise ValueError("OPENAI_BASE_URL cannot be empty for the aicredits provider")
+            return init_chat_model(
+                model=model, model_provider="openai", api_key=api_key,
+                base_url=base_url, **base_kwargs
+            )
+
         return init_chat_model(model=model, model_provider=provider, api_key=api_key, **base_kwargs)
 
     async def _get_client_concurrent(self, model_str: str, key_idx: int) -> BaseChatModel:
@@ -284,30 +298,30 @@ class ModelRouter:
             try:
                 client = await self._get_client_concurrent(model_str, key_idx)
 
-                # LONG RUNNING INFERENCE EXECUTES IN PARALLEL OUTSIDE THE LOCK
-                if structured_model is not None:
-                    provider, _ = self._parse_model_string(model_str)
-                    if provider == "opencode":
-                        result = await self._ainvoke_structured_lenient(
-                            client, messages, structured_model, config=config
-                        )
-                    else:
-                        # include_raw=True returns {"raw": AIMessage, "parsed": ...}
-                        # so provider token usage stays observable on schema calls.
-                        runnable = client.with_structured_output(structured_model, include_raw=True)
-                        out = await runnable.ainvoke(messages, config=config)
-                        if isinstance(out, dict):
-                            self._record_usage(out.get("raw"))
-                            parsing_error = out.get("parsing_error")
-                            parsed = out.get("parsed")
-                            if parsing_error is not None or parsed is None:
-                                raise RuntimeError(f"Structured output parse failure: {parsing_error}")
-                            result = parsed
+                provider, _ = self._parse_model_string(model_str)
+                async with AsyncExitStack() as stack:
+                    if provider == "aicredits":
+                        await stack.enter_async_context(self._aicredits_semaphore)
+                    if structured_model is not None:
+                        if provider == "opencode":
+                            result = await self._ainvoke_structured_lenient(
+                                client, messages, structured_model, config=config
+                            )
                         else:
-                            result = out
-                else:
-                    result = await client.ainvoke(messages, config=config)
-                    self._record_usage(result)
+                            runnable = client.with_structured_output(structured_model, include_raw=True)
+                            out = await runnable.ainvoke(messages, config=config)
+                            if isinstance(out, dict):
+                                self._record_usage(out.get("raw"))
+                                parsing_error = out.get("parsing_error")
+                                parsed = out.get("parsed")
+                                if parsing_error is not None or parsed is None:
+                                    raise RuntimeError(f"Structured output parse failure: {parsing_error}")
+                                result = parsed
+                            else:
+                                result = out
+                    else:
+                        result = await client.ainvoke(messages, config=config)
+                        self._record_usage(result)
 
                 self._stage_cache.set(cache_key, result, structured_model)
                 return result
@@ -369,17 +383,21 @@ class ModelRouter:
 
             try:
                 client = await self._get_client_concurrent(model_str, key_idx)
+                provider, _ = self._parse_model_string(model_str)
                 emitted = False
-                async for chunk in client.astream(messages, config=config):
-                    self._record_usage(chunk)
-                    piece = getattr(chunk, "content", "")
-                    if isinstance(piece, list):
-                        piece = "".join(
-                            p.get("text", "") if isinstance(p, dict) else str(p) for p in piece
-                        )
-                    if piece:
-                        emitted = True
-                        yield piece
+                async with AsyncExitStack() as stack:
+                    if provider == "aicredits":
+                        await stack.enter_async_context(self._aicredits_semaphore)
+                    async for chunk in client.astream(messages, config=config):
+                        self._record_usage(chunk)
+                        piece = getattr(chunk, "content", "")
+                        if isinstance(piece, list):
+                            piece = "".join(
+                                p.get("text", "") if isinstance(p, dict) else str(p) for p in piece
+                            )
+                        if piece:
+                            emitted = True
+                            yield piece
                 if not emitted:
                     raise RuntimeError("Empty stream from provider")
                 return

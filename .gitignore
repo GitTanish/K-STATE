@@ -34,3 +34,11 @@ agent_think.md
 TEACH.md
 tools/
 COOKBOOK.md
+
+# Local rollback snapshots (index/dataset copies kept on disk only)
+phase1_backup_*/
+phase2_backup_*/
+# Stray debug scratch files
+probe_body.json
+probe_out.txt
+pokemon_out.txt
