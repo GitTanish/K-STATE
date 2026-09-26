@@ -53,12 +53,19 @@ _page_semaphore = asyncio.Semaphore(3)
 _search_cache: Dict[str, Tuple[float, List[Document]]] = {}
 
 
-def _cache_key(query: str) -> str:
-    return re.sub(r"\s+", " ", query.lower()).strip()
+def _cache_key(query: str, timelimit: str = "") -> str:
+    """Cache key MUST include timelimit.
+
+    It previously did not, so a temporal query cached with timelimit="m" was
+    served for an identical factual query that should have searched all time.
+    See EVALUATION.md 8.6.
+    """
+    normalized = re.sub(r"\s+", " ", query.lower()).strip()
+    return normalized + "|" + (timelimit or "all")
 
 
-def _cache_get(query: str) -> Optional[List[Document]]:
-    key = _cache_key(query)
+def _cache_get(query: str, timelimit: str = "") -> Optional[List[Document]]:
+    key = _cache_key(query, timelimit)
     hit = _search_cache.get(key)
     if not hit:
         return None
@@ -69,9 +76,12 @@ def _cache_get(query: str) -> Optional[List[Document]]:
     return docs
 
 
-def _cache_set(query: str, docs: List[Document]) -> None:
+def _cache_set(query: str, docs: List[Document], timelimit: str = "") -> None:
     if docs:
-        _search_cache[_cache_key(query)] = (time.monotonic() + config.web_cache_ttl_s, docs)
+        _search_cache[_cache_key(query, timelimit)] = (
+            time.monotonic() + config.web_cache_ttl_s,
+            docs,
+        )
 
 
 async def _ddg_text(query: str, max_results: int, timelimit: str, backend: str) -> List[dict]:
@@ -91,7 +101,13 @@ async def _ddg_text(query: str, max_results: int, timelimit: str, backend: str) 
 
 
 async def _fetch_page_text(url: str, char_cap: int) -> str:
-    """Fetch a result page and extract clean article text, capped."""
+    """Fetch a result page and extract clean article text, capped.
+
+    The cap is applied here. It previously was accepted and discarded, so
+    config.web_page_chars was dead config and full pages were written into the
+    context: measured at ~8.7k tokens per search, roughly twice a 20-chunk local
+    batch. See EVALUATION.md 8.6.
+    """
     async with _page_semaphore:
         async with httpx.AsyncClient(
             timeout=config.web_timeout_s,
@@ -105,9 +121,16 @@ async def _fetch_page_text(url: str, char_cap: int) -> str:
         text = await asyncio.to_thread(
             trafilatura.extract, html, include_comments=False, include_tables=False
         )
-        return (text or "").strip()
-    # Degraded mode without trafilatura: crude tag stripping.
-    return re.sub(r"<[^>]+>", " ", html).strip()
+        extracted = (text or "").strip()
+    else:
+        # Degraded mode without trafilatura: crude tag stripping.
+        extracted = re.sub(r"<[^>]+>", " ", html).strip()
+    if char_cap and len(extracted) > char_cap:
+        logger.info(
+            "Web page truncated %d -> %d chars (web_page_chars)", len(extracted), char_cap
+        )
+        return extracted[:char_cap]
+    return extracted
 
 
 def _snippet_docs(results: List[dict]) -> List[Document]:
@@ -138,7 +161,7 @@ async def web_search_docs(query: str, timelimit: str = "") -> List[Document]:
     if not query.strip():
         return []
 
-    cached = _cache_get(query)
+    cached = _cache_get(query, timelimit)
     if cached is not None:
         logger.info("Web search cache hit for: %s", query[:80])
         return cached
@@ -183,7 +206,7 @@ async def web_search_docs(query: str, timelimit: str = "") -> List[Document]:
 
     total_chars = sum(len(d.page_content) for d in docs)
     logger.info("Web search '%s...' -> %d docs, %d chars", query[:60], len(docs), total_chars)
-    _cache_set(query, docs)
+    _cache_set(query, docs, timelimit)
     return docs
 
 

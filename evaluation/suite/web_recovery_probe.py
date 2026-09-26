@@ -154,7 +154,7 @@ async def probe_arm(graph_mod, query: str, arm_name: str, case_id: str) -> dict[
     }
 
 
-def summarize(runs: list[dict[str, Any]], cap: int) -> dict[str, Any]:
+def summarize(runs: list[dict[str, Any]], cap: int, retain_text: bool) -> dict[str, Any]:
     by_arm: dict[str, Any] = {}
     for run in runs:
         facts = run.pop("_facts")
@@ -162,9 +162,10 @@ def summarize(runs: list[dict[str, Any]], cap: int) -> dict[str, Any]:
         capped = score_pages(
             [{**p, "text": p["text"][:cap]} for p in run["pages"]], facts
         )
-        run.pop("pages")
-        run.update(scored)
         run["capped_would_still_hit"] = capped["n_lexical_hits"]
+        run.update(scored)
+        if not retain_text:
+            run.pop("pages")
         arm = by_arm.setdefault(run["arm"], {
             "n_cases": 0, "searches_ok": 0, "cases_with_any_yield": 0,
             "cases_with_anchor_hit": 0, "facts_total": 0, "facts_lexical_hit": 0,
@@ -195,6 +196,8 @@ async def main() -> None:
     parser.add_argument("--local-arm", default="baseline")
     parser.add_argument("--delay", type=float, default=2.5)
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--retain-text", action="store_true",
+                        help="keep fetched page text in the artifact for downstream judging")
     parser.add_argument("--output", default=str(RESULTS / "web_retrieval_misses_probe_2026-09-26.json"))
     args = parser.parse_args()
 
@@ -240,7 +243,7 @@ async def main() -> None:
                   f"max_page={run['max_page_chars']}")
             await asyncio.sleep(args.delay)
 
-    by_arm = summarize(runs, cap)
+    by_arm = summarize(runs, cap, args.retain_text)
     both = sum(
         1 for case_id, _ in targets
         if any(r["any_yield"] for r in runs if r["case_id"] == case_id and r["arm"] == ARM_B)

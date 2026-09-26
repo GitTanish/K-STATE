@@ -293,6 +293,100 @@ async def test_web_search_temporal_recency(mock_web_docs):
     _, kwargs = mock_web_docs.call_args
     assert kwargs.get("timelimit") == ""
 
+def test_web_cache_key_includes_timelimit():
+    # Regression: the cache key ignored timelimit, so a temporal query cached
+    # under a recency window was served for an identical all-time query.
+    # EVALUATION.md 8.6.
+    import graph as graph_mod
+
+    assert graph_mod._cache_key("what is x", "") != graph_mod._cache_key("what is x", "m")
+    assert graph_mod._cache_key("what is x", "m") == graph_mod._cache_key("  WHAT   IS   x ", "m")
+
+def test_web_cache_does_not_cross_contaminate_timelimit():
+    import graph as graph_mod
+
+    monthly = [Document(page_content="recency-windowed result")]
+    all_time = [Document(page_content="all-time result")]
+    graph_mod._search_cache.clear()
+    try:
+        graph_mod._cache_set("shared query", monthly, "m")
+        graph_mod._cache_set("shared query", all_time, "")
+        assert graph_mod._cache_get("shared query", "m") is monthly
+        assert graph_mod._cache_get("shared query", "") is all_time
+    finally:
+        graph_mod._search_cache.clear()
+
+@pytest.mark.anyio
+async def test_fetch_page_text_applies_char_cap():
+    # Regression: char_cap was accepted and discarded, so config.web_page_chars
+    # was dead config and full pages entered the context (~8.7k tokens per
+    # search measured). EVALUATION.md 8.6.
+    import graph as graph_mod
+
+    long_html = "<html><body>" + ("filler text about pooling. " * 500) + "</body></html>"
+
+    class _Resp:
+        text = long_html
+
+        def raise_for_status(self):
+            return None
+
+    class _Client:
+        def __init__(self, *a, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url):
+            return _Resp()
+
+    original = graph_mod.httpx.AsyncClient
+    graph_mod.httpx.AsyncClient = _Client
+    try:
+        text = await graph_mod._fetch_page_text("http://example.test", 1500)
+    finally:
+        graph_mod.httpx.AsyncClient = original
+
+    assert len(text) <= 1500, f"char_cap not applied: got {len(text)} chars"
+
+@pytest.mark.anyio
+async def test_fetch_page_text_under_cap_is_untouched():
+    import graph as graph_mod
+
+    short_html = "<html><body>short page</body></html>"
+
+    class _Resp:
+        text = short_html
+
+        def raise_for_status(self):
+            return None
+
+    class _Client:
+        def __init__(self, *a, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url):
+            return _Resp()
+
+    original = graph_mod.httpx.AsyncClient
+    graph_mod.httpx.AsyncClient = _Client
+    try:
+        text = await graph_mod._fetch_page_text("http://example.test", 1500)
+    finally:
+        graph_mod.httpx.AsyncClient = original
+
+    assert "short page" in text
+
 def test_routes():
     assert route_by_domain({"domain": "OUT_OF_SCOPE"}) == "out_of_domain"
     assert route_by_domain({"domain": "AI_THEORY"}) == "in_domain"

@@ -241,11 +241,15 @@ does not match the current index. `--allow-stale-triage` overrides.
    their designated anchor is absent from context, and the oracle's detectable
    error rate is exactly 0.0000, so the corpus carries non-designated passages
    covering the same facts. Treat R@10 and answer quality as separate axes.
-10. **The web rescue path is unevaluated, and its config is unsafe**
-    (§8.6). It is the only production mechanism that can rescue a retrieval
-    miss, and the eval harness has never reached it. `web_page_chars` is dead
-    config: real searches return **~8.7k tokens**, twice the 20-chunk local
-    context that measured +0.087, with no provenance separation from book text.
+10. **The web rescue path is measured now, and it is a partial supplement at best**
+    (§8.6). It is the only production mechanism that can rescue a retrieval miss
+    and the eval harness never reached it. Judged web evidence supports 14/26
+    missing facts (0.538 with targeted queries, 0.269 raw) and fully rescues only
+    **4 of 13** cases, with **zero contradictions**. Its failures are systematic:
+    book-specific notation, equation numbers, and author-attributed claims. Two
+    defects fixed with regression tests — `web_page_chars` was dead config
+    (uncapped ~8.7k tokens per search, now 5.7-7.5× cheaper for ~1 lost hit) and
+    the cache key omitted `timelimit`.
 
 ### 8.6 Web recovery probe — the path is not noise, and its config is not safe
 
@@ -306,10 +310,64 @@ cost 2 of 25 raw-arm hits, so the intended cap is not obviously harmful on recal
 only on context budget. This also falsifies the function's own docstring claim
 that a web merge "costs roughly one local chunk-batch of tokens".
 
-**Not yet done:** whether web context actually raises `fact_coverage_macro`. That
-needs gpt-4o-mini generation, so it waits for budget. A judge-only variant is
-affordable now — score the fetched web text as *evidence* against each missing
-fact, which measures support without any generation.
+**Finding 5 — judged support is 54%, not the 100% the lexical probe implied.**
+Scoring the same fetched web text as *evidence* against each missing fact
+(`evaluation/suite/web_evidence_support.py`, atomic judge, k=3, mode vote, no
+generation):
+
+| | raw question | targeted |
+|---|---|---|
+| facts **supported** by web evidence | 7/26 = **0.269** | 14/26 = **0.538** |
+| facts **contradicted** | 0/26 | 0/26 |
+| cases with **all** facts supported | 2/13 | **4/13** |
+
+Lexical recall said 26/26. Judged support is 14/26 — **the lexical probe overstated
+support by roughly 2×**, which is exactly what a 0.12 overlap floor should be
+suspected of. Overlap is still predictive, just not at that threshold:
+facts with overlap ≥0.6 are supported 17/23 (0.739), below 0.6 only 4/29 (0.138).
+A useful deterministic pre-filter is ~0.6, not 0.12.
+
+**Finding 6 — the failures are systematically the book-specific facts.** Zero
+contradictions means the web evidence is safe, just incomplete. Every
+unsupported-but-high-overlap fact is book-specific rather than topical:
+
+| Fact | Overlap | Why the web cannot supply it |
+|---|---|---|
+| g058-f02 `MAP log-prior proportional to weight decay` | 0.83 | notation, not a general claim |
+| g060-f03 `Bishop: bias-variance decomposition ...` | 0.67 | explicitly author-attributed |
+| g065-f01 `hard 1-of-K assignments r_nk` | 1.00 | the book's own symbol |
+| g065-f03 `probabilistic responsibilities come later with EM/GMM` | 0.67 | the book's specific sequencing |
+| g072-f01 `ln p = L(q,theta) + KL(q||p) (9.70)` | 0.33 | an equation with an equation number |
+
+g072 (walk through Bishop's EM derivation) scored **0/3** — a total failure, and
+exactly the shape of question the web cannot help with.
+
+This is an architectural tension worth stating plainly: **the benchmark's
+correctness standard is book-grounded, and the rescue mechanism is general web
+knowledge.** The two disagree precisely on notation, equation numbers, and
+author-attributed claims, which is a large share of what a textbook QA set asks.
+
+**Finding 7 — targeting is mandatory, and `rewrite_query_node` earns its place.**
+Targeted queries double judged support, 0.269 → 0.538, and double fully-rescued
+cases, 2 → 4. A naive "search the question" integration would be less than half
+as effective.
+
+**Finding 8 — the `web_page_chars` cap is now actually applied, and it is nearly
+free.** Re-running the probe after the fix: total fetched chars fell 324k → 57k
+(raw) and 450k → 60k (targeted), a **5.7×/7.5×** reduction, taking a web search
+from ~8.7k tokens to roughly one 10-chunk local batch. Judged lexical recall
+barely moved: raw 25/26 → 24/26, targeted **26/26 → 26/26**. So the unbounded
+spend was buying almost nothing, and the docstring's "roughly one local
+chunk-batch of tokens" claim is now true. Two defects fixed with regression
+tests: the dead `char_cap` and the cache key omitting `timelimit` (a temporal
+result could be served for an all-time query).
+
+**Bottom line for the F2 abstention problem:** the web path can fully rescue at
+most **4 of 13** retrieval-miss cases, and about half their individual facts. It
+is a partial supplement, not a solution, and it is structurally weakest on
+exactly the book-grounded questions this benchmark is made of. Whether it raises
+`fact_coverage_macro` still needs generation, so it waits for budget — but the
+prior is now much weaker than "the web path is not noise" suggested.
 
 ### 8.2 Oracle upper bound — retrieval is not the ceiling
 
