@@ -205,9 +205,17 @@ does not match the current index. `--allow-stale-triage` overrides.
 ## 8. Open items, ranked
 
 1. **Oracle upper bound — DONE. Answer: retrieval is not the ceiling.** See §8.2.
-2. **Judge noise is the binding constraint on every answer metric.** ~₹6 per
-   repeat; 8 repeats ≈ ₹51 drops the floor to ~0.028. Only worth spending once
-   item 1 says there is a real effect to resolve.
+2. **Judge noise is the binding constraint on every answer metric — and the fix
+   is nearly free.** `evaluation/JUDGE_PROTOCOL.md` has the design. Two facts
+   change the economics: judge-only repeats cost **₹0** in generation budget
+   (`new_generation_calls: 0` — the repeat re-judged the same answer file), and
+   the request sends **no temperature** while `JEV_MODEL` defaults to
+   `jev-latest`, so even "frozen" results are re-judged by a moving model.
+   Measured decomposition over 150 case-arm pairs: the binary-truth metric
+   `refuses_when_unsupported` has a 0.018 floor while the holistic `correct` has
+   0.070, with 62/150 comparisons in the ambiguous 0.2–0.8 band. Replacing the
+   holistic score with per-`required_facts` categorical judgments, aggregated in
+   Python, targets ≤0.030, and re-scores every existing artifact for under $0.10.
 3. **Context size is now answered: no gain.** §8.3 measured 10 → 20 chunks at
    +0.03, inside the noise floor. Only worth revisiting if the prompt or the
    model changes, since the ceiling is a model/prompt property.
