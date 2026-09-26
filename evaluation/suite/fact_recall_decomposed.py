@@ -22,7 +22,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 MANIFEST = ROOT / "evaluation" / "datasets" / "fact_manifest.json"
 OUTPUT = ROOT / "evaluation" / "results" / "fact_recall_decomposed_2026-09-23.json"
 K = 10
-PER_FACT_K = 6
+PER_FACT_K = 10
 
 
 def fact_query(case: dict[str, Any], fact: dict[str, Any]) -> str:

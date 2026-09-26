@@ -34,7 +34,7 @@ DATASET = ROOT / "evaluation" / "datasets" / "books_v2.json"
 TRIAGE = ROOT / "evaluation" / "results" / "books_v2_triage_jev_2026-09-25_21-23-01.json"
 OUTPUT = ROOT / "evaluation" / "results" / "final_answer_gated_benchmark_2026-09-23.json"
 TOP_K = 10
-PER_FACT_K = 6
+PER_FACT_K = 10
 REFUSAL_TEXT = (
     "I can't answer this from the provided sources. The specific value or comparison this "
     "question asks for is not present in the retrieved material, so any answer would be a guess."
