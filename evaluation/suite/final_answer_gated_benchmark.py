@@ -71,14 +71,37 @@ ENUMERATE_PROMPT = ChatPromptTemplate.from_messages([
 ])
 
 
-def project_cost_inr(n_generations: int, top_k: int) -> dict[str, Any]:
-    """Project spend from measured per-case token usage."""
+def project_cost_inr(n_generations: int, top_k: int, arm: str = "") -> dict[str, Any]:
+    """Project spend from measured per-case token usage.
+
+    The base basis is the refine+generate path. Two arm classes are corrected
+    with factors calibrated from the 2026-09-26 runs, because projecting them at
+    the base rate over-prices a no-refine arm and under-prices a verbose prompt:
+      _norefine : prompt x0.796, completion x0.510 (measured at k=20: 3,973p +
+                  104c per generation versus 4,991p + 204c; one LLM call, not two)
+      _enumerate: completion x1.196 (measured at k=20 with refine: 10,728c over
+                  44 generations = 244c versus 204c)
+    The no-refine factor is calibrated at k=20 only and is an approximation at
+    other depths; the printed basis makes that visible rather than hiding it.
+    """
     per_case_prompt = MEASURED_PROMPT_TOKENS_AT_TOP10 + (top_k - 10) * MEASURED_TOKENS_PER_CHUNK
+    per_case_completion = MEASURED_COMPLETION_TOKENS
+    adjustments = []
+    if "_norefine" in arm:
+        per_case_prompt *= 0.796
+        per_case_completion *= 0.510
+        adjustments.append("norefine prompt x0.796, completion x0.510")
+    if "_enumerate" in arm:
+        per_case_completion *= 1.196
+        adjustments.append("enumerate completion x1.196")
     prompt = n_generations * per_case_prompt
-    completion = n_generations * MEASURED_COMPLETION_TOKENS
+    completion = n_generations * per_case_completion
     return {
         "n_generations": n_generations,
         "top_k": top_k,
+        "per_generation_prompt": int(per_case_prompt),
+        "per_generation_completion": int(per_case_completion),
+        "adjustments": adjustments or ["none (refine + base prompt)"],
         "prompt_tokens": int(prompt),
         "completion_tokens": int(completion),
         "prompt_inr": round(prompt * PROMPT_INR_PER_TOKEN, 2),
@@ -206,7 +229,10 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         planned_arms = [name.strip() for name in args.arms.split(",") if name.strip()]
     else:
         planned_arms = ["baseline", "prioritized", "corrective_prioritized"]
-    projection = project_cost_inr(n_answerable * len(planned_arms), args.top_k or TOP_K)
+    projection = project_cost_inr(
+        n_answerable * len(planned_arms), args.top_k or TOP_K,
+        planned_arms[0] if planned_arms else "",
+    )
     projection.update({
         "cases_selected": len(target_qids),
         "cases_answerable": n_answerable,
@@ -219,7 +245,9 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         f"({n_answerable} answerable x {len(planned_arms)} arms, {n_refused} refused with no call), "
         f"top_k={projection['top_k']} -> "
         f"{projection['prompt_tokens']:,} prompt + {projection['completion_tokens']:,} completion "
-        f"= INR {projection['total_inr']:.2f} (ceiling INR {args.max_cost_inr:.2f})",
+        f"= INR {projection['total_inr']:.2f} (ceiling INR {args.max_cost_inr:.2f}) "
+        f"[basis {projection['per_generation_prompt']}p+{projection['per_generation_completion']}c"
+        f"; adjustments: {', '.join(projection['adjustments'])}]",
         flush=True,
     )
     if not args.dry_run and projection["total_inr"] > args.max_cost_inr:
@@ -285,6 +313,9 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             # document ordering so they differ from it in exactly one respect.
             "corrective_prioritized_norefine": hybrid_order(corrective_fact_docs, corrective_docs, top_k),
             "corrective_prioritized_enumerate": hybrid_order(corrective_fact_docs, corrective_docs, top_k),
+            "corrective_prioritized_norefine_enumerate": hybrid_order(
+                corrective_fact_docs, corrective_docs, top_k
+            ),
         }
         if args.arms:
             selected = [name.strip() for name in args.arms.split(",") if name.strip()]
@@ -357,10 +388,8 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
                 question["question"],
                 list(arm_docs_used),
                 arm,
-                skip_refine=arm.endswith("_norefine"),
-                answer_prompt_override=(
-                    ENUMERATE_PROMPT if arm.endswith("_enumerate") else None
-                ),
+                skip_refine="_norefine" in arm,
+                answer_prompt_override=(ENUMERATE_PROMPT if "_enumerate" in arm else None),
             )
             # Fail fast on a cumulative-budget 402. The refine node degrades to a
             # truncated context and the run continues, which previously cost 11

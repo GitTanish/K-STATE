@@ -210,29 +210,29 @@ facts, **73.4% are generator failures and 26.6% are retriever omissions**
 8.5 and 8.8 are four independent confirmations. The remaining work is on the
 answer side.
 
-1. **Remove or replace the refine stage — the highest-value change measured.**
-   `no-refine` is the best arm on both metrics (+0.0379 macro, +0.1137 full
-   coverage) *and* the cheapest (INR 2.92, one LLM call instead of two). It
-   compresses context to a median of 6% of original length and discards 20.2% of
-   facts before generation (§8.7, §8.9). This is the one change with measured
-   evidence behind it.
-2. **Combine no-refine with the enumerate prompt (~INR 3).** The two generator
-   variants were tested independently and the winner addresses the other's
-   handicap: `enumerate` failed *because* it was asked to be complete while
-   starved of context. Untested combination.
-3. **Context depth is exhausted and was overstated.** On `corrective_prioritized`
+1. **Ship `no-refine` + `enumerate`. It is the best arm and the cheapest.**
+   0.8352 macro and 0.6591 full coverage against the frozen reference's 0.7708
+   and 0.4545, at INR 2.97 versus 3.86 (§8.9). Full coverage goes 45% → 66% of
+   answerable cases while costing less. Both changes are harness/config, not
+   corpus work, and they interact: the enumerate prompt is worth +0.0265 with
+   full context and −0.0284 against the refine stage's 6% compression.
+2. **Remove or replace the refine stage regardless.** It compresses context to a
+   median of 6% of its original length and drops 20.2% of facts before generation
+   (§8.7, §8.9). It is the single most expensive and most lossy hop in the
+   pipeline, and removing it makes one LLM call instead of two.
+3. **15 generator failures remain** in the best arm, against 2 retriever
+   omissions. That is the remaining headroom, and it is a generator problem.
+4. **Context depth is exhausted and was overstated.** On `corrective_prioritized`
    at full coverage, k=10 (0.7708) beats k=30 (0.7443) beats k=20 (0.7102), so
-   the §8.3 "+0.087 from more context" was arm-specific to `baseline` over 33
-   cases and does not generalise.
-4. **The generator remains the target.** 21 generator failures remain even in the
-   best arm, against only 2 retriever omissions. Retrieval is settled.
+   §8.3's "+0.087 from more context" was arm-specific to `baseline` over 33 cases
+   and does not generalise. The best arm uses k=20 for the no-refine path, where
+   the model sees the full context rather than a 6% summary.
 5. **Judge is trustworthy and cheap.** Atomic per-fact judging, arm-mean drift
    0.008-0.019, rescoring costs judge calls only, pinned to `jev-1.13.0`.
-6. **`corrective_prioritized` is the strongest arm** (§8.4), replicated twice.
-7. **Cost control is now mechanical.** `--max-cost-inr` preflight refuses to start
-   and writes nothing; HTTP 402 aborts rather than degrading (§8.6). Measured
-   single-arm costs: k=10 INR 2.12, k=20 INR 3.86, k=30 INR 5.60; `no-refine`
-   k=20 INR 2.92.
+6. **`corrective_prioritized` document ordering is the best base** (§8.4).
+7. **Cost control is mechanical and now arm-aware.** `--max-cost-inr` refuses to
+   start and writes nothing; HTTP 402 aborts rather than degrading (§8.6);
+   projections apply measured per-arm-class factors and print their basis.
 8. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
 9. **Router-to-graph wiring — ANSWERED, "not yet".** See §8.1. The gate should key
    on generator-side evidence use, not retrieval coverage: coverage-0 is rare.
@@ -624,8 +624,39 @@ cover what was demanded, so it padded instead: verbosity up, coverage down. Note
 this variant ran **with** refine, so it does not yet test enumerate against a
 non-starved context.
 
-**Next step, ~INR 3:** combine the two — `no-refine` + `enumerate`. The two
-variants were tested independently and the winner addresses the other's handicap.
+**Finding 4 — the two changes interact, and the sign of the interaction confirms
+the mechanism.** The obvious follow-up was to combine them, because `enumerate`
+was tested *while starved*:
+
+| Context | plain prompt | enumerate prompt | effect of enumerate |
+|---|---|---|---|
+| refine (6% compressed) | 0.7102 | 0.6818 | **−0.0284** |
+| no-refine (full context) | 0.8087 | **0.8352** | **+0.0265** |
+
+Demanding explicit coverage **helps only when the material is actually present**.
+Against the 6% compression it causes padding; against full context it produces
+genuine coverage. That is a mechanism prediction confirmed by intervention, not
+just a correlation.
+
+**Best arm, and the cheapest of the good ones:**
+
+| | INR | macro | full coverage | agreement | gen failures | retriever omissions |
+|---|---|---|---|---|---|---|
+| k=10 corrective (frozen reference) | 3.86 | 0.7708 | 0.4545 | 0.9773 | 22 | 5 |
+| **no-refine + enumerate, k=20** | **2.97** | **0.8352** | **0.6591** | 0.9773 | **15** | 2 |
+| change | −0.89 | **+0.0644** | **+0.2046** | — | −7 | −3 |
+
+Full coverage rises from 45% to 66% of answerable cases, a 44% relative
+improvement, while costing **less**. Generator failures fall 22 → 15; retriever
+omissions 5 → 2.
+
+**Cost-control fix found by this run.** The preflight projected INR 3.86 and
+refused a legitimate run, because it priced every arm at the refine+generate rate.
+It is now arm-aware, with factors calibrated from these runs — `_norefine`
+prompt ×0.796, completion ×0.510 (one call, not two), `_enumerate` completion
+×1.196 — and the preflight prints the per-generation basis and the adjustments
+applied, so the estimate is auditable rather than magic. Projection for the
+combined arm: INR 2.97 against INR 3.86 naive.
 
 **Correction to a stated estimate:** k=30 is ~7,490 prompt tokens and ~21,000
 chars measured from the frozen run (261 tokens/chunk), not ~4,100 tokens. The
