@@ -204,28 +204,113 @@ does not match the current index. `--allow-stale-triage` overrides.
 
 ## 8. Open items, ranked
 
-1. **Oracle upper bound — the next experiment, ₹2.1.** Feed the model *only the
-   gold anchor chunks*. It answers the question everything else circles: if
-   perfect retrieval still scores ~0.75, the ceiling is the model reading the
-   evidence plus the prompt, and retrieval work is finished permanently. If it
-   scores ~0.9, selection — not recall — is still the lever. Label-using
-   diagnostic arm; must never ship as a configuration.
+1. **Oracle upper bound — DONE. Answer: retrieval is not the ceiling.** See §8.2.
 2. **Judge noise is the binding constraint on every answer metric.** ~₹6 per
    repeat; 8 repeats ≈ ₹51 drops the floor to ~0.028. Only worth spending once
    item 1 says there is a real effect to resolve.
-3. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
+3. **Context *quantity* is the one input lever that moved the answer.** The
+   oracle result (§8.2) shows 10 retrieved chunks beat 1.7 gold chunks by 0.20
+   even when the gold is already present. Combined with anchor-text retrieval
+   (R@10 0.973) producing no gain, ranking is exhausted but context size is
+   untested. Try 10 → 20 chunks, ~₹9 per repeat.
+4. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
    Budget-limited: 3970 ranks 8th in its per-fact list and round-robin
    interleaving across 2 facts cannot reach slot 8 in 10 chunks. Predicted before
-   the run and confirmed: g083 scores 0.08–0.10 in every arm.
-4. **Context budget untested properly.** 10 → 14 chunks was never A/B'd end to
-   end at sufficient repeats; earlier evidence suggested no gain.
-5. **Router-to-graph wiring.** TR8/TR11 are validated in the router and exercised
-   by the harness, but `graph.py` does not consult the triage gate, so the
-   production path still has no abstention. This is the largest product risk
-   outstanding.
+   the run and confirmed: g083 scores 0.08–0.10 with retrieval, but 0.53 from the
+   gold chunks alone — the clearest single case where retrieval is the limiter.
+5. **Router-to-graph wiring — ANSWERED, and the answer is "not yet".** See §8.1.
 6. **g059 category label** is still `cross_document` although the case is now
    single-book, so per-category recall buckets describe the question rather than
    the evidence.
+
+### 8.2 Oracle upper bound — retrieval is not the ceiling
+
+DIAGNOSTIC ONLY: the context is built from gold manifest anchors, which no
+production configuration may do. 44 answerable cases, `aicredits:openai/gpt-4o-mini`,
+judged in the same single-arm format as the baseline so the comparison is paired
+and the 0.079 noise floor applies.
+
+| | Oracle (gold only) | Baseline (10 retrieved) |
+|---|---|---|
+| Mean chunks | **1.70** | 10.0 |
+| Mean correct | 0.576 | **0.774** |
+| Paired delta | **−0.198** | — |
+| Better / worse / tied by >0.1 | 2 / 32 / 10 | — |
+
+Split by whether the baseline retriever actually surfaced the gold evidence:
+
+| Group | n | Oracle | Baseline | Paired Δ |
+|---|---|---|---|---|
+| Retrieval missed gold | 14 | 0.473 | 0.650 | −0.177 |
+| Retrieval found gold | 30 | 0.625 | 0.832 | −0.207 |
+
+Two conclusions, and the first is the one that matters:
+
+1. **Neither less context nor better-targeted context moves the answer.** Gold-only
+   is 0.20 *worse* than normal retrieval, and the anchor-text arm that achieves
+   fact R@10 0.973 is no better than baseline (0.699 vs 0.750, inside noise).
+   Bracketed from both sides, the 0.70–0.75 band looks like a property of the
+   model reading the evidence plus the prompt. Further retrieval work is not
+   justified by these numbers.
+2. **Context quantity is the one lever that moved the answer.** 10 retrieved
+   chunks beat 1.7 gold chunks by 0.20 *even when the gold is already among
+   them*. The extra retrieved chunks are not noise; the model needs surrounding
+   narrative to synthesise, not just the answer span. This is the opposite of the
+   "compress the context to the evidence" instinct and it is the most actionable
+   thing in this section.
+
+Caveat: the oracle is a **lower** bound, not an upper bound — it guarantees the
+evidence is present while stripping the context needed to use it. The true upper
+bound (gold injected into a full 10-chunk context) was not measured; the closest
+proxy is the anchor-text arm, which guarantees gold presence by query rather than
+by injection and showed no gain.
+
+### 8.1 Production abstention wiring (F1/F2) — measured, not shipped
+
+The eval harness refuses 6/6 unanswerable probes. That result does **not**
+transfer to the live path, and the reason is now measured.
+
+**F1, required-fact extraction — PASS.** TR8/TR11 operate on required facts, but
+production only ever sees a question, so the facts must be derived at inference
+or the gate is a label leak. Over all 50 cases the extractor is 100% declarative,
+emits 2.64 facts against 2.46 gold, and **107/132 derived facts (81%) retrieve a
+gold anchor**, covering all gold anchors in 37/50 cases. Measured against the
+dataset's authored phrasing it scores only 0.367 recall — but that is the wrong
+yardstick, since the gold facts are terse shorthand no extractor would reproduce.
+
+**F2, the gate itself — FAIL, do not ship.** With the production model as grader
+and inference-derived facts, `evidence_gate.py` falsely refuses **7–9 of 44
+answerable questions (16–20%)**:
+
+| Attempt | Probes caught | False abstains |
+|---|---|---|
+| any abstain signal | 5/6 | 8/44 |
+| G9a only | 5/6 | 6/44 |
+| `not answerable AND certainty ≥ 0.8` | **0/6** | 0/44 |
+| `coverage == 0` | 4/6 | 3/44 |
+
+Certainty carries no discriminating information — the probes abstained at
+certainty 0.5–0.7, the same band as the false abstains. The Jev `confidence`
+problem reproduced in the production model. The false-abstain set is also not
+stable across runs (only 4 of ~8 overlap between two runs), so half the refusals
+are coin flips.
+
+One real bug was found and fixed: **rule precedence**. The absence rules fired
+before the affirmative check, so g060 and g066 abstained at coverage 1.0,
+classification SUFFICIENT, `answerable=True`, certainty 0.9. A confident complete
+affirmative verdict now wins first.
+
+Decomposing the remaining false abstains: ~3–4 are retrieval misses where the
+gate correctly reports that the evidence is insufficient (g010, g055, g083 — the
+gold label says answerable but the system does not have the evidence), 2 are
+absence-regex false positives, the rest is grader noise.
+
+**Conclusion: the 6/6 refusal is substantially a property of the eval
+configuration — Jev as grader, dataset-supplied facts — not of the rule alone.
+With a production grader at a 10-chunk context, absence is not separable from
+retrieval failure.** `graph.py` is deliberately unchanged. The blocker for
+production safety is evidence availability, which is the same wall as Problem 2
+and is what the oracle bounds.
 
 ---
 

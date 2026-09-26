@@ -33,8 +33,10 @@ def is_answerable(case: dict[str, Any]) -> bool:
 
 
 def question_of(case_id: str, case: dict[str, Any], questions: dict[str, Any]) -> str:
+    if case.get("question"):
+        return str(case["question"])
     for arm in (*GATED_ARMS, *ARMS):
-        if arm in case["answers"] and case["answers"][arm].get("question"):
+        if arm in case.get("answers", {}) and case["answers"][arm].get("question"):
             return str(case["answers"][arm]["question"])
     return str(questions.get(case_id, {}).get("question", ""))
 
@@ -113,6 +115,7 @@ def main() -> None:
     parser.add_argument("--output", default=str(OUTPUT))
     parser.add_argument("--shuffle-seed", default=SHUFFLE_SEED)
     parser.add_argument("--only-arm", default="")
+    parser.add_argument("--arms", default="", help="comma-separated arm names when the benchmark has no meta.arms")
     args = parser.parse_args()
 
     data = json.loads(Path(args.benchmark).resolve().read_text(encoding="utf-8"))
@@ -120,7 +123,21 @@ def main() -> None:
         row["id"]: row
         for row in json.loads(DATASET.read_text(encoding="utf-8-sig"))["questions"]
     }
-    arms = tuple(data["meta"].get("arms") or ARMS)
+    meta = data.get("meta") or data
+    arms = tuple(name.strip() for name in args.arms.split(",") if name.strip()) if args.arms else ()
+    if not arms:
+        arms = tuple(meta.get("arms") or ())
+    if not arms:
+        arms = tuple(data["cases"][0]["answers"]) if data.get("cases") and data["cases"][0].get("answers") else ()
+
+    def answers_of(case: dict[str, Any]) -> dict[str, Any]:
+        if case.get("answers"):
+            return case["answers"]
+        if "answer" in case and len(arms) == 1:
+            return {arms[0]: case}
+        return {arm: case[arm] for arm in arms if arm in case}
+
+
     if args.only_arm:
         wanted_arm = args.only_arm.strip()
         if wanted_arm not in arms:
@@ -135,7 +152,7 @@ def main() -> None:
         label_by_arm = {arm: LABELS[index] for index, arm in enumerate(order)}
         arm_by_label = {label: arm for arm, label in label_by_arm.items()}
         presentation = {
-            label_by_arm[arm]: str(case["answers"][arm]["answer"] or "")
+            label_by_arm[arm]: str(answers_of(case)[arm].get("answer") or "")
             for arm in arms
         }
         if len(arms) == 1:
@@ -188,9 +205,9 @@ def main() -> None:
                     "unsupported": solo("unsupported"),
                     "refuses_when_unsupported": solo("refuses_when_unsupported"),
                     "is_best": None,
-                    "gate_blocked": bool(case["answers"][arm].get("gate_blocked")),
-                    "latency_s": case["answers"][arm].get("latency_s", 0.0),
-                    "n_chunks": case["answers"][arm].get("n_chunks", 0),
+                    "gate_blocked": bool(answers_of(case)[arm].get("gate_blocked")),
+                    "latency_s": answers_of(case)[arm].get("latency_s", 0.0),
+                    "n_chunks": answers_of(case)[arm].get("n_chunks", 0),
                 }
             }
         else:
@@ -216,9 +233,9 @@ def main() -> None:
                     "unsupported": score("unsupported"),
                     "refuses_when_unsupported": score("refuses_when_unsupported"),
                     "is_best": best_label == label,
-                    "gate_blocked": bool(case["answers"][arm].get("gate_blocked")),
-                    "latency_s": case["answers"][arm].get("latency_s", 0.0),
-                    "n_chunks": case["answers"][arm].get("n_chunks", 0),
+                    "gate_blocked": bool(answers_of(case)[arm].get("gate_blocked")),
+                    "latency_s": answers_of(case)[arm].get("latency_s", 0.0),
+                    "n_chunks": answers_of(case)[arm].get("n_chunks", 0),
                 }
         rows.append({
             "cid": case_id,
