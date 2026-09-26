@@ -241,6 +241,75 @@ does not match the current index. `--allow-stale-triage` overrides.
    their designated anchor is absent from context, and the oracle's detectable
    error rate is exactly 0.0000, so the corpus carries non-designated passages
    covering the same facts. Treat R@10 and answer quality as separate axes.
+10. **The web rescue path is unevaluated, and its config is unsafe**
+    (§8.6). It is the only production mechanism that can rescue a retrieval
+    miss, and the eval harness has never reached it. `web_page_chars` is dead
+    config: real searches return **~8.7k tokens**, twice the 20-chunk local
+    context that measured +0.087, with no provenance separation from book text.
+
+### 8.6 Web recovery probe — the path is not noise, and its config is not safe
+
+The CRAG web path (`rewrite_query → web_search`) is the only production
+mechanism designed to rescue a retrieval miss, and it had **zero** evaluation
+coverage: the harness routes on dataset labels, so `web_search` is reachable only
+from the AMBIGUOUS density verdict and is never hit. It also connects directly to
+the §8.1 failure — the F2 false abstains were cases where fact extraction reported
+coverage 0, which in production is exactly what would trigger the web branch.
+
+**Probe design.** Zero LLM spend. Drives the real `graph.web_search_docs` against
+every case whose required-fact anchors were absent from the frozen 10-chunk local
+context (13 cases, 26 missing facts, from the atomic judge's `anchor_in_context`
+flag rather than the older 2026-09-23 recall study — hence 13, not 14). Two query
+arms: **raw question** and **targeted** (the missing fact statements, the
+deterministic analogue of `rewrite_query_node`). Scored deterministically with
+`evidence_gate.overlaps` at floor 0.12 — no judge model. Cache cleared per call
+so the missing-`timelimit` cache key could not answer a different query shape.
+2.5s pacing; no rate limiting observed.
+
+| | raw question | targeted |
+|---|---|---|
+| searches OK | 13/13 | 13/13 |
+| case yield (≥1 hit) | 13/13 | 13/13 |
+| fact lexical recall @0.12 | 25/26 | **26/26** |
+| **verbatim anchor hit** | **0/26** | **0/26** |
+| chars per search | 25k | 34.6k (~8.7k tokens) |
+| max single page | 63,071 chars | 58,644 chars |
+
+**Finding 1 — the web path is not noise.** Every one of 13 retrieval-miss cases
+yielded lexically-matching web text, and targeted queries reached 26/26. This
+contradicts the expectation that web search retrieves noise for a closed-corpus
+textbook benchmark. Targeting helps recall, but both arms are already near
+ceiling on this metric.
+
+**Finding 2 — but this measures topical availability, not answer support.** A
+0.12 token-overlap floor is a weak bar: three facts clear it at 0.167, 0.200 and
+0.333, and an overlap of 1.00 on "A student model is trained on outputs from a
+larger teacher model" only means the page is *about* distillation. Nothing here
+establishes that the fetched text supports the proposition.
+
+**Finding 3 — 0/26 verbatim anchor hits is the decisive limitation.** These
+questions ask what *three specific books* say ("according to Bishop", "Which of
+Geron's ensemble methods explicitly fits..."). The open web does not contain those
+books' text, so web results will discuss K-means, EM or boosting in general rather
+than what Bishop or Geron wrote. High topical recall therefore does not make these
+questions answerable and may actively mislead. The web path is a topical safety
+net, not a book-grounded one.
+
+**Finding 4 — the token config is the real hazard, now quantified.**
+`web_page_chars=1500` is **never applied**: `_fetch_page_text` accepts `char_cap`
+and returns the full extracted text, and `_enrich` writes it into `page_content`
+untruncated. Real searches average **~8.7k tokens, about twice the 20-chunk local
+context** that just measured +0.087. Unbounded web text merged into the same
+context as book text, with no provenance separation, can plausibly crowd out the
+book evidence and *lower* `fact_coverage_macro`. A real 1500-char cap would have
+cost 2 of 25 raw-arm hits, so the intended cap is not obviously harmful on recall —
+only on context budget. This also falsifies the function's own docstring claim
+that a web merge "costs roughly one local chunk-batch of tokens".
+
+**Not yet done:** whether web context actually raises `fact_coverage_macro`. That
+needs gpt-4o-mini generation, so it waits for budget. A judge-only variant is
+affordable now — score the fetched web text as *evidence* against each missing
+fact, which measures support without any generation.
 
 ### 8.2 Oracle upper bound — retrieval is not the ceiling
 
