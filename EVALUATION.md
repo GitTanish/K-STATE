@@ -208,16 +208,16 @@ does not match the current index. `--allow-stale-triage` overrides.
 2. **Judge noise is the binding constraint on every answer metric.** ~₹6 per
    repeat; 8 repeats ≈ ₹51 drops the floor to ~0.028. Only worth spending once
    item 1 says there is a real effect to resolve.
-3. **Context *quantity* is the one input lever that moved the answer.** The
-   oracle result (§8.2) shows 10 retrieved chunks beat 1.7 gold chunks by 0.20
-   even when the gold is already present. Combined with anchor-text retrieval
-   (R@10 0.973) producing no gain, ranking is exhausted but context size is
-   untested. Try 10 → 20 chunks, ~₹9 per repeat.
+3. **Context size is now answered: no gain.** §8.3 measured 10 → 20 chunks at
+   +0.03, inside the noise floor. Only worth revisiting if the prompt or the
+   model changes, since the ceiling is a model/prompt property.
 4. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
    Budget-limited: 3970 ranks 8th in its per-fact list and round-robin
    interleaving across 2 facts cannot reach slot 8 in 10 chunks. Predicted before
    the run and confirmed: g083 scores 0.08–0.10 with retrieval, but 0.53 from the
    gold chunks alone — the clearest single case where retrieval is the limiter.
+   The 20-chunk run was meant to re-measure this and the budget cap killed g083
+   first; at 20 chunks the prioritized arm can reach per-fact rank 8.
 5. **Router-to-graph wiring — ANSWERED, and the answer is "not yet".** See §8.1.
 6. **g059 category label** is still `cross_document` although the case is now
    single-book, so per-category recall buckets describe the question rather than
@@ -252,18 +252,62 @@ Two conclusions, and the first is the one that matters:
    Bracketed from both sides, the 0.70–0.75 band looks like a property of the
    model reading the evidence plus the prompt. Further retrieval work is not
    justified by these numbers.
-2. **Context quantity is the one lever that moved the answer.** 10 retrieved
-   chunks beat 1.7 gold chunks by 0.20 *even when the gold is already among
-   them*. The extra retrieved chunks are not noise; the model needs surrounding
-   narrative to synthesise, not just the answer span. This is the opposite of the
-   "compress the context to the evidence" instinct and it is the most actionable
-   thing in this section.
+2. **Context needs to be sufficient, but more does not help.** Gold-only contexts
+   (1.70 chunks) are 0.20 *worse* than normal retrieval, but going the other way —
+   10 → 20 chunks — buys only +0.03, inside the noise floor (§8.3). The effect of
+   context is asymmetric: strip away the surrounding narrative and the model
+   cannot synthesise an answer, but past roughly 10 chunks there is no
+   measurable gain. This is the opposite of the "compress the context to the
+   evidence" instinct, and it also means the 0.70–0.85 band is not a context
+   problem.
 
 Caveat: the oracle is a **lower** bound, not an upper bound — it guarantees the
 evidence is present while stripping the context needed to use it. The true upper
 bound (gold injected into a full 10-chunk context) was not measured; the closest
 proxy is the anchor-text arm, which guarantees gold presence by query rather than
 by injection and showed no gain.
+
+### 8.3 Context size A/B — 10 chunks vs 20 chunks: no measurable gain
+
+Run after §8.2 predicted that more context would help. It did not.
+`aicredits:openai/gpt-4o-mini`, both arms judged in solo format with seed
+`solo-format-2026-09-26` so the comparison is paired and the 0.079 noise floor
+applies. `--top-k` now parameterises the budget; the FINAL context is `top_k + 5`,
+so the treatment is a mean of 20.4 chunks against 10.4.
+
+| Arm | n | 10 chunks | 20 chunks | Paired Δ | Better / worse / tied (>0.1) |
+|---|---|---|---|---|---|
+| baseline | 33 | 0.8203 | 0.8458 | **+0.0255** | 5 / 1 / 27 |
+| prioritized | 33 | 0.8106 | 0.8185 | **+0.0079** | 4 / 4 / 25 |
+
+Both deltas are **inside the 0.079 noise floor**. The baseline's 5:1 win/loss
+split is the only encouraging signal and it is not significant on 6 discordant
+pairs. Conclusion: doubling the context buys at most ~0.03, which would cost
+~₹9 per repeat and ~8 repeats (~₹51) to resolve against a 0.079 floor. Not worth
+pursuing. §8.2's "context quantity is the lever" reading was an over-claim; the
+correct reading is that context only has to be *sufficient*.
+
+**This corrects §8.2.** The −0.20 from gold-only contexts is real, but it is
+evidence that the model needs surrounding narrative, not evidence that more
+context helps. Both experiments point at the same conclusion from opposite
+directions: the answer metric is a property of the model reading the evidence
+plus the prompt, and neither retrieval nor context size is the limiter.
+
+**Caveats on this run, stated plainly:**
+
+- **Coverage is 33 of 44 answerable cases (75%).** The AICredits per-key
+  cumulative cap returned HTTP 402 partway through the second shard, degrading 11
+  cases (g067–g076, g083) to single-stage generation. Those 11 are excluded so
+  the comparison is against clean two-stage answers only, and every comparison is
+  restricted to the 33 cases measured at *both* sizes. The excluded 11 include
+  the hardest retrieval-miss cases, which is why the 10-chunk baseline reads
+  0.8203 here versus 0.774 on the full 44 — the paired deltas are valid, the
+  absolute levels are not comparable to the full-set numbers.
+- **Measurement trap worth remembering:** the blind judge assigns a `correct`
+  score to *refused* unanswerable cases too (g077 scores 0.93 on a refusal). Any
+  per-arm answerable metric must filter on `answerable_expected`, not on a null
+  or zero `correct` value. An unfiltered run silently inflates n from 33 to 39
+  and mixes refusals into the answer-quality mean.
 
 ### 8.1 Production abstention wiring (F1/F2) — measured, not shipped
 

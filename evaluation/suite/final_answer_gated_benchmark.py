@@ -138,12 +138,14 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
                 record["gold_anchors"] = stored[index].get("gold_anchors") or []
             fact_records.append(record)
         facts = statements
-        base_docs = hybrid_retriever.hybrid_search(question["question"], k=TOP_K)[:TOP_K]
+        top_k = args.top_k or TOP_K
+        per_fact_k = max(PER_FACT_K, top_k)
+        base_docs = hybrid_retriever.hybrid_search(question["question"], k=top_k)[:top_k]
         fact_docs = [
-            hybrid_retriever.hybrid_search(fact_query(question, fact), k=PER_FACT_K)[:PER_FACT_K]
+            hybrid_retriever.hybrid_search(fact_query(question, fact), k=per_fact_k)[:per_fact_k]
             for fact in fact_records
         ]
-        prioritized_docs = hybrid_order(fact_docs, base_docs, TOP_K)
+        prioritized_docs = hybrid_order(fact_docs, base_docs, top_k)
         gate = triage_by_cid.get(qid)
         if gate is None:
             raise SystemExit(f"no triage row for {qid}; the gate is mandatory")
@@ -154,27 +156,25 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         corrective_query = (
             f"{question['question']} -- " + " ".join(missing) if missing else question["question"]
         )
-        corrective_docs = hybrid_retriever.hybrid_search(corrective_query, k=TOP_K)[:TOP_K]
+        corrective_docs = hybrid_retriever.hybrid_search(corrective_query, k=top_k)[:top_k]
         corrective_fact_docs = [
-            hybrid_retriever.hybrid_search(fact_query({"question": corrective_query}, fact), k=PER_FACT_K)[:PER_FACT_K]
+            hybrid_retriever.hybrid_search(fact_query({"question": corrective_query}, fact), k=per_fact_k)[:per_fact_k]
             for fact in fact_records
         ]
         anchor_fact_docs = [
-            hybrid_retriever.hybrid_search(anchor_query(question, fact), k=PER_FACT_K)[:PER_FACT_K]
+            hybrid_retriever.hybrid_search(anchor_query(question, fact), k=per_fact_k)[:per_fact_k]
             for fact in fact_records
         ]
         corrective_anchor_docs = [
-            hybrid_retriever.hybrid_search(
-                anchor_query({"question": corrective_query}, fact), k=PER_FACT_K
-            )[:PER_FACT_K]
+            hybrid_retriever.hybrid_search(anchor_query({"question": corrective_query}, fact), k=per_fact_k)[:per_fact_k]
             for fact in fact_records
         ]
         arm_docs_all = {
             "baseline": base_docs,
             "prioritized": prioritized_docs,
-            "corrective_prioritized": hybrid_order(corrective_fact_docs, corrective_docs, TOP_K),
-            "anchor_prioritized": hybrid_order(anchor_fact_docs, base_docs, TOP_K),
-            "anchor_corrective_prioritized": hybrid_order(corrective_anchor_docs, corrective_docs, TOP_K),
+            "corrective_prioritized": hybrid_order(corrective_fact_docs, corrective_docs, top_k),
+            "anchor_prioritized": hybrid_order(anchor_fact_docs, base_docs, top_k),
+            "anchor_corrective_prioritized": hybrid_order(corrective_anchor_docs, corrective_docs, top_k),
         }
         if args.arms:
             selected = [name.strip() for name in args.arms.split(",") if name.strip()]
@@ -239,7 +239,7 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
                 }
                 continue
             if decision == "RETRY_LOCAL" and arm in ("baseline", "prioritized"):
-                arm_docs_used = stable_union(docs, corrective_docs)[: TOP_K + 5]
+                arm_docs_used = stable_union(docs, corrective_docs)[: top_k + 5]
             else:
                 arm_docs_used = docs
             result = await run_arm(graph_module, question["question"], list(arm_docs_used), arm)
@@ -268,7 +268,8 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             "mode": "gated_final_answer_benchmark",
             "model": args.model,
             "pace_seconds": args.pace,
-            "top_k": TOP_K,
+            "top_k": args.top_k or TOP_K,
+            "per_fact_k": max(PER_FACT_K, args.top_k or TOP_K),
             "per_fact_k": PER_FACT_K,
             "arms": list(arm_docs.keys()),
             "gate_capture": str(triage_path.relative_to(ROOT)).replace("\\", "/"),
@@ -346,6 +347,7 @@ def main() -> None:
     parser.add_argument("--pace", type=float, default=0.0)
     parser.add_argument("--triage", default=str(TRIAGE))
     parser.add_argument("--arms", default="")
+    parser.add_argument("--top-k", type=int, default=0, help="override the context budget in chunks (default 10)")
     parser.add_argument("--dry-run", action="store_true", help="build contexts and gate decisions, make no LLM calls")
     parser.add_argument("--enforce-zero-coverage", action="store_true")
     parser.add_argument("--allow-stale-triage", action="store_true")
