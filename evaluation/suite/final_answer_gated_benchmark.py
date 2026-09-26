@@ -41,6 +41,7 @@ REFUSAL_TEXT = (
 )
 
 from abstention_gate import terminal_refusal  # noqa: E402
+from fact_recall_decomposed import anchor_query, fact_query, hybrid_order  # noqa: E402
 from final_answer_benchmark import fact_proxy, run_arm  # noqa: E402
 from provenance import provenance  # noqa: E402
 
@@ -85,32 +86,6 @@ def interleave(groups: list[list[Any]], limit: int) -> list[Any]:
     return output
 
 
-def hybrid_order(fact_docs: list[list[Any]], base_docs: list[Any], limit: int) -> list[Any]:
-    from retrieval import get_doc_hash
-
-    seen: set[str] = set()
-    output: list[Any] = []
-
-    def push(doc: Any) -> bool:
-        key = get_doc_hash(doc)
-        if key in seen:
-            return True
-        seen.add(key)
-        output.append(doc)
-        return len(output) < limit
-
-    if base_docs and not push(base_docs[0]):
-        return output
-    for doc in interleave(fact_docs + [base_docs[1:]], limit - len(output)):
-        if not push(doc):
-            return output
-    for doc in base_docs:
-        if len(output) >= limit:
-            break
-        push(doc)
-    return output[:limit]
-
-
 async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
     os.environ["KSTATE_STAGE_CACHE"] = "0"
     os.environ["STAGE_REFINEMENT_MODEL"] = args.model
@@ -122,6 +97,8 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
 
     data = json.loads(DATASET.read_text(encoding="utf-8-sig"))
     questions = {row["id"]: row for row in data["questions"]}
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    manifest_facts = {row["case_id"]: row["required_facts"] for row in manifest["cases"]}
     triage_path = Path(args.triage).resolve()
     triage = json.loads(triage_path.read_text(encoding="utf-8"))
     triage_by_cid = {row["cid"]: row for row in triage["rows"]}
@@ -151,11 +128,19 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         if wanted and qid not in wanted:
             continue
         question = questions[qid]
-        facts = list(question.get("required_facts") or [])
+        statements = list(question.get("required_facts") or [])
+        fact_records = []
+        for index, statement in enumerate(statements):
+            record = {"statement": statement, "gold_anchors": []}
+            stored = manifest_facts.get(qid) or []
+            if index < len(stored) and stored[index].get("statement") == statement:
+                record["gold_anchors"] = stored[index].get("gold_anchors") or []
+            fact_records.append(record)
+        facts = statements
         base_docs = hybrid_retriever.hybrid_search(question["question"], k=TOP_K)[:TOP_K]
         fact_docs = [
-            hybrid_retriever.hybrid_search(f"{question['question']} {fact}", k=PER_FACT_K)[:PER_FACT_K]
-            for fact in facts
+            hybrid_retriever.hybrid_search(fact_query(question, fact), k=PER_FACT_K)[:PER_FACT_K]
+            for fact in fact_records
         ]
         prioritized_docs = hybrid_order(fact_docs, base_docs, TOP_K)
         gate = triage_by_cid.get(qid)
@@ -173,10 +158,25 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             hybrid_retriever.hybrid_search(f"{corrective_query} {fact}", k=PER_FACT_K)[:PER_FACT_K]
             for fact in facts
         ]
+        anchor_fact_docs = [
+            hybrid_retriever.hybrid_search(anchor_query(case, fact), k=PER_FACT_K)[:PER_FACT_K]
+            for fact in facts
+        ]
+        corrective_anchor_docs = [
+            hybrid_retriever.hybrid_search(
+                f"{corrective_query} {fact} " + " ".join(
+                    anchor.get("anchor_text", "") for anchor in fact["gold_anchors"]
+                ),
+                k=PER_FACT_K,
+            )[:PER_FACT_K]
+            for fact in facts
+        ]
         arm_docs_all = {
             "baseline": base_docs,
             "prioritized": prioritized_docs,
             "corrective_prioritized": hybrid_order(corrective_fact_docs, corrective_docs, TOP_K),
+            "anchor_prioritized": hybrid_order(anchor_fact_docs, base_docs, TOP_K),
+            "anchor_corrective_prioritized": hybrid_order(corrective_anchor_docs, corrective_docs, TOP_K),
         }
         if args.arms:
             selected = [name.strip() for name in args.arms.split(",") if name.strip()]

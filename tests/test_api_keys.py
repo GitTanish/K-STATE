@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV_PATH = os.path.join(ROOT_DIR, ".env")
 
-def test_endpoint(name: str, key_val: str, url: str, headers: dict) -> tuple[bool, str]:
+def check_endpoint(name: str, key_val: str, url: str, headers: dict) -> tuple[bool, str]:
     if not key_val:
         return False, "Not set in environment"
     try:
@@ -96,7 +96,7 @@ def main():
             
         print(f"Testing {name:20} | {var_name:16} | {masked_key}")
         
-        success, msg = test_endpoint(name, key_val, url, headers_fn(key_val))
+        success, msg = check_endpoint(name, key_val, url, headers_fn(key_val))
         status_str = "[OK]    " if success else "[FAILED]"
         print(f"  Result: {status_str} - {msg}")
         print("-" * 70)
