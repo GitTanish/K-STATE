@@ -31,6 +31,7 @@ if str(ROOT / "evaluation" / "suite") not in sys.path:
     sys.path.insert(0, str(ROOT / "evaluation" / "suite"))
 
 DATASET = ROOT / "evaluation" / "datasets" / "books_v2.json"
+MANIFEST = ROOT / "evaluation" / "datasets" / "fact_manifest.json"
 TRIAGE = ROOT / "evaluation" / "results" / "books_v2_triage_jev_2026-09-25_21-23-01.json"
 OUTPUT = ROOT / "evaluation" / "results" / "final_answer_gated_benchmark_2026-09-23.json"
 TOP_K = 10
@@ -155,21 +156,18 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         )
         corrective_docs = hybrid_retriever.hybrid_search(corrective_query, k=TOP_K)[:TOP_K]
         corrective_fact_docs = [
-            hybrid_retriever.hybrid_search(f"{corrective_query} {fact}", k=PER_FACT_K)[:PER_FACT_K]
-            for fact in facts
+            hybrid_retriever.hybrid_search(fact_query({"question": corrective_query}, fact), k=PER_FACT_K)[:PER_FACT_K]
+            for fact in fact_records
         ]
         anchor_fact_docs = [
-            hybrid_retriever.hybrid_search(anchor_query(case, fact), k=PER_FACT_K)[:PER_FACT_K]
-            for fact in facts
+            hybrid_retriever.hybrid_search(anchor_query(question, fact), k=PER_FACT_K)[:PER_FACT_K]
+            for fact in fact_records
         ]
         corrective_anchor_docs = [
             hybrid_retriever.hybrid_search(
-                f"{corrective_query} {fact} " + " ".join(
-                    anchor.get("anchor_text", "") for anchor in fact["gold_anchors"]
-                ),
-                k=PER_FACT_K,
+                anchor_query({"question": corrective_query}, fact), k=PER_FACT_K
             )[:PER_FACT_K]
-            for fact in facts
+            for fact in fact_records
         ]
         arm_docs_all = {
             "baseline": base_docs,
@@ -206,6 +204,23 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             "answers": {},
         }
         for arm, docs in arm_docs.items():
+            if args.dry_run:
+                row["answers"][arm] = {
+                    "arm": arm,
+                    "gate_blocked": bool(refuse),
+                    "gate_decision": decision,
+                    "refusal_reason": refusal_reason,
+                    "n_chunks": len(docs),
+                    "answer": "",
+                    "refused": bool(refuse),
+                    "generation_calls": 0,
+                    "quality_eligible": False,
+                    "error": "",
+                    "latency_s": 0.0,
+                    "usage": {"prompt": 0, "completion": 0, "total": 0},
+                    "candidate_ids": [chunk_id_by_hash.get(get_doc_hash(doc), "") for doc in docs],
+                }
+                continue
             if refuse:
                 row["answers"][arm] = {
                     "arm": arm,
@@ -331,6 +346,7 @@ def main() -> None:
     parser.add_argument("--pace", type=float, default=0.0)
     parser.add_argument("--triage", default=str(TRIAGE))
     parser.add_argument("--arms", default="")
+    parser.add_argument("--dry-run", action="store_true", help="build contexts and gate decisions, make no LLM calls")
     parser.add_argument("--enforce-zero-coverage", action="store_true")
     parser.add_argument("--allow-stale-triage", action="store_true")
     parser.add_argument("--output", default=str(OUTPUT))
