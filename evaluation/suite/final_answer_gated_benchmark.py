@@ -36,6 +36,39 @@ TRIAGE = ROOT / "evaluation" / "results" / "books_v2_triage_jev_2026-09-25_21-23
 OUTPUT = ROOT / "evaluation" / "results" / "final_answer_gated_benchmark_2026-09-23.json"
 TOP_K = 10
 PER_FACT_K = 10
+
+# --- Cost control -----------------------------------------------------------
+# Measured from the frozen 3-arm 10-chunk run (313,750 prompt + 26,959
+# completion tokens = INR 6.37 at these rates, which reconciles with the
+# previously quoted ~6.4). Tokens are the router-level usage diff, so they cover
+# BOTH the refine and generate calls; `generation_calls` counts pipeline
+# invocations, not LLM calls, and must not be used for budgeting.
+PROMPT_INR_PER_TOKEN = 15.12 / 1_000_000
+COMPLETION_INR_PER_TOKEN = 60.49 / 1_000_000
+MEASURED_PROMPT_TOKENS_AT_TOP10 = 2377
+MEASURED_COMPLETION_TOKENS = 204
+MEASURED_TOKENS_PER_CHUNK = 261.4
+# A run that is projected above this refuses to start unless the operator raises
+# it explicitly. Real credits, so the default is a ceiling, not a suggestion.
+DEFAULT_MAX_COST_INR = 10.0
+
+
+def project_cost_inr(n_generations: int, top_k: int) -> dict[str, Any]:
+    """Project spend from measured per-case token usage."""
+    per_case_prompt = MEASURED_PROMPT_TOKENS_AT_TOP10 + (top_k - 10) * MEASURED_TOKENS_PER_CHUNK
+    prompt = n_generations * per_case_prompt
+    completion = n_generations * MEASURED_COMPLETION_TOKENS
+    return {
+        "n_generations": n_generations,
+        "top_k": top_k,
+        "prompt_tokens": int(prompt),
+        "completion_tokens": int(completion),
+        "prompt_inr": round(prompt * PROMPT_INR_PER_TOKEN, 2),
+        "completion_inr": round(completion * COMPLETION_INR_PER_TOKEN, 2),
+        "total_inr": round(
+            prompt * PROMPT_INR_PER_TOKEN + completion * COMPLETION_INR_PER_TOKEN, 2
+        ),
+    }
 REFUSAL_TEXT = (
     "I can't answer this from the provided sources. The specific value or comparison this "
     "question asks for is not present in the retrieved material, so any answer would be a guess."
@@ -123,6 +156,49 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
     }
 
     wanted = {item.strip() for item in args.only.split(",") if item.strip()} if args.only else None
+
+    # --- Cost preflight -----------------------------------------------------
+    # Runs before any generation call. Refuses to start when the projection
+    # exceeds the operator's ceiling, because these are real credits and a
+    # partial run that silently degrades is worse than no run.
+    if args.dry_run:
+        target_qids = sorted(questions) if wanted is None else [q for q in sorted(questions) if q in wanted]
+    else:
+        target_qids = sorted(questions) if wanted is None else [q for q in sorted(questions) if q in wanted]
+    n_refused = sum(
+        1
+        for qid in target_qids
+        if qid in triage_by_cid
+        and terminal_refusal(triage_by_cid[qid], enforce_zero_coverage=args.enforce_zero_coverage)[0]
+    )
+    n_answerable = len(target_qids) - n_refused
+    if args.arms:
+        planned_arms = [name.strip() for name in args.arms.split(",") if name.strip()]
+    else:
+        planned_arms = ["baseline", "prioritized", "corrective_prioritized"]
+    projection = project_cost_inr(n_answerable * len(planned_arms), args.top_k or TOP_K)
+    projection.update({
+        "cases_selected": len(target_qids),
+        "cases_answerable": n_answerable,
+        "cases_refused_without_generation": n_refused,
+        "arms": planned_arms,
+        "max_cost_inr": args.max_cost_inr,
+    })
+    print(
+        f"COST PREFLIGHT: {projection['n_generations']} generations "
+        f"({n_answerable} answerable x {len(planned_arms)} arms, {n_refused} refused with no call), "
+        f"top_k={projection['top_k']} -> "
+        f"{projection['prompt_tokens']:,} prompt + {projection['completion_tokens']:,} completion "
+        f"= INR {projection['total_inr']:.2f} (ceiling INR {args.max_cost_inr:.2f})",
+        flush=True,
+    )
+    if not args.dry_run and projection["total_inr"] > args.max_cost_inr:
+        raise SystemExit(
+            f"REFUSING TO START: projected INR {projection['total_inr']:.2f} exceeds the "
+            f"ceiling of INR {args.max_cost_inr:.2f}. Raise --max-cost-inr to authorise it, "
+            f"or reduce --arms / --only / --top-k."
+        )
+
     cases: list[dict[str, Any]] = []
     started = time.perf_counter()
     for index, qid in enumerate(sorted(questions), 1):
@@ -243,6 +319,18 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             else:
                 arm_docs_used = docs
             result = await run_arm(graph_module, question["question"], list(arm_docs_used), arm)
+            # Fail fast on a cumulative-budget 402. The refine node degrades to a
+            # truncated context and the run continues, which previously cost 11
+            # answers silently before anyone noticed. Real credits: stop instead.
+            for err in result.get("provider_errors") or []:
+                message = str(err.get("message", ""))
+                if "402" in message or "insufficient_quota" in message:
+                    raise SystemExit(
+                        "ABORTING: provider reported HTTP 402 insufficient_quota "
+                        f"(stage={err.get('stage')}). The run is incomplete and was not "
+                        "written as if it were complete. Re-run after the budget resets; "
+                        "shard with --only to spread the cost."
+                    )
             result["gate_blocked"] = False
             result["gate_decision"] = decision
             result["refused"] = False
@@ -270,8 +358,8 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             "pace_seconds": args.pace,
             "top_k": args.top_k or TOP_K,
             "per_fact_k": max(PER_FACT_K, args.top_k or TOP_K),
-            "per_fact_k": PER_FACT_K,
             "arms": list(arm_docs.keys()),
+            "cost_projection": projection,
             "gate_capture": str(triage_path.relative_to(ROOT)).replace("\\", "/"),
             "gate_capture_sha256": digest(triage_path),
             "gate_fingerprint_match": fingerprint_match,
@@ -347,6 +435,8 @@ def main() -> None:
     parser.add_argument("--pace", type=float, default=0.0)
     parser.add_argument("--triage", default=str(TRIAGE))
     parser.add_argument("--arms", default="")
+    parser.add_argument("--max-cost-inr", type=float, default=DEFAULT_MAX_COST_INR,
+                        help="refuse to start if projected spend exceeds this many INR")
     parser.add_argument("--top-k", type=int, default=0, help="override the context budget in chunks (default 10)")
     parser.add_argument("--dry-run", action="store_true", help="build contexts and gate decisions, make no LLM calls")
     parser.add_argument("--enforce-zero-coverage", action="store_true")
