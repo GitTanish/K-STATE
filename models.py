@@ -81,6 +81,27 @@ class ContextEvaluationStatus(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0)
 
 
+class FactVerdict(BaseModel):
+    """Per-fact support judgement for the production abstention gate."""
+    fact: str = Field(..., description="The required fact exactly as derived from the question.")
+    supported: bool = Field(..., description="Does the supplied evidence state or entail this fact?")
+    contradicted: bool = Field(..., description="Does the evidence state the opposite of this fact?")
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Confidence in this fact's judgement.")
+    reason: str = Field(..., max_length=120, description="Short justification, under 15 words.")
+
+
+class FactSupportReport(BaseModel):
+    """Evidence-set judgement used by the abstention rule ladder.
+
+    The classification lexicon matches the D-050 interface so the same rule
+    semantics apply whether the grader is the eval judge or the production model.
+    """
+    verdicts: List[FactVerdict]
+    classification: Literal["SUFFICIENT", "INSUFFICIENT", "IRRELEVANT", "UNKNOWN", "CONTRADICTED"]
+    answerable: bool = Field(..., description="Is the answerable-from-this-evidence answer, not support of absence?")
+    certainty: float = Field(..., ge=0.0, le=1.0)
+
+
 class RequiredFacts(BaseModel):
     """Atomic facts a question requires before an answer can be trusted.
 
