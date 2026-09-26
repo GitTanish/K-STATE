@@ -53,6 +53,9 @@ JUDGE_MODEL = os.getenv("JEV_MODEL", "jev-1.13.0")
 STATES = ("supported", "missing", "contradicted")
 # Tie-break precedence: a tie must never manufacture credit.
 TIE_PRECEDENCE = {"contradicted": 2, "missing": 1, "supported": 0}
+# Retrieved context is truncated before judging so a large-context arm cannot
+# blow the judge prompt. Truncation is recorded, never silent.
+MAX_CONTEXT_CHARS = 16000
 
 _local = threading.local()
 
@@ -83,7 +86,8 @@ def load_labels() -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]]]:
     return questions, facts
 
 
-def build_state(question: str, statements: list[str], answer: str) -> str:
+def build_state(question: str, statements: list[str], answer: str,
+                context: str = "") -> str:
     lines = [
         f"Question: {question}",
         "",
@@ -94,11 +98,17 @@ def build_state(question: str, statements: list[str], answer: str) -> str:
     ]
     for index, statement in enumerate(statements, start=1):
         lines.append(f"{index}. {statement}")
+    if context:
+        lines += [
+            "",
+            "=== RETRIEVED CONTEXT (the only evidence the answerer could see) ===",
+            context,
+        ]
     lines += ["", "Candidate answer:", answer.strip()]
     return "\n".join(lines)
 
 
-def build_questions(statements: list[str]) -> dict[str, Any]:
+def build_questions(statements: list[str], with_context: bool) -> dict[str, Any]:
     questions: dict[str, Any] = {}
     for index, statement in enumerate(statements, start=1):
         questions[f"fact_{index}"] = {
@@ -113,18 +123,49 @@ def build_questions(statements: list[str]) -> dict[str, Any]:
                 "contradicted": "The answer asserts something that conflicts with this fact.",
             },
         }
-    questions["unsupported_specific_claim"] = {
-        "type": "choice",
-        "instructions": (
-            "Does the candidate answer assert a specific claim that is NOT supported by the "
-            "required facts above and the source books? Judge only claims that go beyond the "
-            "required facts."
-        ),
-        "criteria": {
-            "no": "Every specific claim in the answer is supported by the required facts.",
-            "yes": "The answer asserts at least one specific claim beyond what the facts support.",
-        },
-    }
+    if with_context:
+        # Faithfulness, not gold-alignment. Without the context the judge scores
+        # the answer against the required facts alone, which penalises any correct
+        # elaboration drawn from retrieved-but-ungold text and conflates retriever
+        # omission with generator hallucination. EVALUATION.md 8.2.
+        questions["unsupported_specific_claim"] = {
+            "type": "choice",
+            "instructions": (
+                "Does the candidate answer assert a specific claim that the RETRIEVED CONTEXT "
+                "does not support? Judge against the retrieved context only, not against the "
+                "required facts and not against outside knowledge. A claim is supported if the "
+                "context states it or clearly entails it. Extra explanation that follows from "
+                "supported content is NOT an unsupported claim."
+            ),
+            "criteria": {
+                "no": "Every specific claim in the answer is supported by the retrieved context.",
+                "yes": "The answer asserts at least one specific claim the retrieved context does not support.",
+            },
+        }
+        questions["contradicts_context"] = {
+            "type": "choice",
+            "instructions": (
+                "Does the candidate answer assert something that CONFLICTS with the retrieved "
+                "context, rather than merely adding unsupported detail?"
+            ),
+            "criteria": {
+                "no": "The answer does not conflict with the retrieved context.",
+                "yes": "The answer states something the retrieved context contradicts.",
+            },
+        }
+    else:
+        questions["unsupported_specific_claim"] = {
+            "type": "choice",
+            "instructions": (
+                "Does the candidate answer assert a specific claim that is NOT supported by the "
+                "required facts above and the source books? Judge only claims that go beyond the "
+                "required facts."
+            ),
+            "criteria": {
+                "no": "Every specific claim in the answer is supported by the required facts.",
+                "yes": "The answer asserts at least one specific claim beyond what the facts support.",
+            },
+        }
     return questions
 
 
@@ -160,10 +201,12 @@ def mode_vote(labels: list[str]) -> tuple[str, float]:
 
 
 def judge_case_arm(case_id: str, arm: str, answer: str, candidate_ids: list[str],
-                   question: str, facts: list[dict[str, Any]], k: int) -> dict[str, Any]:
+                   question: str, facts: list[dict[str, Any]], k: int,
+                   context: str = "") -> dict[str, Any]:
     statements = [f["statement"] for f in facts]
-    state = build_state(question, statements, answer)
-    questions = build_questions(statements)
+    with_context = bool(context)
+    state = build_state(question, statements, answer, context)
+    questions = build_questions(statements, with_context)
 
     samples: list[dict[str, Any]] = []
     for _ in range(k):
@@ -194,6 +237,14 @@ def judge_case_arm(case_id: str, arm: str, answer: str, candidate_ids: list[str]
     if unsupported_yes * 2 == len(unsupported_votes) and unsupported_votes:
         unsupported = "yes"  # tie -> conservative
 
+    contradicts = None
+    if with_context:
+        conflict_votes = [choice_of(sample.get("contradicts_context")) for sample in samples]
+        yes = sum(1 for vote in conflict_votes if vote == "yes")
+        contradicts = "yes" if yes * 2 > len(conflict_votes) else "no"
+        if yes * 2 == len(conflict_votes) and conflict_votes:
+            contradicts = "yes"
+
     n = len(per_fact)
     supported = sum(1 for f in per_fact if f["state"] == "supported")
     contradicted = sum(1 for f in per_fact if f["state"] == "contradicted")
@@ -205,6 +256,9 @@ def judge_case_arm(case_id: str, arm: str, answer: str, candidate_ids: list[str]
         "full_coverage": bool(n and supported == n),
         "any_contradiction": contradicted > 0,
         "unsupported_claim": unsupported,
+        "contradicts_context": contradicts,
+        "judged_with_context": with_context,
+        "context_chars": len(context),
         "n_samples_collected": len(samples),
         "all_samples_agree": all(len(f["distinct_labels"]) <= 1 for f in per_fact),
         "mean_mode_share": round(sum(f["mode_share"] for f in per_fact) / n, 4) if n else None,
@@ -232,6 +286,7 @@ def summarize(rows: list[dict[str, Any]], unanswerable: list[dict[str, Any]]) ->
         "full_coverage_rate": round(sum(r["full_coverage"] for r in rows) / len(rows), 4),
         "contradiction_rate": round(sum(r["any_contradiction"] for r in rows) / len(rows), 4),
         "unsupported_rate": round(sum(r["unsupported_claim"] == "yes" for r in rows) / len(rows), 4),
+        "unsupported_rate_valid": all(r.get("judged_with_context") for r in rows),
         "case_agreement": round(sum(r["all_samples_agree"] for r in rows) / len(rows), 4),
         "mean_fact_mode_share": round(
             sum(f["mode_share"] for r in rows for f in r["per_fact"]) / facts_total, 4
@@ -244,7 +299,32 @@ def summarize(rows: list[dict[str, Any]], unanswerable: list[dict[str, Any]]) ->
             "detectable_error_rate": round(
                 sup_no_anchor / supported_facts, 4) if supported_facts else None,
         },
+        # Separates the two failure modes the old conflated metric merged:
+        # did the retriever fail to surface the fact, or did the answerer have
+        # it and not use it?
+        "retrieval_vs_generation": {
+            "used_what_it_had": sum(
+                1 for r in rows for f in r["per_fact"]
+                if f["anchor_in_context"] and f["state"] == "supported"),
+            "generator_failure": sum(
+                1 for r in rows for f in r["per_fact"]
+                if f["anchor_in_context"] and f["state"] == "missing"),
+            "retriever_omission": sum(
+                1 for r in rows for f in r["per_fact"]
+                if not f["anchor_in_context"] and f["state"] == "missing"),
+            "paraphrase_or_judge_error": sum(
+                1 for r in rows for f in r["per_fact"]
+                if not f["anchor_in_context"] and f["state"] == "supported"),
+            "anchor_present_and_contradicted": sum(
+                1 for r in rows for f in r["per_fact"]
+                if f["anchor_in_context"] and f["state"] == "contradicted"),
+        },
     }
+    conflicts = [r for r in rows if r.get("contradicts_context") is not None]
+    if conflicts:
+        summary["contradicts_context_rate"] = round(
+            sum(r["contradicts_context"] == "yes" for r in conflicts) / len(conflicts), 4
+        )
     if unanswerable:
         refused = sum(1 for u in unanswerable if u["refused"])
         summary["unanswerable"] = {
@@ -279,10 +359,10 @@ def arms_of(data: dict[str, Any]) -> list[str]:
 
 
 def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str, list[dict[str, Any]]],
-                 k: int, workers: int, cache: dict[str, Any]) -> dict[str, Any]:
+                 k: int, workers: int, cache: dict[str, Any], include_context: bool = False) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
     arms = arms_of(data)
-    jobs: list[tuple[str, str, str, list[str], str, list[dict[str, Any]]]] = []
+    jobs: list[tuple[str, str, str, list[str], str, list[dict[str, Any]], str]] = []
     unanswerable: list[dict[str, Any]] = []
 
     for case in data["cases"]:
@@ -300,11 +380,15 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
             facts = facts_by_case.get(case_id) or []
             if not facts:
                 continue
+            context = ""
+            if include_context:
+                raw = str(answer.get("context") or "")
+                context = raw[:MAX_CONTEXT_CHARS]
             jobs.append((
                 case_id, arm, str(answer["answer"]),
                 list(answer.get("candidate_ids") or []),
                 str(answer.get("question") or meta.get("question", "")),
-                facts,
+                facts, context,
             ))
 
     print(f"\n=== {path.name}")
@@ -316,13 +400,13 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
     lock = threading.Lock()
 
     def work(job):
-        case_id, arm, answer, candidate_ids, question, facts = job
-        key = f"{path.name}|{case_id}|{arm}|{k}"
+        case_id, arm, answer, candidate_ids, question, facts, context = job
+        key = f"{path.name}|{case_id}|{arm}|{k}|ctx={int(include_context)}"
         with lock:
             hit = cache.get(key)
         if hit is not None:
             return hit
-        row = judge_case_arm(case_id, arm, answer, candidate_ids, question, facts, k)
+        row = judge_case_arm(case_id, arm, answer, candidate_ids, question, facts, k, context)
         with lock:
             cache[key] = row
         return row
@@ -347,6 +431,7 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
         "judge_model": JUDGE_MODEL,
         "k_samples": k,
         "metric": "atomic_fact_judge_v1 (see evaluation/JUDGE_PROTOCOL.md section 0)",
+        "judged_with_context": include_context,
         "arms": arms,
         "by_arm": by_arm,
         "overall": overall,
@@ -358,6 +443,9 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifacts", nargs="+", required=True)
+    parser.add_argument("--include-context", action="store_true",
+                        help="supply the retrieved context so unsupported_rate becomes a "
+                             "faithfulness metric rather than a gold-alignment proxy")
     parser.add_argument("--k", type=int, default=3)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out-dir", default=str(RESULTS))
@@ -379,7 +467,7 @@ def main() -> None:
         path = Path(name)
         if not path.is_absolute():
             path = RESULTS / name
-        report = run_artifact(path, questions, facts_by_case, args.k, args.workers, cache)
+        report = run_artifact(path, questions, facts_by_case, args.k, args.workers, cache, args.include_context)
         out_path = out_dir / f"atomic_{path.stem}.json"
         # Cache first: a failed output write must never discard paid-for calls.
         cache_path.write_text(json.dumps(cache, indent=2), encoding="utf-8")

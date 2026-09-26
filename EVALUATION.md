@@ -204,52 +204,188 @@ does not match the current index. `--allow-stale-triage` overrides.
 
 ## 8. Open items, ranked
 
-1. **Oracle upper bound — DONE, and the ceiling is context, not retrieval.**
-   `evaluation/JUDGE_PROTOCOL.md` §8.3: on the locked atomic metric the gold-only
-   oracle is the **worst** arm measured (0.6989 vs 0.7311 for ordinary retrieval)
-   and 20 chunks is the **best** (0.8182). Both reverse earlier readings taken on
-   the noisy metric. See §8.2 and §8.3.
-2. **Judge noise — SOLVED.** Replaced the holistic `correct` score with per-fact
-   categorical judgments aggregated in Python (`evaluation/JUDGE_PROTOCOL.md`).
-   Arm-mean drift fell from up to 0.047 to 0.008-0.019, case agreement is
-   0.88-0.98, and rescoring any artifact costs judge calls only, never
-   generation. Judge model pinned to the verified `jev-1.13.0`; every
-   `typesafe/`-prefixed variant returns HTTP 400 on this endpoint.
-3. **`corrective_prioritized` is the strongest arm, not the weakest**
-   (`JUDGE_PROTOCOL.md` §8.4). The old metric ranked it last; the atomic metric
-   ranks it first in two independent runs (+0.040, +0.028 macro). The frozen
-   `final-eval-2026-09-26` ordering should not be used for decisions.
-4. **More context helps: 10 → 20 chunks is +0.087 macro.** §8.3 above is
-   superseded. Untested at full coverage (the budget cap cost 11 cases) and not
-   yet replicated, so the next cheap step is a full-coverage 20-chunk run plus a
-   30-chunk arm, both scored on the locked metric.
+**Read this first.** Section 8.7 changed the centre of gravity. Of all failed
+facts, **73.4% are generator failures and 26.6% are retriever omissions**
+(Section 8.7). Retrieval is not the bottleneck and never was; sections 8.2, 8.3,
+8.5 and 8.8 are four independent confirmations. The remaining work is on the
+answer side.
+
+1. **The generator, not the retriever, is the target.** 69 of 330 facts had the
+   gold anchor in context and were still not conveyed (Section 8.7). Nothing in
+   the corpus work addresses this. Untested levers: prompt structure, mandatory
+   per-fact citation, a verification pass, or a larger model.
+2. **Oracle ceiling - DONE, and the ceiling is context.** Gold-only contexts are
+   the worst arm (0.6989) and 20 chunks the best (0.8182). More context helps
+   because the generator uses more of what it is given. Next: a 10/20/30 curve on
+   the locked metric.
+3. **Judge is trustworthy and cheap.** Atomic per-fact judging, arm-mean drift
+   0.008-0.019, rescoring costs judge calls only, pinned to the verified
+   `jev-1.13.0`.
+4. **`corrective_prioritized` is the strongest arm** (Section 8.4), replicated in
+   two independent runs. The frozen `final-eval-2026-09-26` ordering is wrong and
+   should not drive decisions.
 5. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
-   Budget-limited: 3970 ranks 8th in its per-fact list and round-robin
-   interleaving across 2 facts cannot reach slot 8 in 10 chunks. Confirmed: g083
-   scores 0.08–0.10 with retrieval at 10 chunks, but 0.53 from gold chunks alone.
-   At 20 chunks the prioritized arm can reach per-fact rank 8.
-6. **Router-to-graph wiring — ANSWERED, and the answer is "not yet".** See §8.1.
+   Confirmed retrieval-limited: 0.08-0.10 with retrieval, 0.53 from gold chunks.
+6. **Router-to-graph wiring - ANSWERED, and the answer is "not yet".** See
+   Section 8.1. Note the implication of item 1: the gate should key on
+   generator-side evidence use, not retrieval coverage, since coverage-0 is rare
+   (7.6% of facts).
 7. **g059 category label** is still `cross_document` although the case is now
-   single-book, so per-category recall buckets describe the question rather than
-   the evidence.
-8. **`unsupported_rate` is an invalid instrument** (`JUDGE_PROTOCOL.md` §8.2).
-   The judge never sees the corpus, so it reports 0.73-0.82 for every arm by
-   mistaking elaboration for fabrication. Either give the judge the retrieved
-   context or drop the metric; do not report it as a model result.
-9. **Fact R@10 measures anchor recall, not evidence sufficiency**
-   (`JUDGE_PROTOCOL.md` §8.5). Facts are credited with 11-22% probability when
-   their designated anchor is absent from context, and the oracle's detectable
-   error rate is exactly 0.0000, so the corpus carries non-designated passages
-   covering the same facts. Treat R@10 and answer quality as separate axes.
-10. **The web rescue path is measured now, and it is a partial supplement at best**
-    (§8.6). It is the only production mechanism that can rescue a retrieval miss
-    and the eval harness never reached it. Judged web evidence supports 14/26
-    missing facts (0.538 with targeted queries, 0.269 raw) and fully rescues only
-    **4 of 13** cases, with **zero contradictions**. Its failures are systematic:
-    book-specific notation, equation numbers, and author-attributed claims. Two
-    defects fixed with regression tests — `web_page_chars` was dead config
-    (uncapped ~8.7k tokens per search, now 5.7-7.5× cheaper for ~1 lost hit) and
-    the cache key omitted `timelimit`.
+   single-book.
+8. **`unsupported_rate` is FIXED** (Section 8.7): 0.068-0.136 with the context
+   supplied, versus 0.727-0.796 for the invalid gold-alignment version. Real
+   unfaithfulness is 7-14%, not 73-80%.
+9. **Fact R@10 measures anchor recall, not evidence sufficiency** (Section 8.5).
+   38 facts were conveyed with the designated anchor absent, so R@10
+   systematically understates what the retriever delivers.
+10. **The web rescue path is a partial supplement at best** (Section 8.6). Judged
+    support 14/26 missing facts, 4/13 cases fully rescued, zero contradictions.
+    Two defects fixed with regression tests: dead `web_page_chars` and the cache
+    key omitting `timelimit`.
+11. **Local depth ties web rescue and hits a hard ceiling** (Section 8.8). k=30
+    recovers 4/13 cases, identical to the web path, and 13 of 26 missing facts
+    are absent from the top 50 entirely. Retrieval is also not depth-stable, so
+    raising `k` is not a reliable lever.
+
+### 8.1 Production abstention wiring (F1/F2) — measured, not shipped
+
+The eval harness refuses 6/6 unanswerable probes. That result does **not**
+transfer to the live path, and the reason is now measured.
+
+**F1, required-fact extraction — PASS.** TR8/TR11 operate on required facts, but
+production only ever sees a question, so the facts must be derived at inference
+or the gate is a label leak. Over all 50 cases the extractor is 100% declarative,
+emits 2.64 facts against 2.46 gold, and **107/132 derived facts (81%) retrieve a
+gold anchor**, covering all gold anchors in 37/50 cases. Measured against the
+dataset's authored phrasing it scores only 0.367 recall — but that is the wrong
+yardstick, since the gold facts are terse shorthand no extractor would reproduce.
+
+**F2, the gate itself — FAIL, do not ship.** With the production model as grader
+and inference-derived facts, `evidence_gate.py` falsely refuses **7–9 of 44
+answerable questions (16–20%)**:
+
+| Attempt | Probes caught | False abstains |
+|---|---|---|
+| any abstain signal | 5/6 | 8/44 |
+| G9a only | 5/6 | 6/44 |
+| `not answerable AND certainty ≥ 0.8` | **0/6** | 0/44 |
+| `coverage == 0` | 4/6 | 3/44 |
+
+Certainty carries no discriminating information — the probes abstained at
+certainty 0.5–0.7, the same band as the false abstains. The Jev `confidence`
+problem reproduced in the production model. The false-abstain set is also not
+stable across runs (only 4 of ~8 overlap between two runs), so half the refusals
+are coin flips.
+
+One real bug was found and fixed: **rule precedence**. The absence rules fired
+before the affirmative check, so g060 and g066 abstained at coverage 1.0,
+classification SUFFICIENT, `answerable=True`, certainty 0.9. A confident complete
+affirmative verdict now wins first.
+
+Decomposing the remaining false abstains: ~3–4 are retrieval misses where the
+gate correctly reports that the evidence is insufficient (g010, g055, g083 — the
+gold label says answerable but the system does not have the evidence), 2 are
+absence-regex false positives, the rest is grader noise.
+
+**Conclusion: the 6/6 refusal is substantially a property of the eval
+configuration — Jev as grader, dataset-supplied facts — not of the rule alone.
+With a production grader at a 10-chunk context, absence is not separable from
+retrieval failure.** `graph.py` is deliberately unchanged. The blocker for
+production safety is evidence availability, which is the same wall as Problem 2
+and is what the oracle bounds.
+
+---
+
+## 9. Traps
+
+- **AICredits 402 is a per-key cumulative budget cap, not a wallet balance.** A
+  full evaluation costs ₹6.4, so a cap near ₹15 allows exactly two sweeps. The
+  docs say budget is optional and per key; `/v1/credits` returns **404** on this
+  deployment, so the balance cannot be read programmatically.
+- **`google/gemini-2.5-flash-lite-preview` is catalogued but returns HTTP 400
+  "not a valid model ID"** on the chat endpoint. Catalog and routing disagree.
+- **Stale denominators.** Results before 2026-09-26 used 43 answerable /
+  7 unanswerable. Never compare them to current numbers; check
+  `label_set_sha256`.
+- **`test_mistral_api.py` skips, it does not fail**, when the key is absent or
+  rejected. `pytest -q` needs no `--ignore` flags; that was true only after
+  fixing `test_api_keys.py`, where a helper named `test_endpoint` was being
+  collected as a test and demanding four nonexistent fixtures.
+### 8.2 Oracle upper bound — retrieval is not the ceiling
+
+DIAGNOSTIC ONLY: the context is built from gold manifest anchors, which no
+production configuration may do. 44 answerable cases, `aicredits:openai/gpt-4o-mini`,
+judged in the same single-arm format as the baseline so the comparison is paired
+and the 0.079 noise floor applies.
+
+| | Oracle (gold only) | Baseline (10 retrieved) |
+|---|---|---|
+| Mean chunks | **1.70** | 10.0 |
+| Mean correct | 0.576 | **0.774** |
+| Paired delta | **−0.198** | — |
+| Better / worse / tied by >0.1 | 2 / 32 / 10 | — |
+
+Split by whether the baseline retriever actually surfaced the gold evidence:
+
+| Group | n | Oracle | Baseline | Paired Δ |
+|---|---|---|---|---|
+| Retrieval missed gold | 14 | 0.473 | 0.650 | −0.177 |
+| Retrieval found gold | 30 | 0.625 | 0.832 | −0.207 |
+
+Two conclusions, and the first is the one that matters:
+
+1. **Neither less context nor better-targeted context moves the answer.** Gold-only
+   is 0.20 *worse* than normal retrieval, and the anchor-text arm that achieves
+   fact R@10 0.973 is no better than baseline (0.699 vs 0.750, inside noise).
+   Bracketed from both sides, the 0.70–0.75 band looks like a property of the
+   model reading the evidence plus the prompt. Further retrieval work is not
+   justified by these numbers.
+2. **Context needs to be sufficient, but more does not help.** Gold-only contexts
+   (1.70 chunks) are 0.20 *worse* than normal retrieval, but going the other way —
+   10 → 20 chunks — buys only +0.03, inside the noise floor (§8.3). The effect of
+   context is asymmetric: strip away the surrounding narrative and the model
+   cannot synthesise an answer, but past roughly 10 chunks there is no
+   measurable gain. This is the opposite of the "compress the context to the
+   evidence" instinct, and it also means the 0.70–0.85 band is not a context
+   problem.
+
+Caveat: the oracle is a **lower** bound, not an upper bound — it guarantees the
+evidence is present while stripping the context needed to use it. The true upper
+bound (gold injected into a full 10-chunk context) was not measured; the closest
+proxy is the anchor-text arm, which guarantees gold presence by query rather than
+by injection and showed no gain.
+
+### 8.3 Context size A/B — 10 chunks vs 20 chunks
+
+**SUPERSEDED by `evaluation/JUDGE_PROTOCOL.md` §8.3.** The conclusion below was
+reached on the old soft `correct` metric, which had a 0.070 per-item noise floor
+and an arm-mean drift of up to 0.047 between runs. Rescored on the locked atomic
+metric, the same comparison is **+0.087 macro** (0.7311 → 0.8182) and
+**+0.197 full coverage** (0.4091 → 0.6061), which is far outside the old floor.
+The "no gain" reading was a measurement artifact. More context does help.
+
+The original run, for the record: `--top-k` parameterises the budget, the FINAL
+context is `top_k + 5`, so the treatment is a mean of 20.4 chunks against 10.4.
+
+| Arm | n | 10 chunks (old metric) | 20 chunks (old metric) | Paired Δ |
+|---|---|---|---|---|
+| baseline | 33 | 0.8203 | 0.8458 | +0.0255 |
+| prioritized | 33 | 0.8106 | 0.8185 | +0.0079 |
+
+Both were inside the 0.079 floor at the time, so "inside noise" was a fair
+statement *of that instrument* — the mistake was treating it as a statement
+about the model. Under the locked metric the same answers give 0.8182 vs 0.7311.
+
+**Caveats that still stand:** coverage is 33 of 44 answerable cases because the
+AICredits cap returned 402 mid-shard, degrading g067–g076 and g083; the excluded
+11 are the hardest retrieval-miss cases, so absolute levels are not comparable
+across sets, and the comparison is internal to those 33. The 20-chunk arm was
+never re-run at full coverage, and at 33 cases the +0.087 is one measurement, not
+a replicated pair.
+
+**Measurement trap, still true:** the old blind judge scores *refused*
+unanswerable cases on the `correct` scale (g077 scores 0.93 on a refusal), so
+per-arm answerable metrics must filter on `answerable_expected`.
 
 ### 8.6 Web recovery probe — the path is not noise, and its config is not safe
 
@@ -362,150 +498,81 @@ chunk-batch of tokens" claim is now true. Two defects fixed with regression
 tests: the dead `char_cap` and the cache key omitting `timelimit` (a temporal
 result could be served for an all-time query).
 
-**Bottom line for the F2 abstention problem:** the web path can fully rescue at
-most **4 of 13** retrieval-miss cases, and about half their individual facts. It
-is a partial supplement, not a solution, and it is structurally weakest on
-exactly the book-grounded questions this benchmark is made of. Whether it raises
-`fact_coverage_macro` still needs generation, so it waits for budget — but the
-prior is now much weaker than "the web path is not noise" suggested.
+### 8.7 The instrument fix, and the finding that reframes the project
 
-### 8.2 Oracle upper bound — retrieval is not the ceiling
+`unsupported_rate` was rebuilt to judge against the **retrieved context** rather
+than the gold facts alone (`atomic_fact_judge.py --include-context`). Without the
+context the judge scores gold-alignment and penalises correct elaboration drawn
+from retrieved-but-ungold text, which conflates retriever omission with generator
+hallucination. With it, the metric is a real faithfulness measure.
 
-DIAGNOSTIC ONLY: the context is built from gold manifest anchors, which no
-production configuration may do. 44 answerable cases, `aicredits:openai/gpt-4o-mini`,
-judged in the same single-arm format as the baseline so the comparison is paired
-and the 0.079 noise floor applies.
+| Arm | `unsupported_rate` no-context (invalid) | with context (valid) | conflicts with context |
+|---|---|---|---|
+| baseline | 0.7955 | **0.1364** | 0.0000 |
+| prioritized | 0.7500 | **0.1136** | 0.0227 |
+| corrective_prioritized | 0.7273 | **0.0682** | 0.0455 |
 
-| | Oracle (gold only) | Baseline (10 retrieved) |
+The old instrument overstated unfaithfulness by **6-9×**. The model is actually
+faithful in 86-93% of cases, and essentially never contradicts its context.
+
+**Anchoring check.** Supplying the context moved the locked primary metric by
+−0.028 / +0.017 / −0.013 — comparable to the 0.008–0.019 run-to-run drift, so the
+two modes are not interchangeable, but `corrective_prioritized` stays 1st in both
+and the headline conclusion holds.
+
+**The finding: the dominant failure is the generator, not the retriever.**
+Fact-level decomposition over 330 facts (3 arms × 44 cases):
+
+| Outcome | Facts | Share |
 |---|---|---|
-| Mean chunks | **1.70** | 10.0 |
-| Mean correct | 0.576 | **0.774** |
-| Paired delta | **−0.198** | — |
-| Better / worse / tied by >0.1 | 2 / 32 / 10 | — |
+| used what it had (anchor in context, conveyed) | 198 | 60.0% |
+| **generator failure** (anchor in context, NOT conveyed) | 69 | **20.9%** |
+| conveyed despite anchor absent (paraphrase, or judge error) | 38 | 11.5% |
+| **retriever omission** (anchor absent, NOT conveyed) | 25 | **7.6%** |
+| anchor present and contradicted | 0 | 0.0% |
 
-Split by whether the baseline retriever actually surfaced the gold evidence:
+**Of all failed facts, 73.4% are generator failures and only 26.6% are retriever
+omissions.** This retro-explains every null result in this document: anchor
+prioritisation drove fact R@10 from 0.727 to 0.973 with no answer gain, because
+retrieval was never the binding constraint. It also explains why 20 chunks *did*
+help (+0.087): more evidence in context gives the generator more to use. And
+since 38 facts were conveyed with the designated anchor absent, the true
+retriever-omission rate is likely below 7.6% — much of that 11.5% is legitimate
+paraphrase, consistent with the oracle's 0.0000 detectable-error rate.
 
-| Group | n | Oracle | Baseline | Paired Δ |
-|---|---|---|---|---|
-| Retrieval missed gold | 14 | 0.473 | 0.650 | −0.177 |
-| Retrieval found gold | 30 | 0.625 | 0.832 | −0.207 |
+### 8.8 Local depth vs web rescue — a tie at k=30, and a hard ceiling
 
-Two conclusions, and the first is the one that matters:
+Pure retrieval, zero LLM. For the 13 miss cases, where do the missing gold anchors
+actually rank? (`evaluation/suite/local_depth_probe.py`)
 
-1. **Neither less context nor better-targeted context moves the answer.** Gold-only
-   is 0.20 *worse* than normal retrieval, and the anchor-text arm that achieves
-   fact R@10 0.973 is no better than baseline (0.699 vs 0.750, inside noise).
-   Bracketed from both sides, the 0.70–0.75 band looks like a property of the
-   model reading the evidence plus the prompt. Further retrieval work is not
-   justified by these numbers.
-2. **Context needs to be sufficient, but more does not help.** Gold-only contexts
-   (1.70 chunks) are 0.20 *worse* than normal retrieval, but going the other way —
-   10 → 20 chunks — buys only +0.03, inside the noise floor (§8.3). The effect of
-   context is asymmetric: strip away the surrounding narrative and the model
-   cannot synthesise an answer, but past roughly 10 chunks there is no
-   measurable gain. This is the opposite of the "compress the context to the
-   evidence" instinct, and it also means the 0.70–0.85 band is not a context
-   problem.
-
-Caveat: the oracle is a **lower** bound, not an upper bound — it guarantees the
-evidence is present while stripping the context needed to use it. The true upper
-bound (gold injected into a full 10-chunk context) was not measured; the closest
-proxy is the anchor-text arm, which guarantees gold presence by query rather than
-by injection and showed no gain.
-
-### 8.3 Context size A/B — 10 chunks vs 20 chunks
-
-**SUPERSEDED by `evaluation/JUDGE_PROTOCOL.md` §8.3.** The conclusion below was
-reached on the old soft `correct` metric, which had a 0.070 per-item noise floor
-and an arm-mean drift of up to 0.047 between runs. Rescored on the locked atomic
-metric, the same comparison is **+0.087 macro** (0.7311 → 0.8182) and
-**+0.197 full coverage** (0.4091 → 0.6061), which is far outside the old floor.
-The "no gain" reading was a measurement artifact. More context does help.
-
-The original run, for the record: `--top-k` parameterises the budget, the FINAL
-context is `top_k + 5`, so the treatment is a mean of 20.4 chunks against 10.4.
-
-| Arm | n | 10 chunks (old metric) | 20 chunks (old metric) | Paired Δ |
-|---|---|---|---|---|
-| baseline | 33 | 0.8203 | 0.8458 | +0.0255 |
-| prioritized | 33 | 0.8106 | 0.8185 | +0.0079 |
-
-Both were inside the 0.079 floor at the time, so "inside noise" was a fair
-statement *of that instrument* — the mistake was treating it as a statement
-about the model. Under the locked metric the same answers give 0.8182 vs 0.7311.
-
-**Caveats that still stand:** coverage is 33 of 44 answerable cases because the
-AICredits cap returned 402 mid-shard, degrading g067–g076 and g083; the excluded
-11 are the hardest retrieval-miss cases, so absolute levels are not comparable
-across sets, and the comparison is internal to those 33. The 20-chunk arm was
-never re-run at full coverage, and at 33 cases the +0.087 is one measurement, not
-a replicated pair.
-
-**Measurement trap, still true:** the old blind judge scores *refused*
-unanswerable cases on the `correct` scale (g077 scores 0.93 on a refusal), so
-per-arm answerable metrics must filter on `answerable_expected`.
-
-### 8.1 Production abstention wiring (F1/F2) — measured, not shipped
-
-The eval harness refuses 6/6 unanswerable probes. That result does **not**
-transfer to the live path, and the reason is now measured.
-
-**F1, required-fact extraction — PASS.** TR8/TR11 operate on required facts, but
-production only ever sees a question, so the facts must be derived at inference
-or the gate is a label leak. Over all 50 cases the extractor is 100% declarative,
-emits 2.64 facts against 2.46 gold, and **107/132 derived facts (81%) retrieve a
-gold anchor**, covering all gold anchors in 37/50 cases. Measured against the
-dataset's authored phrasing it scores only 0.367 recall — but that is the wrong
-yardstick, since the gold facts are terse shorthand no extractor would reproduce.
-
-**F2, the gate itself — FAIL, do not ship.** With the production model as grader
-and inference-derived facts, `evidence_gate.py` falsely refuses **7–9 of 44
-answerable questions (16–20%)**:
-
-| Attempt | Probes caught | False abstains |
+| Depth | Facts recovered | Cases fully recovered |
 |---|---|---|
-| any abstain signal | 5/6 | 8/44 |
-| G9a only | 5/6 | 6/44 |
-| `not answerable AND certainty ≥ 0.8` | **0/6** | 0/44 |
-| `coverage == 0` | 4/6 | 3/44 |
+| top 10 | 6/26 | 3/13 (0.231) |
+| top 15 | 7/26 | 4/13 (0.308) |
+| **top 30** | **8/26** | **4/13 (0.308)** |
+| top 40 | 10/26 | 5/13 (0.385) |
+| top 50 | 13/26 | 6/13 (0.462) |
 
-Certainty carries no discriminating information — the probes abstained at
-certainty 0.5–0.7, the same band as the false abstains. The Jev `confidence`
-problem reproduced in the production model. The false-abstain set is also not
-stable across runs (only 4 of ~8 overlap between two runs), so half the refusals
-are coin flips.
+**At k=30 local depth exactly ties web rescue: 4/13 = 0.308 for both.** The
+hypothesis that local depth beats the web path is not supported at that depth. It
+is still ahead on cost — no network, no prose, no provenance risk — but it is a
+tie on coverage, not a win.
 
-One real bug was found and fixed: **rule precedence**. The absence rules fired
-before the affirmative check, so g060 and g066 abstained at coverage 1.0,
-classification SUFFICIENT, `answerable=True`, certainty 0.9. A confident complete
-affirmative verdict now wins first.
+**Hard ceiling: 13 of 26 missing facts are not in the top 50 at all.** For six
+cases (g016, g054, g060, g062, g070, g083) *zero* missing anchors appear within
+50 candidates. No depth setting recovers those; they are absent from the candidate
+pool, not merely mis-ranked. Returns are also brutal inside the usable range:
+15 → 30 buys one additional fact for double the context.
 
-Decomposing the remaining false abstains: ~3–4 are retrieval misses where the
-gate correctly reports that the evidence is insufficient (g010, g055, g083 — the
-gold label says answerable but the system does not have the evidence), 2 are
-absence-regex false positives, the rest is grader noise.
+**Retrieval is not depth-stable.** g058, g059 and g072 have missing anchors at
+ranks 9–10 of a 50-candidate list, yet those anchors were absent from the frozen
+10-chunk context. The same query therefore yields a different top-10 depending on
+`k`, which is a further reason not to treat "just raise k" as a reliable lever.
 
-**Conclusion: the 6/6 refusal is substantially a property of the eval
-configuration — Jev as grader, dataset-supplied facts — not of the rule alone.
-With a production grader at a 10-chunk context, absence is not separable from
-retrieval failure.** `graph.py` is deliberately unchanged. The blocker for
-production safety is evidence availability, which is the same wall as Problem 2
-and is what the oracle bounds.
+**Correction to a stated estimate:** k=30 is ~7,490 prompt tokens and ~21,000
+chars measured from the frozen run (261 tokens/chunk), not ~4,100 tokens. The
+16,000-char `max_refined_chars` cap corresponds to ~23 chunks, so a k=30
+*generation* run would have ~26% of its context clipped by our own cap before
+generation. That cap is a self-imposed limit, not a model context limit. This does
+not affect the depth probe, which is retrieval-only.
 
----
-
-## 9. Traps
-
-- **AICredits 402 is a per-key cumulative budget cap, not a wallet balance.** A
-  full evaluation costs ₹6.4, so a cap near ₹15 allows exactly two sweeps. The
-  docs say budget is optional and per key; `/v1/credits` returns **404** on this
-  deployment, so the balance cannot be read programmatically.
-- **`google/gemini-2.5-flash-lite-preview` is catalogued but returns HTTP 400
-  "not a valid model ID"** on the chat endpoint. Catalog and routing disagree.
-- **Stale denominators.** Results before 2026-09-26 used 43 answerable /
-  7 unanswerable. Never compare them to current numbers; check
-  `label_set_sha256`.
-- **`test_mistral_api.py` skips, it does not fail**, when the key is absent or
-  rejected. `pytest -q` needs no `--ignore` flags; that was true only after
-  fixing `test_api_keys.py`, where a helper named `test_endpoint` was being
-  collected as a test and demanding four nonexistent fixtures.
