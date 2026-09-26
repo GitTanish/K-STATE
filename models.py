@@ -81,6 +81,24 @@ class ContextEvaluationStatus(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0)
 
 
+class RequiredFacts(BaseModel):
+    """Atomic facts a question requires before an answer can be trusted.
+
+    Derived at inference from the question alone. The abstention rules (router
+    TR8/TR11) operate on these statements, so their quality bounds how well the
+    production path can abstain; never populate this from dataset labels.
+    """
+    facts: List[str] = Field(
+        ...,
+        description=(
+            "2-4 atomic, self-contained factual statements the answer must rest on. "
+            "Each states what is being asked, not the answer. Include a negative "
+            "requirement when the question asks for a specific value, record, or "
+            "comparison."
+        ),
+    )
+
+
 # --- Batched Performance Optimization Schemas ---
 
 class SingleDocScore(BaseModel):
