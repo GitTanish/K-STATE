@@ -6,6 +6,7 @@ this harness has changed its dataset and index twice and stale comparisons are
 the main hazard.
 
 - Decisions log: `DECISION.md` (local, gitignored) · handoff: `HANDOFF.md` (local, gitignored)
+- Judge design and validation: `evaluation/JUDGE_PROTOCOL.md`
 - Corpus provenance: `evaluation/datasets/books_v2_id_provenance.md`
 - Phase reports: `evaluation/results/phase1_corpus_repair_report_2026-09-23.md`,
   `phase2_fact_manifest_scaffold_2026-09-23.md`,
@@ -15,17 +16,49 @@ the main hazard.
 
 ---
 
+## 0. Status, and the one gap that matters
+
+| Area | State |
+|---|---|
+| Core RAG/CRAG system | ~95% |
+| Dataset + KB audit/cleanup | ~95% (123/123 facts, 140 anchors, 0 pending) |
+| Retrieval investigation | ~95%, finished — negative result, see §8.5/§8.8 |
+| Evaluation/benchmarking | ~95% — locked metric, judge validated, cost-capped |
+| Safety / abstention | ~80% — works in isolation, **not safe to ship**, see §8.1 |
+| Final answer quality | **~75% shipped, ~84% measured** — see below |
+| Production decisions/documentation | ~80% |
+
+**Answer quality has two numbers, and the gap is the top pending item:**
+
+| Configuration | macro | full coverage | cost/arm | status |
+|---|---|---|---|---|
+| Frozen `final-eval` config | 0.7708 | 0.4545 | INR 3.86 | **shipped** |
+| `no-refine` + `enumerate`, k=20 | **0.8352** | **0.6591** | **INR 2.97** | **measured, not shipped** |
+
+Full coverage of required facts rises from 45% to 66% of answerable cases — a 44%
+relative gain — for **less** money, because the winning configuration makes one
+LLM call instead of two. The binding blocker is a deployment decision, not an
+experiment: see §8.10.
+
+What remains is decision and tuning work, with one exception. The abstention gate
+(~80%) still needs genuine design, and §8.7 now makes that design possible: gate
+on generator-side evidence use rather than retrieval coverage.
+
+---
+
 ## 1. The two problems and where they stand
 
 | Problem | Question | Status |
 |---|---|---|
-| **1. Safety / abstention** | Can the system refuse when the knowledge base cannot support the asked fact? | **Solved.** 6/6 unanswerable probes refused, 0 false refusals, 0 false generates. |
-| **2. Retrieval / answer quality** | Given answerable questions, how well does retrieval expose the evidence, and does that reach the answer? | **Retrieval: strong.** Fact R@10 0.973. **Answers: insensitive to it.** 0.70–0.75 regardless of retrieval config. |
+| **1. Safety / abstention** | Can the system refuse when the knowledge base cannot support the asked fact? | **Solved in the harness, not shippable.** 6/6 unanswerable probes refused with 0 false refusals, but the production gate falsely refuses 16–20% of answerable questions (§8.1). |
+| **2. Retrieval / answer quality** | Given answerable questions, how well does retrieval expose the evidence, and does that reach the answer? | **Retrieval: strong. Answers: insensitive to it, and that is settled.** Fact R@10 0.973 changes nothing. The binding constraint is the generator (§8.7). |
 
 The second result is the important one, and it is a negative result: four
 retrieval configurations spanning fact R@10 from 0.727 to 0.973 produce answer
-correctness inside a 0.05 band, which is smaller than the blind judge's own
-repeat noise (0.079). Evidence availability is not the binding constraint.
+correctness inside a band smaller than the blind judge's own repeat noise.
+Evidence availability was never the binding constraint. What *was* — found late,
+in §8.9 — is that the `refine` stage was discarding most of the evidence before
+the generator saw it.
 
 ---
 
@@ -384,6 +417,24 @@ a replicated pair.
 unanswerable cases on the `correct` scale (g077 scores 0.93 on a refusal), so
 per-arm answerable metrics must filter on `answerable_expected`.
 
+### 8.4 The atomic judge - corrective_prioritized was mis-ranked
+
+Full detail in `evaluation/JUDGE_PROTOCOL.md` section 8. The old soft `correct`
+metric ranked `corrective_prioritized` **last** of three (0.724 of 0.742). The
+locked atomic metric ranks it **first** in two independent runs (+0.040, +0.028
+macro) with the highest agreement measured (0.9773). The frozen
+`final-eval-2026-09-26` arm ordering should not be used for decisions.
+
+### 8.5 Fact R@10 measures anchor recall, not evidence sufficiency
+
+Full detail in `evaluation/JUDGE_PROTOCOL.md` section 8.5. Facts are credited as
+supported with 11-22% probability when their designated gold anchor is *absent*
+from the retrieved context, while the oracle's detectable-error rate is exactly
+0.0000. The control validates the judge, so the gap is most likely the corpus
+carrying non-designated passages covering the same facts. That is why driving
+fact R@10 from 0.727 to 0.973 changed no answers: the model was already reaching
+those facts through other text. Treat R@10 and answer quality as separate axes.
+
 ### 8.6 Web recovery probe — the path is not noise, and its config is not safe
 
 The CRAG web path (`rewrite_query → web_search`) is the only production
@@ -657,6 +708,49 @@ prompt ×0.796, completion ×0.510 (one call, not two), `_enumerate` completion
 ×1.196 — and the preflight prints the per-generation basis and the adjustments
 applied, so the estimate is auditable rather than magic. Projection for the
 combined arm: INR 2.97 against INR 3.86 naive.
+
+### 8.10 The pending decision: what to do about refine in production
+
+This is the highest-value open item and it is a **deployment decision the
+evaluation cannot settle**, so it is written down rather than resolved.
+
+**What is measured.** The `refine` stage compresses retrieved context to a median
+of **6%** of its original length and drops 20.2% of failed facts before
+generation. Removing it (`no-refine`) is the single best change available:
++0.0644 macro, **+0.2046** full coverage, and ~23% cheaper per arm because it
+makes one LLM call instead of two. Combined with the `enumerate` prompt, full
+coverage of required facts goes from 45% to 66% of answerable cases.
+
+**What the evaluation cannot tell us.** The eval runs 44 questions. Production
+runs orders of magnitude more, and `refine` almost certainly exists for **token
+economy at scale**: feeding 20 raw chunks instead of a 6% summary is roughly 4×
+the prompt tokens per query. At 44 cases that trade is invisible; at 10⁴–10⁵
+queries it dominates the bill. The measured quality win and the unmeasured
+scale cost point in opposite directions.
+
+**Three candidate resolutions, in the order I would try them:**
+
+1. **Replace abstractive refinement with extractive compression.** Keep a
+   compression hop — it is what bounds per-query tokens — but make it select
+   whole relevant passages rather than paraphrase them. This targets the actual
+   defect, which is *loss*, not *length*. Cheap to test: it reuses the existing
+   per-fact retrieval to pick passages, and the k=20 `no-refine` run is already
+   the upper bound of what it could deliver.
+2. **Make refinement conditional.** Refine only when the raw context exceeds a
+   token threshold, and skip it for the common short-context case. Bounds the
+   worst case while keeping the common case lossless.
+3. **Delete it** and accept the token cost, if the product's query volume is low
+   enough that quality dominates unit economics.
+
+**What would actually unblock this:** a per-query token cost model at production
+volume, which does not exist yet. Until it does, resolution 1 is the only option
+that does not require assuming a volume, and it is the one to prototype.
+
+**Not yet done:** the `no-refine` and `enumerate` configurations exist only in the
+evaluation harness (`final_answer_gated_benchmark.py` arms
+`corrective_prioritized_norefine_enumerate`). Production `graph.py` still routes
+every query through `refine`, so the shipped system measures 0.7708 / 0.4545, not
+0.8352 / 0.6591. **No production change has been made.**
 
 **Correction to a stated estimate:** k=30 is ~7,490 prompt tokens and ~21,000
 chars measured from the frozen run (261 tokens/chunk), not ~4,100 tokens. The
