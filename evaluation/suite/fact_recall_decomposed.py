@@ -29,6 +29,18 @@ def fact_query(case: dict[str, Any], fact: dict[str, Any]) -> str:
     return f"{case['question']} {fact['statement']}"
 
 
+def anchor_query(case: dict[str, Any], fact: dict[str, Any]) -> str:
+    """Statement plus the verbatim source span the anchor was adjudicated from.
+
+    Dataset statements are authored paraphrases, so a query built from the
+    statement alone is lexically disadvantaged against the very chunk it was
+    written from (g083: "A student model is trained on outputs from a larger
+    teacher model" does not match Chollet's "train the smaller model to match").
+    """
+    spans = " ".join(anchor.get("anchor_text", "") for anchor in fact["gold_anchors"])
+    return f"{case['question']} {fact['statement']} {spans}"
+
+
 def stable_union(*groups: list[Any]) -> list[Any]:
     from retrieval import get_doc_hash
 
@@ -162,6 +174,11 @@ def main() -> None:
         decomposed_docs = stable_union(base_docs, *fact_docs)
         prioritized_docs = interleave(fact_docs + [base_docs], K)
         hybrid_docs = hybrid_order(fact_docs, base_docs, K)
+        anchor_docs = [
+            hybrid_retriever.hybrid_search(anchor_query(case, fact), k=PER_FACT_K)[:PER_FACT_K]
+            for fact in facts
+        ]
+        anchor_prioritized_docs = hybrid_order(anchor_docs, base_docs, K)
         base_positions = [p for p in (pos_by_hash.get(get_doc_hash(doc)) for doc in base_docs) if p is not None]
         dec_positions = [p for p in (pos_by_hash.get(get_doc_hash(doc)) for doc in decomposed_docs) if p is not None]
         dec10_positions = [
@@ -172,6 +189,9 @@ def main() -> None:
         ]
         hyb_positions = [
             p for p in (pos_by_hash.get(get_doc_hash(doc)) for doc in hybrid_docs) if p is not None
+        ]
+        anc_positions = [
+            p for p in (pos_by_hash.get(get_doc_hash(doc)) for doc in anchor_prioritized_docs) if p is not None
         ]
         if case["answerability"] == "unanswerable":
             for fact in facts:
@@ -197,6 +217,7 @@ def main() -> None:
             "decomposed_at_10": score_arm(dec10_positions, facts),
             "prioritized_at_10": score_arm(pri_positions, facts),
             "hybrid_at_10": score_arm(hyb_positions, facts),
+            "anchor_prioritized_at_10": score_arm(anc_positions, facts),
         })
 
     def collect(arm: str) -> list[dict[str, Any]]:
@@ -211,6 +232,7 @@ def main() -> None:
     decomposed10_rows = collect("decomposed_at_10")
     prioritized_rows = collect("prioritized_at_10")
     hybrid_rows = collect("hybrid_at_10")
+    anchor_rows = collect("anchor_prioritized_at_10")
     by_type: dict[str, Any] = {}
     for arm, rows in (
         ("baseline", baseline_rows),
@@ -218,6 +240,7 @@ def main() -> None:
         ("decomposed_at_10", decomposed10_rows),
         ("prioritized_at_10", prioritized_rows),
         ("hybrid_at_10", hybrid_rows),
+        ("anchor_prioritized_at_10", anchor_rows),
     ):
         grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for row in rows:
@@ -226,7 +249,7 @@ def main() -> None:
 
     case_full = {
         arm: sum(all(row["full_coverage"] for row in entry[arm]) for entry in per_case)
-        for arm in ("baseline", "decomposed", "decomposed_at_10", "prioritized_at_10", "hybrid_at_10")
+        for arm in ("baseline", "decomposed", "decomposed_at_10", "prioritized_at_10", "hybrid_at_10", "anchor_prioritized_at_10")
     }
     recovered = sorted({
         entry["case_id"]
@@ -274,6 +297,7 @@ def main() -> None:
         "decomposed_at_10": curve(decomposed10_rows),
         "prioritized_at_10": curve(prioritized_rows),
         "hybrid_at_10": curve(hybrid_rows),
+        "anchor_prioritized_at_10": curve(anchor_rows),
         "by_case_type": by_type,
         "cases_with_all_facts_covered": {
             "case_count": len(per_case),

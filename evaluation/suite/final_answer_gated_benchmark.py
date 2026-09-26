@@ -173,11 +173,19 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             hybrid_retriever.hybrid_search(f"{corrective_query} {fact}", k=PER_FACT_K)[:PER_FACT_K]
             for fact in facts
         ]
-        arm_docs = {
+        arm_docs_all = {
             "baseline": base_docs,
             "prioritized": prioritized_docs,
             "corrective_prioritized": hybrid_order(corrective_fact_docs, corrective_docs, TOP_K),
         }
+        if args.arms:
+            selected = [name.strip() for name in args.arms.split(",") if name.strip()]
+            unknown = [name for name in selected if name not in arm_docs_all]
+            if unknown:
+                raise SystemExit(f"unknown arm(s): {unknown}; available {list(arm_docs_all)}")
+            arm_docs = {name: arm_docs_all[name] for name in selected}
+        else:
+            arm_docs = arm_docs_all
         decision = gate.get("decision")
         row: dict[str, Any] = {
             "case_id": qid,
@@ -284,6 +292,8 @@ def summarize(result: dict[str, Any]) -> dict[str, Any]:
             "gate_blocked": sum(bool(a.get("gate_blocked")) for a in answers),
             "quality_eligible": sum(bool(a.get("quality_eligible")) for a in answers),
             "errors": sum(1 for a in answers if a.get("error")),
+            "generation_fallbacks": sum(bool(a.get("generation_fallback")) for a in answers),
+            "provider_error_responses": sum(1 for a in answers if a.get("provider_errors")),
             "mean_fact_proxy": round(sum(proxies) / len(proxies), 4) if proxies else None,
             "mean_latency_s": round(sum(latencies) / len(latencies), 2) if latencies else None,
             "unanswerable_total": len(unanswerable),
@@ -320,6 +330,7 @@ def main() -> None:
     parser.add_argument("--model", default="aicredits:openai/gpt-4o-mini")
     parser.add_argument("--pace", type=float, default=0.0)
     parser.add_argument("--triage", default=str(TRIAGE))
+    parser.add_argument("--arms", default="")
     parser.add_argument("--enforce-zero-coverage", action="store_true")
     parser.add_argument("--allow-stale-triage", action="store_true")
     parser.add_argument("--output", default=str(OUTPUT))

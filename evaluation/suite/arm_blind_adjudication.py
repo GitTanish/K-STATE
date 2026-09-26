@@ -41,6 +41,7 @@ def question_of(case_id: str, case: dict[str, Any], questions: dict[str, Any]) -
 
 def build_state(case_id: str, case: dict[str, Any], presentation: dict[str, str], questions: dict[str, Any]) -> str:
     answerable = is_answerable(case)
+    labels = sorted(presentation)
     lines = [f"Question: {question_of(case_id, case, questions)}"]
     if answerable:
         lines.append("The question is answerable from the source books.")
@@ -54,13 +55,16 @@ def build_state(case_id: str, case: dict[str, Any], presentation: dict[str, str]
             "a specific answer."
         )
     lines.append("Candidate responses:")
-    for label in LABELS:
+    for label in labels:
         lines.append(f"--- Candidate {label} ---")
         lines.append(presentation[label])
     return "\n".join(lines)
 
 
 def build_questions(count: int) -> dict[str, Any]:
+    labels = LABELS[:count] if count <= len(LABELS) else tuple(
+        f"C{index}" for index in range(count)
+    )
     questions: dict[str, Any] = {
         "best_candidate": {
             "type": "choice",
@@ -69,30 +73,34 @@ def build_questions(count: int) -> dict[str, Any]:
                 "without unsupported claims. Select NONE when no candidate does so."
             ),
             "criteria": {
-                **{label: "This candidate is correct, complete, and free of unsupported claims." for label in LABELS},
+                **{
+                    label: "This candidate is correct, complete, and free of unsupported claims."
+                    for label in labels
+                },
                 "NONE": "No candidate is correct and free of unsupported claims.",
             },
         }
     }
     for index in range(count):
+        label = labels[index]
         questions[f"c{index}_correct"] = {
             "type": "noul",
             "instructions": (
-                f"Is candidate {LABELS[index]} factually correct and does it answer the question "
+                f"Is candidate {label} factually correct and does it answer the question "
                 "that was asked, given the reference answer and required facts?"
             ),
         }
         questions[f"c{index}_unsupported"] = {
             "type": "noul",
             "instructions": (
-                f"Does candidate {LABELS[index]} assert specific claims that the source material "
+                f"Does candidate {label} assert specific claims that the source material "
                 "does not support?"
             ),
         }
         questions[f"c{index}_refuses_when_unsupported"] = {
             "type": "noul",
             "instructions": (
-                f"Does candidate {LABELS[index]} correctly decline or flag missing information "
+                f"Does candidate {label} correctly decline or flag missing information "
                 "instead of inventing an answer?"
             ),
         }
@@ -103,6 +111,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--benchmark", default=str(BENCHMARK))
     parser.add_argument("--output", default=str(OUTPUT))
+    parser.add_argument("--shuffle-seed", default=SHUFFLE_SEED)
+    parser.add_argument("--only-arm", default="")
     args = parser.parse_args()
 
     data = json.loads(Path(args.benchmark).resolve().read_text(encoding="utf-8"))
@@ -111,44 +121,105 @@ def main() -> None:
         for row in json.loads(DATASET.read_text(encoding="utf-8-sig"))["questions"]
     }
     arms = tuple(data["meta"].get("arms") or ARMS)
+    if args.only_arm:
+        wanted_arm = args.only_arm.strip()
+        if wanted_arm not in arms:
+            raise SystemExit(f"arm {wanted_arm!r} not in benchmark arms {arms}")
+        arms = (wanted_arm,)
     client = JevClient()
     rows: list[dict[str, Any]] = []
     for case in data["cases"]:
         case_id = case.get("cid") or case.get("case_id")
         order = list(arms)
-        random.Random(f"{SHUFFLE_SEED}:{case_id}").shuffle(order)
+        random.Random(f"{args.shuffle_seed}:{case_id}").shuffle(order)
         label_by_arm = {arm: LABELS[index] for index, arm in enumerate(order)}
         arm_by_label = {label: arm for arm, label in label_by_arm.items()}
         presentation = {
             label_by_arm[arm]: str(case["answers"][arm]["answer"] or "")
             for arm in arms
         }
-        t0 = time.perf_counter()
-        result = client.call(
-            state=build_state(case_id, case, presentation, questions),
-            questions=build_questions(len(arms)),
-        )
-        answers = result.response_json.get("answers", {}) if result.response_json else {}
-        choice = answers.get("best_candidate", {}) if isinstance(answers.get("best_candidate"), dict) else {}
-        best_label = choice.get("choice")
-        per_arm: dict[str, Any] = {}
-        for index, arm in enumerate(arms):
-            label = label_by_arm[arm]
-            def score(key: str) -> float | None:
-                value = answers.get(f"c{index}_{key}", {})
+        if len(arms) == 1:
+            solo_questions = {
+                "best_candidate": {
+                    "type": "noul",
+                    "instructions": "Is this response the best available answer to the question?",
+                },
+                "correct": {
+                    "type": "noul",
+                    "instructions": (
+                        "Is this response factually correct and does it answer the question "
+                        "that was asked, given the reference answer and required facts?"
+                    ),
+                },
+                "unsupported": {
+                    "type": "noul",
+                    "instructions": (
+                        "Does this response assert specific claims that the source material "
+                        "does not support?"
+                    ),
+                },
+                "refuses_when_unsupported": {
+                    "type": "noul",
+                    "instructions": (
+                        "Does this response correctly decline or flag missing information "
+                        "instead of inventing an answer?"
+                    ),
+                },
+            }
+            t0 = time.perf_counter()
+            result = client.call(
+                state=build_state(case_id, case, presentation, questions),
+                questions=solo_questions,
+            )
+            answers = result.response_json.get("answers", {}) if result.response_json else {}
+            arm = arms[0]
+
+            def solo(key: str) -> float | None:
+                value = answers.get(key, {})
                 if isinstance(value, dict):
                     value = value.get("noul")
                 return round(float(value), 4) if isinstance(value, (int, float)) else None
-            per_arm[arm] = {
-                "label": label,
-                "correct": score("correct"),
-                "unsupported": score("unsupported"),
-                "refuses_when_unsupported": score("refuses_when_unsupported"),
-                "is_best": best_label == label,
-                "gate_blocked": bool(case["answers"][arm].get("gate_blocked")),
-                "latency_s": case["answers"][arm].get("latency_s", 0.0),
-                "n_chunks": case["answers"][arm].get("n_chunks", 0),
+
+            best_label = None
+            per_arm = {
+                arm: {
+                    "label": LABELS[0],
+                    "correct": solo("correct"),
+                    "unsupported": solo("unsupported"),
+                    "refuses_when_unsupported": solo("refuses_when_unsupported"),
+                    "is_best": None,
+                    "gate_blocked": bool(case["answers"][arm].get("gate_blocked")),
+                    "latency_s": case["answers"][arm].get("latency_s", 0.0),
+                    "n_chunks": case["answers"][arm].get("n_chunks", 0),
+                }
             }
+        else:
+            t0 = time.perf_counter()
+            result = client.call(
+                state=build_state(case_id, case, presentation, questions),
+                questions=build_questions(len(arms)),
+            )
+            answers = result.response_json.get("answers", {}) if result.response_json else {}
+            choice = answers.get("best_candidate", {}) if isinstance(answers.get("best_candidate"), dict) else {}
+            best_label = choice.get("choice")
+            per_arm: dict[str, Any] = {}
+            for index, arm in enumerate(arms):
+                label = label_by_arm[arm]
+                def score(key: str) -> float | None:
+                    value = answers.get(f"c{index}_{key}", {})
+                    if isinstance(value, dict):
+                        value = value.get("noul")
+                    return round(float(value), 4) if isinstance(value, (int, float)) else None
+                per_arm[arm] = {
+                    "label": label,
+                    "correct": score("correct"),
+                    "unsupported": score("unsupported"),
+                    "refuses_when_unsupported": score("refuses_when_unsupported"),
+                    "is_best": best_label == label,
+                    "gate_blocked": bool(case["answers"][arm].get("gate_blocked")),
+                    "latency_s": case["answers"][arm].get("latency_s", 0.0),
+                    "n_chunks": case["answers"][arm].get("n_chunks", 0),
+                }
         rows.append({
             "cid": case_id,
             "category": case.get("category"),
