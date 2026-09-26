@@ -204,32 +204,43 @@ does not match the current index. `--allow-stale-triage` overrides.
 
 ## 8. Open items, ranked
 
-1. **Oracle upper bound — DONE. Answer: retrieval is not the ceiling.** See §8.2.
-2. **Judge noise is the binding constraint on every answer metric — and the fix
-   is nearly free.** `evaluation/JUDGE_PROTOCOL.md` has the design. Two facts
-   change the economics: judge-only repeats cost **₹0** in generation budget
-   (`new_generation_calls: 0` — the repeat re-judged the same answer file), and
-   the request sends **no temperature** while `JEV_MODEL` defaults to
-   `jev-latest`, so even "frozen" results are re-judged by a moving model.
-   Measured decomposition over 150 case-arm pairs: the binary-truth metric
-   `refuses_when_unsupported` has a 0.018 floor while the holistic `correct` has
-   0.070, with 62/150 comparisons in the ambiguous 0.2–0.8 band. Replacing the
-   holistic score with per-`required_facts` categorical judgments, aggregated in
-   Python, targets ≤0.030, and re-scores every existing artifact for under $0.10.
-3. **Context size is now answered: no gain.** §8.3 measured 10 → 20 chunks at
-   +0.03, inside the noise floor. Only worth revisiting if the prompt or the
-   model changes, since the ceiling is a model/prompt property.
-4. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
+1. **Oracle upper bound — DONE, and the ceiling is context, not retrieval.**
+   `evaluation/JUDGE_PROTOCOL.md` §8.3: on the locked atomic metric the gold-only
+   oracle is the **worst** arm measured (0.6989 vs 0.7311 for ordinary retrieval)
+   and 20 chunks is the **best** (0.8182). Both reverse earlier readings taken on
+   the noisy metric. See §8.2 and §8.3.
+2. **Judge noise — SOLVED.** Replaced the holistic `correct` score with per-fact
+   categorical judgments aggregated in Python (`evaluation/JUDGE_PROTOCOL.md`).
+   Arm-mean drift fell from up to 0.047 to 0.008-0.019, case agreement is
+   0.88-0.98, and rescoring any artifact costs judge calls only, never
+   generation. Judge model pinned to the verified `jev-1.13.0`; every
+   `typesafe/`-prefixed variant returns HTTP 400 on this endpoint.
+3. **`corrective_prioritized` is the strongest arm, not the weakest**
+   (`JUDGE_PROTOCOL.md` §8.4). The old metric ranked it last; the atomic metric
+   ranks it first in two independent runs (+0.040, +0.028 macro). The frozen
+   `final-eval-2026-09-26` ordering should not be used for decisions.
+4. **More context helps: 10 → 20 chunks is +0.087 macro.** §8.3 above is
+   superseded. Untested at full coverage (the budget cap cost 11 cases) and not
+   yet replicated, so the next cheap step is a full-coverage 20-chunk run plus a
+   30-chunk arm, both scored on the locked metric.
+5. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
    Budget-limited: 3970 ranks 8th in its per-fact list and round-robin
-   interleaving across 2 facts cannot reach slot 8 in 10 chunks. Predicted before
-   the run and confirmed: g083 scores 0.08–0.10 with retrieval, but 0.53 from the
-   gold chunks alone — the clearest single case where retrieval is the limiter.
-   The 20-chunk run was meant to re-measure this and the budget cap killed g083
-   first; at 20 chunks the prioritized arm can reach per-fact rank 8.
-5. **Router-to-graph wiring — ANSWERED, and the answer is "not yet".** See §8.1.
-6. **g059 category label** is still `cross_document` although the case is now
+   interleaving across 2 facts cannot reach slot 8 in 10 chunks. Confirmed: g083
+   scores 0.08–0.10 with retrieval at 10 chunks, but 0.53 from gold chunks alone.
+   At 20 chunks the prioritized arm can reach per-fact rank 8.
+6. **Router-to-graph wiring — ANSWERED, and the answer is "not yet".** See §8.1.
+7. **g059 category label** is still `cross_document` although the case is now
    single-book, so per-category recall buckets describe the question rather than
    the evidence.
+8. **`unsupported_rate` is an invalid instrument** (`JUDGE_PROTOCOL.md` §8.2).
+   The judge never sees the corpus, so it reports 0.73-0.82 for every arm by
+   mistaking elaboration for fabrication. Either give the judge the retrieved
+   context or drop the metric; do not report it as a model result.
+9. **Fact R@10 measures anchor recall, not evidence sufficiency**
+   (`JUDGE_PROTOCOL.md` §8.5). Facts are credited with 11-22% probability when
+   their designated anchor is absent from context, and the oracle's detectable
+   error rate is exactly 0.0000, so the corpus carries non-designated passages
+   covering the same facts. Treat R@10 and answer quality as separate axes.
 
 ### 8.2 Oracle upper bound — retrieval is not the ceiling
 
@@ -275,47 +286,37 @@ bound (gold injected into a full 10-chunk context) was not measured; the closest
 proxy is the anchor-text arm, which guarantees gold presence by query rather than
 by injection and showed no gain.
 
-### 8.3 Context size A/B — 10 chunks vs 20 chunks: no measurable gain
+### 8.3 Context size A/B — 10 chunks vs 20 chunks
 
-Run after §8.2 predicted that more context would help. It did not.
-`aicredits:openai/gpt-4o-mini`, both arms judged in solo format with seed
-`solo-format-2026-09-26` so the comparison is paired and the 0.079 noise floor
-applies. `--top-k` now parameterises the budget; the FINAL context is `top_k + 5`,
-so the treatment is a mean of 20.4 chunks against 10.4.
+**SUPERSEDED by `evaluation/JUDGE_PROTOCOL.md` §8.3.** The conclusion below was
+reached on the old soft `correct` metric, which had a 0.070 per-item noise floor
+and an arm-mean drift of up to 0.047 between runs. Rescored on the locked atomic
+metric, the same comparison is **+0.087 macro** (0.7311 → 0.8182) and
+**+0.197 full coverage** (0.4091 → 0.6061), which is far outside the old floor.
+The "no gain" reading was a measurement artifact. More context does help.
 
-| Arm | n | 10 chunks | 20 chunks | Paired Δ | Better / worse / tied (>0.1) |
-|---|---|---|---|---|---|
-| baseline | 33 | 0.8203 | 0.8458 | **+0.0255** | 5 / 1 / 27 |
-| prioritized | 33 | 0.8106 | 0.8185 | **+0.0079** | 4 / 4 / 25 |
+The original run, for the record: `--top-k` parameterises the budget, the FINAL
+context is `top_k + 5`, so the treatment is a mean of 20.4 chunks against 10.4.
 
-Both deltas are **inside the 0.079 noise floor**. The baseline's 5:1 win/loss
-split is the only encouraging signal and it is not significant on 6 discordant
-pairs. Conclusion: doubling the context buys at most ~0.03, which would cost
-~₹9 per repeat and ~8 repeats (~₹51) to resolve against a 0.079 floor. Not worth
-pursuing. §8.2's "context quantity is the lever" reading was an over-claim; the
-correct reading is that context only has to be *sufficient*.
+| Arm | n | 10 chunks (old metric) | 20 chunks (old metric) | Paired Δ |
+|---|---|---|---|---|
+| baseline | 33 | 0.8203 | 0.8458 | +0.0255 |
+| prioritized | 33 | 0.8106 | 0.8185 | +0.0079 |
 
-**This corrects §8.2.** The −0.20 from gold-only contexts is real, but it is
-evidence that the model needs surrounding narrative, not evidence that more
-context helps. Both experiments point at the same conclusion from opposite
-directions: the answer metric is a property of the model reading the evidence
-plus the prompt, and neither retrieval nor context size is the limiter.
+Both were inside the 0.079 floor at the time, so "inside noise" was a fair
+statement *of that instrument* — the mistake was treating it as a statement
+about the model. Under the locked metric the same answers give 0.8182 vs 0.7311.
 
-**Caveats on this run, stated plainly:**
+**Caveats that still stand:** coverage is 33 of 44 answerable cases because the
+AICredits cap returned 402 mid-shard, degrading g067–g076 and g083; the excluded
+11 are the hardest retrieval-miss cases, so absolute levels are not comparable
+across sets, and the comparison is internal to those 33. The 20-chunk arm was
+never re-run at full coverage, and at 33 cases the +0.087 is one measurement, not
+a replicated pair.
 
-- **Coverage is 33 of 44 answerable cases (75%).** The AICredits per-key
-  cumulative cap returned HTTP 402 partway through the second shard, degrading 11
-  cases (g067–g076, g083) to single-stage generation. Those 11 are excluded so
-  the comparison is against clean two-stage answers only, and every comparison is
-  restricted to the 33 cases measured at *both* sizes. The excluded 11 include
-  the hardest retrieval-miss cases, which is why the 10-chunk baseline reads
-  0.8203 here versus 0.774 on the full 44 — the paired deltas are valid, the
-  absolute levels are not comparable to the full-set numbers.
-- **Measurement trap worth remembering:** the blind judge assigns a `correct`
-  score to *refused* unanswerable cases too (g077 scores 0.93 on a refusal). Any
-  per-arm answerable metric must filter on `answerable_expected`, not on a null
-  or zero `correct` value. An unfiltered run silently inflates n from 33 to 39
-  and mixes refusals into the answer-quality mean.
+**Measurement trap, still true:** the old blind judge scores *refused*
+unanswerable cases on the `correct` scale (g077 scores 0.93 on a refusal), so
+per-arm answerable metrics must filter on `answerable_expected`.
 
 ### 8.1 Production abstention wiring (F1/F2) — measured, not shipped
 
