@@ -93,6 +93,8 @@ async def run_arm(
     question: str,
     docs: List[Any],
     arm: str,
+    skip_refine: bool = False,
+    answer_prompt_override: Any = None,
 ) -> Dict[str, Any]:
     before = usage_snapshot(graph_module.router)
     provider_errors = []
@@ -137,12 +139,34 @@ async def run_arm(
     refined_context = ""
     answer = ""
     try:
-        refined_state = await graph_module.refine(state, {})
+        if skip_refine:
+            # The refine stage compresses the retrieved context to a median of 6%
+            # of its original length, and 19 of 94 failed facts were present in
+            # the raw context but gone from refined_context before generate ran.
+            # Feeding the raw context bypasses that lossy hop. EVALUATION.md 8.9.
+            cap = getattr(graph_module.config, "max_refined_chars", 16000)
+            joined = "\n\n".join(str(d.page_content) for d in docs)
+            refined_state = {**state, "refined_context": joined[:cap]}
+        else:
+            refined_state = await graph_module.refine(state, {})
         refined_context = str(refined_state.get("refined_context", ""))
-        generated_state = await graph_module.generate(
-            {**refined_state, "question": question}, {}
-        )
-        answer = str(generated_state.get("answer", ""))
+        if answer_prompt_override is not None:
+            from policy import Stage  # noqa: PLC0415
+
+            pieces: List[str] = []
+            async for piece in graph_module.router.astream_text(
+                Stage.FINAL,
+                answer_prompt_override,
+                {"question": question, "refined_context": refined_context},
+                config={},
+            ):
+                pieces.append(piece)
+            answer = "".join(pieces).strip()
+        else:
+            generated_state = await graph_module.generate(
+                {**refined_state, "question": question}, {}
+            )
+            answer = str(generated_state.get("answer", ""))
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
     finally:

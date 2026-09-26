@@ -210,42 +210,39 @@ facts, **73.4% are generator failures and 26.6% are retriever omissions**
 8.5 and 8.8 are four independent confirmations. The remaining work is on the
 answer side.
 
-1. **The generator, not the retriever, is the target.** 69 of 330 facts had the
-   gold anchor in context and were still not conveyed (Section 8.7). Nothing in
-   the corpus work addresses this. Untested levers: prompt structure, mandatory
-   per-fact citation, a verification pass, or a larger model.
-2. **Oracle ceiling - DONE, and the ceiling is context.** Gold-only contexts are
-   the worst arm (0.6989) and 20 chunks the best (0.8182). More context helps
-   because the generator uses more of what it is given. Next: a 10/20/30 curve on
-   the locked metric.
-3. **Judge is trustworthy and cheap.** Atomic per-fact judging, arm-mean drift
-   0.008-0.019, rescoring costs judge calls only, pinned to the verified
-   `jev-1.13.0`.
-4. **`corrective_prioritized` is the strongest arm** (Section 8.4), replicated in
-   two independent runs. The frozen `final-eval-2026-09-26` ordering is wrong and
-   should not drive decisions.
-5. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
-   Confirmed retrieval-limited: 0.08-0.10 with retrieval, 0.53 from gold chunks.
-6. **Router-to-graph wiring - ANSWERED, and the answer is "not yet".** See
-   Section 8.1. Note the implication of item 1: the gate should key on
-   generator-side evidence use, not retrieval coverage, since coverage-0 is rare
-   (7.6% of facts).
-7. **g059 category label** is still `cross_document` although the case is now
-   single-book.
-8. **`unsupported_rate` is FIXED** (Section 8.7): 0.068-0.136 with the context
-   supplied, versus 0.727-0.796 for the invalid gold-alignment version. Real
-   unfaithfulness is 7-14%, not 73-80%.
-9. **Fact R@10 measures anchor recall, not evidence sufficiency** (Section 8.5).
-   38 facts were conveyed with the designated anchor absent, so R@10
-   systematically understates what the retriever delivers.
-10. **The web rescue path is a partial supplement at best** (Section 8.6). Judged
-    support 14/26 missing facts, 4/13 cases fully rescued, zero contradictions.
-    Two defects fixed with regression tests: dead `web_page_chars` and the cache
-    key omitting `timelimit`.
-11. **Local depth ties web rescue and hits a hard ceiling** (Section 8.8). k=30
-    recovers 4/13 cases, identical to the web path, and 13 of 26 missing facts
-    are absent from the top 50 entirely. Retrieval is also not depth-stable, so
-    raising `k` is not a reliable lever.
+1. **Remove or replace the refine stage — the highest-value change measured.**
+   `no-refine` is the best arm on both metrics (+0.0379 macro, +0.1137 full
+   coverage) *and* the cheapest (INR 2.92, one LLM call instead of two). It
+   compresses context to a median of 6% of original length and discards 20.2% of
+   facts before generation (§8.7, §8.9). This is the one change with measured
+   evidence behind it.
+2. **Combine no-refine with the enumerate prompt (~INR 3).** The two generator
+   variants were tested independently and the winner addresses the other's
+   handicap: `enumerate` failed *because* it was asked to be complete while
+   starved of context. Untested combination.
+3. **Context depth is exhausted and was overstated.** On `corrective_prioritized`
+   at full coverage, k=10 (0.7708) beats k=30 (0.7443) beats k=20 (0.7102), so
+   the §8.3 "+0.087 from more context" was arm-specific to `baseline` over 33
+   cases and does not generalise.
+4. **The generator remains the target.** 21 generator failures remain even in the
+   best arm, against only 2 retriever omissions. Retrieval is settled.
+5. **Judge is trustworthy and cheap.** Atomic per-fact judging, arm-mean drift
+   0.008-0.019, rescoring costs judge calls only, pinned to `jev-1.13.0`.
+6. **`corrective_prioritized` is the strongest arm** (§8.4), replicated twice.
+7. **Cost control is now mechanical.** `--max-cost-inr` preflight refuses to start
+   and writes nothing; HTTP 402 aborts rather than degrading (§8.6). Measured
+   single-arm costs: k=10 INR 2.12, k=20 INR 3.86, k=30 INR 5.60; `no-refine`
+   k=20 INR 2.92.
+8. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
+9. **Router-to-graph wiring — ANSWERED, "not yet".** See §8.1. The gate should key
+   on generator-side evidence use, not retrieval coverage: coverage-0 is rare.
+10. **g059 category label** is still `cross_document` although now single-book.
+11. **`unsupported_rate` is FIXED** (§8.7): 0.068-0.136 with context, versus
+    0.727-0.796 for the invalid version.
+12. **Fact R@10 measures anchor recall, not evidence sufficiency** (§8.5).
+13. **The web rescue path is a partial supplement** (§8.6): 14/26 facts, 4/13
+    cases, zero contradictions.
+14. **Local depth ties web rescue and hits a hard ceiling** (§8.8).
 
 ### 8.1 Production abstention wiring (F1/F2) — measured, not shipped
 
@@ -568,6 +565,67 @@ pool, not merely mis-ranked. Returns are also brutal inside the usable range:
 ranks 9–10 of a 50-candidate list, yet those anchors were absent from the frozen
 10-chunk context. The same query therefore yields a different top-10 depending on
 `k`, which is a further reason not to treat "just raise k" as a reliable lever.
+
+### 8.9 Plan B: context depth and two generator-side variants
+
+Cost first, because these are real credits. A hard ceiling was added to the
+gated benchmark (`--max-cost-inr`, preflight refuses to start and writes no
+artifact; HTTP 402 now aborts instead of degrading — see 8.6). Four runs, each
+capped individually:
+
+| Variant | top_k | refine | projected | **actual** |
+|---|---|---|---|---|
+| corrective (full coverage) | 20 | yes | 3.86 | 3.39 |
+| corrective (full coverage) | 30 | yes, cap raised to 24k | 5.60 | 4.81 |
+| corrective **no-refine** | 20 | **skipped** | 3.86 | **2.92** |
+| corrective **enumerate** | 20 | yes | 3.86 | 3.54 |
+
+**Total actual spend INR 17.76 against a 17.70 combined ceiling and a 30 budget.**
+That total includes **INR 3.10 wasted** on the first enumerate run, which failed
+with `AttributeError: 'str' object has no attribute 'format_prompt'` — the router
+requires a `ChatPromptTemplate`, not a string. 44 of 44 answerable cases produced
+empty output; only the 6 gate-refused cases had text, which is how it was caught.
+The failure was in the harness, not the model, and the refine-stage calls were
+still billed.
+
+Judged on the locked metric, judge calls only:
+
+| Variant | INR | macro | full coverage | agreement | generator failures | retriever omissions |
+|---|---|---|---|---|---|---|
+| k=10 corrective (reference) | 3.86 | 0.7708 | 0.4545 | 0.9773 | 22 | 5 |
+| k=20 corrective | 3.39 | 0.7102 | 0.4545 | 0.9773 | 31 | 4 |
+| k=30 corrective | 4.81 | 0.7443 | 0.4773 | 1.0000 | 28 | 2 |
+| **k=20 no-refine** | **2.92** | **0.8087** | **0.5682** | 0.9318 | **21** | 2 |
+| k=20 enumerate | 3.54 | 0.6818 | 0.4318 | 0.9545 | 32 | 6 |
+
+**Finding 1 — the refine stage was the bottleneck, and removing it is the
+cheapest win available.** `no-refine` is the best arm on both metrics
+(+0.0379 macro, **+0.1137** full coverage) *and* the cheapest run at INR 2.92,
+because it makes one LLM call instead of two. Completion tokens fell from 8,840
+to 4,570. Generator failures drop 22 → 21 against the k=10 reference and 31 → 21
+against the k=20 refine comparison. This confirms the 8.7 localisation: the
+refine hop was discarding facts (20.2% of failures) and compressing context to a
+median of **6%** of its original length, so "the generator had it and did not use
+it" was often "the generator never received it."
+
+**Finding 2 — context depth does not help this arm, and the earlier +0.087 does
+not generalise.** k=10 0.7708 > k=30 0.7443 > k=20 0.7102 is non-monotonic and
+both deeper settings are *worse* than k=10. The 8.3 result (+0.087 at k=20) was
+measured on the **baseline** arm over 33 cases; on `corrective_prioritized` at full
+coverage the effect reverses. The context-depth effect is therefore
+**arm-dependent and was overstated** — 8.3's "more context helps" should not be
+treated as general.
+
+**Finding 3 — demanding explicit coverage backfired.** `enumerate` is the worst
+arm (−0.0890 macro, −0.0227 full) and *raised* generator failures to 32 and
+retriever omissions to 6, while producing the longest answers (10,728 completion
+tokens vs 4,570 for no-refine). With a 6%-compressed context the model cannot
+cover what was demanded, so it padded instead: verbosity up, coverage down. Note
+this variant ran **with** refine, so it does not yet test enumerate against a
+non-starved context.
+
+**Next step, ~INR 3:** combine the two — `no-refine` + `enumerate`. The two
+variants were tested independently and the winner addresses the other's handicap.
 
 **Correction to a stated estimate:** k=30 is ~7,490 prompt tokens and ~21,000
 chars measured from the frozen run (261 tokens/chunk), not ~4,100 tokens. The

@@ -52,6 +52,24 @@ MEASURED_TOKENS_PER_CHUNK = 261.4
 # it explicitly. Real credits, so the default is a ceiling, not a suggestion.
 DEFAULT_MAX_COST_INR = 10.0
 
+from langchain_core.prompts import ChatPromptTemplate  # noqa: E402
+
+# Generator-side variant: demand explicit coverage instead of a free-form summary.
+# Mean completion in the frozen run was 204 tokens for a mean of 2.50 required
+# facts per case, so omission-by-brevity is the live hypothesis for the 75
+# failures that survive the refine stage. EVALUATION.md 8.9.
+# Must be a ChatPromptTemplate, not a str: the router calls .format_prompt().
+ENUMERATE_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", (
+        "You answer questions about a specific textbook using only the supplied context. "
+        "Identify every distinct point the question asks for, then state each one explicitly. "
+        "Cover every part of the question. Use the context's own terminology and notation. "
+        "Do not merge two separate facts into one sentence. Do not add material the context "
+        "does not support. Be complete rather than brief."
+    )),
+    ("human", "Question: {question}\n\nContext:\n{refined_context}"),
+])
+
 
 def project_cost_inr(n_generations: int, top_k: int) -> dict[str, Any]:
     """Project spend from measured per-case token usage."""
@@ -126,6 +144,18 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
     os.environ["STAGE_FINAL_MODEL"] = args.model
 
     from graph import all_chunks, hybrid_retriever, refine, generate, router
+    import graph as graph_module
+
+    effective_max_refined_chars = getattr(graph_module.config, "max_refined_chars", 16000)
+    if args.max_refined_chars:
+        previous = effective_max_refined_chars
+        effective_max_refined_chars = args.max_refined_chars
+        graph_module.config.max_refined_chars = args.max_refined_chars
+        print(
+            f"max_refined_chars overridden {previous} -> {args.max_refined_chars} "
+            "for this run only",
+            flush=True,
+        )
     import graph as graph_module
     from retrieval import get_doc_hash
 
@@ -251,6 +281,10 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             "corrective_prioritized": hybrid_order(corrective_fact_docs, corrective_docs, top_k),
             "anchor_prioritized": hybrid_order(anchor_fact_docs, base_docs, top_k),
             "anchor_corrective_prioritized": hybrid_order(corrective_anchor_docs, corrective_docs, top_k),
+            # Generator-side variants. Both reuse the corrective_prioritized
+            # document ordering so they differ from it in exactly one respect.
+            "corrective_prioritized_norefine": hybrid_order(corrective_fact_docs, corrective_docs, top_k),
+            "corrective_prioritized_enumerate": hybrid_order(corrective_fact_docs, corrective_docs, top_k),
         }
         if args.arms:
             selected = [name.strip() for name in args.arms.split(",") if name.strip()]
@@ -318,7 +352,16 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
                 arm_docs_used = stable_union(docs, corrective_docs)[: top_k + 5]
             else:
                 arm_docs_used = docs
-            result = await run_arm(graph_module, question["question"], list(arm_docs_used), arm)
+            result = await run_arm(
+                graph_module,
+                question["question"],
+                list(arm_docs_used),
+                arm,
+                skip_refine=arm.endswith("_norefine"),
+                answer_prompt_override=(
+                    ENUMERATE_PROMPT if arm.endswith("_enumerate") else None
+                ),
+            )
             # Fail fast on a cumulative-budget 402. The refine node degrades to a
             # truncated context and the run continues, which previously cost 11
             # answers silently before anyone noticed. Real credits: stop instead.
@@ -357,6 +400,7 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             "model": args.model,
             "pace_seconds": args.pace,
             "top_k": args.top_k or TOP_K,
+            "max_refined_chars": effective_max_refined_chars,
             "per_fact_k": max(PER_FACT_K, args.top_k or TOP_K),
             "arms": list(arm_docs.keys()),
             "cost_projection": projection,
@@ -438,6 +482,9 @@ def main() -> None:
     parser.add_argument("--max-cost-inr", type=float, default=DEFAULT_MAX_COST_INR,
                         help="refuse to start if projected spend exceeds this many INR")
     parser.add_argument("--top-k", type=int, default=0, help="override the context budget in chunks (default 10)")
+    parser.add_argument("--max-refined-chars", type=int, default=0,
+                        help="override config.max_refined_chars for this run. config.py is "
+                             "gitignored, so the effective value is recorded in the run meta.")
     parser.add_argument("--dry-run", action="store_true", help="build contexts and gate decisions, make no LLM calls")
     parser.add_argument("--enforce-zero-coverage", action="store_true")
     parser.add_argument("--allow-stale-triage", action="store_true")
