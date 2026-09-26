@@ -232,18 +232,38 @@ Settings are declared in [config.py](config.py):
 
 ## Testing Suite
 
-K-State includes a comprehensive unit testing suite using `@pytest.mark.anyio`.
-
-To run the test suite:
+Run the whole suite with no flags:
 ```bash
-# Unit test suite (router, retrieval, graph, api, stage cache)
-pytest -v tests/test_model_router_unit.py tests/test_retrieval_unit.py tests/test_graph_unit.py tests/test_api_unit.py tests/test_stage_cache_unit.py
+pytest -q          # 247 passed, 1 skipped
+```
 
-# End-to-end CRAG flow integration suite
+`test_mistral_api.py` skips when `MISTRAL_API_KEY` is absent or rejected. It
+asserts on a 200 and fails only on 5xx, because "is this credential usable" is
+an environment property, not a code property.
+
+Focused runs while iterating:
+```bash
+pytest -v tests/test_model_router_unit.py tests/test_retrieval_unit.py tests/test_graph_unit.py
+```
+
+---
+
+## Evaluation
+
+**[EVALUATION.md](EVALUATION.md) is the canonical entry point** for the
+retrieval/safety harness: current results, frozen provenance, reproduction
+commands with INR costs, the measurement rules the numbers depend on, ranked open
+items, and known traps.
+
+Headline state: 50-case golden set (44 answerable / 6 unanswerable), 123 facts,
+140 adjudicated anchors, 0 pending. Safety is solved — 6/6 unanswerable probes
+refused with no false refusals. Retrieval is strong (fact R@10 0.973) but answer
+correctness is insensitive to it (0.70–0.75 across every retrieval arm), and
+smaller than the blind judge's 0.079 repeat noise.
+
+End-to-end CRAG flow integration suite:
+```bash
 pytest -v tests/test_crag_flow.py
-
-# Golden-set evaluation suite (30 questions, live LLM calls)
-python -u tests/golden_set.py --delay 5 --verbose
 ```
 
 The suite validates:
