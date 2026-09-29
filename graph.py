@@ -271,6 +271,23 @@ answer_prompt = ChatPromptTemplate.from_messages([
     ("human", "Question: {question}\n\nRefined context:\n{refined_context}"),
 ])
 
+# Demands explicit coverage instead of a free-form summary. The two prompts
+# interact with the refine stage: against a compressed context, demanding
+# completeness makes the model pad (longest answers, lowest coverage, +0.089
+# macro); against full context it produces real coverage (+0.027). That is why
+# this ships alongside refine_enabled=False rather than independently.
+# EVALUATION.md 8.9.
+enumerate_answer_prompt = ChatPromptTemplate.from_messages([
+    ("system", (
+        "You answer questions about a specific textbook using only the supplied context. "
+        "Identify every distinct point the question asks for, then state each one explicitly. "
+        "Cover every part of the question. Use the context's own terminology and notation. "
+        "Do not merge two separate facts into one sentence. Do not add material the context "
+        "does not support. Be complete rather than brief."
+    )),
+    ("human", "Question: {question}\n\nContext:\n{refined_context}"),
+])
+
 
 def decompose_to_sentences(text: str) -> List[str]:
     text = re.sub(r"\s+", " ", text).strip()
@@ -460,6 +477,18 @@ async def refine(state: State, config: RunnableConfig) -> State:
     if not ctx.strip():
         return {**state, "refined_context": ""}
 
+    # Abstractive refinement is off by default. Measured: it compressed context
+    # to a median of 6% of its original length and dropped 20.2% of required
+    # facts before generation, so the answerer was scored on material it never
+    # received. Skipping it removes an LLM call as well as the loss, making it
+    # cheaper AND better at matched context size. EVALUATION.md 8.9.
+    # Read defensively: config.py is gitignored, so a deployment may carry an
+    # older copy that predates these flags. getattr with the MEASURED default
+    # means such a deployment gets the winning behaviour instead of an
+    # AttributeError on the request path.
+    if not getattr(settings, "refine_enabled", False):
+        return {**state, "refined_context": ctx[: settings.max_refined_chars]}
+
     strips = decompose_to_sentences(ctx)
     if not strips:
         return {**state, "refined_context": ctx[: settings.max_refined_chars]}
@@ -480,16 +509,20 @@ async def refine(state: State, config: RunnableConfig) -> State:
 
 
 async def generate(state: State, config: RunnableConfig) -> State:
+    from config import config as settings
+
     refined = state.get("refined_context", "")
     if not refined:
         return {**state, "answer": "I'm specialized in machine learning and AI, but no matching context was found to support an accurate answer."}
+    style = getattr(settings, "final_prompt_style", "enumerate")
+    prompt = enumerate_answer_prompt if style == "enumerate" else answer_prompt
     try:
         # Streamed synthesis: incremental tokens surface through the graph's
         # "messages" stream mode for SSE consumers, while state still gets
         # the fully assembled answer.
         pieces: List[str] = []
         async for piece in router.astream_text(
-            Stage.FINAL, answer_prompt, {"question": state["question"], "refined_context": refined}, config=config
+            Stage.FINAL, prompt, {"question": state["question"], "refined_context": refined}, config=config
         ):
             pieces.append(piece)
         answer = "".join(pieces).strip()

@@ -407,3 +407,77 @@ def test_app_compiles():
     assert app is not None
     assert hasattr(app, "ainvoke")
     assert callable(app.ainvoke)
+
+
+# --- synthesis configuration (EVALUATION.md 8.9) ----------------------------
+
+@pytest.mark.anyio
+@patch("graph.router.ainvoke_prompt")
+async def test_refine_skips_llm_when_disabled(mock_ainvoke):
+    # refine_enabled defaults to False because abstractive refinement compressed
+    # context to a median of 6% and dropped 20.2% of required facts. The path
+    # must return the raw context AND make no LLM call, since that is where the
+    # cost saving comes from.
+    import graph as graph_mod
+    from config import config as settings
+
+    original = settings.refine_enabled
+    settings.refine_enabled = False
+    try:
+        doc = Document(page_content="Alpha fact one. Beta fact two. Gamma fact three.")
+        state = {"question": "q", "good_docs": [doc], "web_docs": []}
+        res = await refine(state, MagicMock())
+        assert "Alpha fact one" in res["refined_context"]
+        assert mock_ainvoke.call_count == 0, "disabled refine must not call the LLM"
+    finally:
+        settings.refine_enabled = original
+
+@pytest.mark.anyio
+@patch("graph.router.ainvoke_prompt")
+async def test_refine_calls_llm_when_enabled(mock_ainvoke):
+    import graph as graph_mod
+    from config import config as settings
+
+    original = settings.refine_enabled
+    settings.refine_enabled = True
+    try:
+        mock_ainvoke.return_value = BatchedSentenceFilter(kept_sentences=["Kept sentence."])
+        doc = Document(page_content="A long sentence that passes the filters entirely.")
+        state = {"question": "q", "good_docs": [doc], "web_docs": []}
+        res = await refine(state, MagicMock())
+        assert mock_ainvoke.call_count == 1
+        assert "Kept sentence" in res["refined_context"]
+    finally:
+        settings.refine_enabled = original
+
+@pytest.mark.anyio
+async def test_generate_uses_enumerate_prompt_by_default():
+    from config import config as settings
+
+    assert settings.final_prompt_style == "enumerate", (
+        "the measured configuration requires the enumerate prompt by default"
+    )
+    import graph as graph_mod
+    assert set(graph_mod.enumerate_answer_prompt.input_variables) == {"question", "refined_context"}
+
+
+@pytest.mark.anyio
+@patch("graph.router.ainvoke_prompt")
+async def test_refine_survives_missing_config_flag(mock_ainvoke):
+    # config.py is gitignored, so a deployment can carry an older copy with
+    # none of the synthesis flags. graph.py must fall back to the MEASURED
+    # defaults rather than raising AttributeError on the request path.
+    from config import config as settings
+
+    had = hasattr(settings, "refine_enabled")
+    original = getattr(settings, "refine_enabled", None)
+    if had:
+        delattr(settings, "refine_enabled")
+    try:
+        doc = Document(page_content="Alpha fact. Beta fact.")
+        res = await refine({"question": "q", "good_docs": [doc], "web_docs": []}, MagicMock())
+        assert "Alpha fact" in res["refined_context"]
+        assert mock_ainvoke.call_count == 0
+    finally:
+        if had:
+            settings.refine_enabled = original

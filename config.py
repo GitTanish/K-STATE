@@ -41,6 +41,20 @@ class Config:
     # (~16k chars ~= 4k tokens) so synthesis stays inside tight TPM budgets.
     max_refined_chars: int = 16000
 
+    # --- Synthesis configuration (measured 2026-09-26, see EVALUATION.md 8.9) ---
+    # Abstractive sentence-filtering refinement compressed the retrieved context
+    # to a median of 6% of its original length and dropped 20.2% of required
+    # facts before generation ever saw them. Disabling it is both CHEAPER and
+    # BETTER at matched context size, because it removes an entire LLM call.
+    # Measured per query at k=10: 2,471 -> 2,166 tokens (no-refine) or 2,348
+    # (no-refine + enumerate), with full-fact coverage 0.4545 -> 0.6136 / 0.6818.
+    # Flip to True to restore the old summarising behaviour in one edit.
+    refine_enabled: bool = os.getenv("KSTATE_REFINE", "0") == "1"
+    # "concise" = the original synthesis prompt. "enumerate" = demand explicit
+    # coverage of every part of the question. The two interact: enumerate HURTS
+    # when the context is compressed, and helps once it is not.
+    final_prompt_style: str = os.getenv("KSTATE_FINAL_PROMPT", "enumerate")
+
     # Web search budget (efficiency-first): snippets are the cheap base layer,
     # only the top-N result pages get fetched, each capped, so an entire web
     # merge costs roughly one local chunk-batch of tokens.
