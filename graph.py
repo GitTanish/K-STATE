@@ -543,7 +543,11 @@ def route_agentic_turn(state: State) -> str:
     """Routes multi-turn agentic decomposition iterations."""
     turns = state.get("agentic_turns", 0)
     subqueries = state.get("subqueries", [])
-    max_turns = min(config.max_agentic_turns, len(subqueries)) if subqueries else 1
+    # A per-request cap may only TIGHTEN the configured ceiling, never widen it,
+    # so a hostile `max_turns` cannot buy extra retrieval turns.
+    requested = state.get("max_turns")
+    ceiling = min(config.max_agentic_turns, requested) if requested else config.max_agentic_turns
+    max_turns = min(ceiling, len(subqueries)) if subqueries else 1
     if turns < max_turns:
         return "execute_agentic_turn"
     return "eval_each_doc"
@@ -665,11 +669,24 @@ async def init_checkpointer() -> None:
     _checkpoint_saver = saver
     logger.info("Checkpoint persistence enabled at %s", config.checkpoint_db_path)
 
-def build_initial_state(question: str) -> State:
+def build_initial_state(
+    question: str,
+    upper_th: Optional[float] = None,
+    lower_th: Optional[float] = None,
+    max_turns: Optional[int] = None,
+) -> State:
+    """Seed the graph state.
+
+    The threshold/turn arguments are per-request overrides (the runner UI
+    exposes them as sliders). None falls back to the server config, keeping
+    every existing single-argument caller byte-identical in behaviour.
+    """
     return {
         "question": question, "query_type": "", "query_confidence": 0.0, "domain": "", "domain_confidence": 0.0,
         "retrieval_route": "", "docs": [], "good_docs": [], "verdict": "", "reason": "",
-        "upper_th": config.upper_th, "lower_th": config.lower_th,
+        "upper_th": config.upper_th if upper_th is None else upper_th,
+        "lower_th": config.lower_th if lower_th is None else lower_th,
+        "max_turns": max_turns,
         "refined_context": "", "web_docs": [], "web_query": "", "answer": "", "agentic_turns": 0,
         "agentic_context": "", "subqueries": [], "total_tokens": 0, "prompt_tokens": 0, "completion_tokens": 0, "doc_scores": []
     }

@@ -137,7 +137,15 @@ async def query(request: QueryRequest, background_tasks: BackgroundTasks):
     # Execute workflow graph asynchronously on the single-thread event loop;
     # token usage measured as a router-level delta around the invocation.
     before = crag_router.usage_snapshot()
-    result = await crag_app.ainvoke(build_initial_state(request.question), config=config)
+    result = await crag_app.ainvoke(
+        build_initial_state(
+            request.question,
+            upper_th=request.upper_th,
+            lower_th=request.lower_th,
+            max_turns=request.max_turns,
+        ),
+        config=config,
+    )
     after = crag_router.usage_snapshot()
     tokens_used = max(0, after["total"] - before["total"])
 
@@ -179,16 +187,44 @@ async def query_stream(request: QueryRequest):
         start_time = time.perf_counter()
         before = crag_router.usage_snapshot()
         final_answer = ""
+        final_reason = ""
         last_verdict = None
         agentic_turns = 0
 
         yield emit("start", {})
-        initial_state = build_initial_state(request.question)
+        initial_state = build_initial_state(
+            request.question,
+            upper_th=request.upper_th,
+            lower_th=request.lower_th,
+            max_turns=request.max_turns,
+        )
 
         session_id = request.session_id or str(uuid.uuid4())
         config = {"configurable": {"thread_id": session_id}}
 
         try:
+            # Cache tier parity with POST /query: a hit short-circuits the graph
+            # entirely, so the client sees `cache_hit` instead of stage events.
+            # Offloaded to a thread because the redis client is blocking.
+            cached = None
+            if request.use_cache and cache_manager.enabled:
+                cached = await asyncio.to_thread(cache_manager.get, request.question)
+
+            if cached is not None:
+                yield emit("cache_hit", {})
+                yield emit("result", {
+                    "question": request.question,
+                    "answer": cached.answer,
+                    "verdict": cached.verdict,
+                    "reason": "Cached response",
+                    "agentic_turns": cached.agentic_turns,
+                    "cached": True,
+                    "latency_ms": round((time.perf_counter() - start_time) * 1000, 1),
+                    "tokens_used": 0,
+                })
+                yield emit("end", {})
+                return
+
             # Dual-mode streaming:
             #   "updates"  -> node transitions, verdicts, final answers
             #   "messages" -> incremental LLM tokens (generate node only)
@@ -207,6 +243,8 @@ async def query_stream(request: QueryRequest):
                                 agentic_turns = turns
                             if node_update.get("answer"):
                                 final_answer = node_update["answer"]
+                            if node_update.get("reason"):
+                                final_reason = node_update["reason"]
                 elif mode == "messages":
                     msg_chunk, metadata = payload
                     if metadata.get("node") != "generate":
@@ -227,17 +265,35 @@ async def query_stream(request: QueryRequest):
                 if last_verdict in ("CORRECT", "AMBIGUOUS", "INCORRECT", "UNSUPPORTED")
                 else "UNSUPPORTED"
             )
+            answer = final_answer or "No answer generated"
             yield emit("result", {
                 "question": request.question,
-                "answer": final_answer or "No answer generated",
+                "answer": answer,
                 "verdict": final_verdict,
-                "reason": "",
+                "reason": final_reason,
                 "agentic_turns": agentic_turns,
                 "cached": False,
                 "latency_ms": round((time.perf_counter() - start_time) * 1000, 1),
                 "tokens_used": max(0, after["total"] - before["total"]),
             })
             yield emit("end", {})
+
+            # StreamingResponse has no BackgroundTasks hook, so the write is
+            # scheduled explicitly and never blocks the event loop.
+            if request.use_cache and cache_manager.enabled:
+                cached_response = QueryResponse(
+                    question=request.question,
+                    answer=answer,
+                    verdict=final_verdict,
+                    reason=final_reason,
+                    agentic_turns=agentic_turns,
+                    cached=False,
+                    latency_ms=0.0,
+                    tokens_used=None,
+                )
+                asyncio.create_task(
+                    asyncio.to_thread(cache_manager.set, request.question, cached_response, CacheTier.HOT)
+                )
         except Exception as err:
             logger.error(f"STREAM PROCESSING ERROR: {str(err)}", exc_info=True)
             yield emit("error", {})  # 3. Mask trace data in streaming channels

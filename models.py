@@ -21,6 +21,7 @@ class State(TypedDict, total=False):
     web_query: str
     answer: str
     agentic_turns: int
+    max_turns: Optional[int]
     agentic_context: str
     subqueries: List[str]
     total_tokens: int
@@ -37,7 +38,11 @@ class QueryRequest(BaseModel):
     question: str
     session_id: Optional[str] = None
     use_cache: bool = True
-    max_turns: Optional[int] = None
+    # Per-request overrides. None means "use the server config default", so an
+    # omitted field is behaviourally identical to the pre-override endpoints.
+    max_turns: Optional[int] = Field(None, ge=1, le=20)
+    upper_th: Optional[float] = Field(None, ge=0.0, le=1.0)
+    lower_th: Optional[float] = Field(None, ge=0.0, le=1.0)
 
 class QueryResponse(BaseModel):
     question: str
