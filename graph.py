@@ -326,6 +326,37 @@ ANSWER_PROMPTS = {
     "concise": answer_prompt,
     "enumerate": enumerate_answer_prompt,
     "fact_preservation": fact_preservation_prompt,
+    # Slimmed variant (option A). The full fact-preservation prompt recovered
+    # +0.091 full-fact coverage but doubled answer length and pushed the
+    # unfaithful rate 0.159 -> 0.386, losing the CRAG guardrail. Diagnosis: it
+    # asked for requirement-enumeration and THEN a coherent restatement, so the
+    # model wrote everything twice. This keeps the checklist, answers each
+    # requirement exactly once, and forbids the second pass.
+    "fact_preservation_slim": ChatPromptTemplate.from_messages([
+        ("system", (
+            "You are answering the user's question using the provided context.\n\n"
+            "Your priority is factual completeness, not brevity.\n\n"
+            "First identify every distinct information requirement explicitly or "
+            "implicitly requested by the question, including:\n"
+            "- definitions and distinctions\n"
+            "- equations, formulas, and notation\n"
+            "- numerical values and equation/result numbers\n"
+            "- named methods, algorithms, or tricks\n"
+            "- parameter counts or specific details\n"
+            "- comparisons, relationships, and complexity statements\n"
+            "- multi-part or multi-hop requirements\n\n"
+            "Then answer each requirement exactly once, as a numbered item, using only "
+            "the context. State it and move on.\n\n"
+            "Rules:\n"
+            "- Do not add material the context does not support.\n"
+            "- If a requirement is not supported, write \"not supported by the context\" "
+            "for that item and nothing more.\n"
+            "- Do not restate the question, summarise, or add a closing narrative.\n"
+            "- Do not elaborate beyond what the requirement asks.\n\n"
+            "Stop after the last numbered item."
+        )),
+        ("human", "Question: {question}\n\nContext:\n{refined_context}"),
+    ]),
 }
 
 
