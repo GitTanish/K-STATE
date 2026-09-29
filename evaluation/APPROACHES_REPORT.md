@@ -12,6 +12,11 @@ All figures from `EVALUATION.md` §0.2, commit `5afb05b`, artifact
 vote, arm-mean drift 0.008–0.019. Retrieval fixed across every prompt variant
 below, so prompt deltas are single-variable.
 
+**Read §11 before treating 0.6932 as a quality claim.** Against Meta's published
+CRAG results it is *above* every system ever benchmarked, best 50.6% — because
+ours is a static 44-question set graded against our own gold facts, not CRAG.
+It is an internal regression number, not a competitive one.
+
 ---
 
 ## 1. The diagnosis that redirected everything
@@ -260,10 +265,38 @@ something we already retrieve.**
 | Book scoping | −17/33 | refuted |
 | Neighbour stitching | +34.1% of facts reachable | confirmed, uneconomic |
 | Gate redesign | no rule passes both invariants | refuted |
+| Per-chunk isolation probe | +0.0000 on the 4 held-out cases | refuted |
 
 **Production moved 0.4545 → 0.5682 full-fact coverage (+0.1137) and 0.4600 →
 0.6932 CRAG (+0.2332), entirely from removing one LLM call.** The best
 un-shipped prompt would add 0.0909 more coverage at the cost of the guardrail.
+
+### 9.1 Per-chunk isolation — refuted, and it relabelled the blocker
+
+The `JEV_PERMISSIVENESS_EXPERIMENT.md` design proposed per-chunk grading as the
+one untested remedy for the gate's false abstains. A deterministic proxy
+(`per_chunk_isolation_probe.py`, ₹0, no grading calls) tested it before spending
+real calls on a 10× cost multiplier.
+
+| Held-out case | Holistic | Isolated | Best single chunk |
+|---|---|---|---|
+| g010 | 1.0000 | 1.0000 | 1.000 / 0.333 |
+| g055 | 1.0000 | 1.0000 | 0.500 / 0.600 |
+| g076 | 1.0000 | 1.0000 | 0.625 / 0.125 / 0.286 |
+| g083 | 1.0000 | 1.0000 | 0.571 / 0.400 |
+
+**Mean 1.0000 → 1.0000. The hypothesis is dead.** Diluting evidence across
+chunks was never the cause: every fact on all four cases is present in the full
+context (`whole: true`), and dataset-wide the deterministic check scores 0.9811
+against the LLM judge's much lower readings.
+
+**This relabels the blocker.** The gate's 7–9 false abstains are not an
+isolation problem at all — they are *grader reads-the-answer-as-absent*
+failures, and a deterministic check already gets all four cases right at zero
+cost. The remedy is not a better view of the evidence; it is a more reliable
+reader. The proxy is not a fix either: it fails on symbolic facts (`g008`
+"KL(q||p) >= 0", `g072` "ln p = L(q,theta) + KL(q||p)" — both `whole: false`,
+`best_chunk: 0.0`), which is why it is a diagnostic, not a shipped gate.
 
 ---
 
@@ -273,8 +306,10 @@ un-shipped prompt would add 0.0909 more coverage at the cost of the guardrail.
    aimed at the 15 remaining production generator failures. Four prompt variants
    have shown the verbosity coupling does not move; a structural
    generate→check→repair loop is a different mechanism, not a reword.
-2. **Per-chunk grader isolation.** One remedy for both the gate's 73.4%
-   generator-side failures and Jev's state dilution. Needs its own measurement.
+2. **A more reliable reader for the gate, not a more reliable view.** §9.1
+   closed isolation. The measured failure is the grader calling present
+   evidence absent, so the remaining lever is judge reliability (tiering,
+   ensemble, or accepting a deterministic-plus-LLM hybrid), not context shaping.
 3. **Neighbour stitching.** Confirmed available, but 3× context against
    measured 2×-context insensitivity. Only worth taking if context cost is
    revisited.
@@ -284,7 +319,58 @@ un-shipped prompt would add 0.0909 more coverage at the cost of the guardrail.
    end-to-end run retrieved 30 candidates, graded 12, and sent 1,947–8,894 chars.
    The operative bound is `max_refined_chars`.
 
-## 11. Errors found and corrected
+## 11. How our 0.6932 compares to the published CRAG frontier
+
+External check against Meta's CRAG paper (arXiv 2406.04744) and the KDD Cup
+2024 write-up, so the number is not read against an invented yardstick.
+
+| System | Accuracy | Hallucination | Missing | Truthfulness |
+|---|---|---|---|---|
+| LLM-only GPT-4 | 33.5% | 13.5% | 53.0% | 20.0% |
+| Straightforward RAG (GPT-4) | 43.6% | 30.1% | 26.3% | 13.5% |
+| KDD Cup winner `db3` | 53.3% | 17.1% | 28.0% | 36.2% |
+| KDD Cup runner-up `APEX` | 48.6% | 13.7% | 36.3% | 34.9% |
+| Meta SG | 57.4% | 16.0% | 21.8% | 41.4% |
+| Gemini Advanced | 65.9% | 16.6% | 12.5% | 49.3% |
+| **Copilot Pro (best known)** | 68.5% | 17.9% | 7.8% | **50.6%** |
+
+**The frontier is 50.6%, from 2,500 competitors and 5,600 submissions.** An
+85% target is not a hard bar that was missed; it is roughly 1.7× the best
+system ever built on this benchmark.
+
+**Our 0.6932 sits above all of them, and that is a warning, not a result.** The
+task differs along the axes that matter:
+
+- **Retrieval difficulty.** Their web recall is 85% using all 50 pages, ~69% at
+  top 5, and under 30% for KG questions. Ours is effectively 1.0 — 99.2% of
+  gold facts sit within ±1 of something we already retrieve, from a 6,721-chunk
+  local index. They fight recall; we do not.
+- **Dynamism.** They report the steepest losses on real-time and
+  fast-changing facts. Our corpus is static textbooks, so that entire axis is
+  absent.
+- **Grading.** Ours is per-fact against 123 adjudicated statements with a mode
+  vote; theirs is answer-level correct/missing/incorrect.
+- **Denominator.** Ours is `answerable_only` over 44 cases with zero refusals.
+
+Two of our numbers are nonetheless directly comparable in spirit: our unfaithful
+rate of **15.9%** is in line with the best systems (13.7–17.9%), and our
+**contradiction rate is 0.0000** — a failure mode none of the published systems
+report, because their scoring collapses it into hallucination.
+
+The external result also **retroactively confirms the safety direction**: the
+KDD Cup winners shipped "confidence estimation" as a hallucination-reduction
+component. That is the same idea as our abstention gate, which we correctly
+measure as *not yet shippable* (7–9 false abstains). Being on the right track
+and being able to ship it are different claims.
+
+**The one clean comparison available is CRAG Task 1** — retrieval
+*summarization* from 5 provided pages, needing no web search, no mock APIs, and
+no temporal reasoning. Our corpus-only generator can be run on it directly,
+producing the first externally comparable number for this project. Every
+internal number above 0.6932 is measured against 123 of our own gold facts and
+cannot answer "is this system good at CRAG?".
+
+## 12. Errors found and corrected
 
 Recorded because each would have produced a false result:
 
@@ -304,3 +390,7 @@ Recorded because each would have produced a false result:
 - **`git add -A` swept production `api.py`/`models.py`/`graph.py` changes** into
   an eval commit under a mismatched message. Split in `878d4cd`; the root cause
   was not checking `git status` first.
+- **Per-chunk probe would have been reported as "no effect"** — a mean of
+  1.0000 → 1.0000 reads as a null result. The signal is in the *disagreement*
+  with the LLM judge (proxy 1.0, judge 0.0 on the same four cases), which is why
+  the hypothesis was refuted for the right reason rather than dismissed.

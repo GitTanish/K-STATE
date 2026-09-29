@@ -6,6 +6,37 @@ prior objections are on record. Builds on D-043 (isolated claims: 0% false-CORRE
 where the gold chunk was absent from the top-10), and D-048l (per-chunk citation
 exposing g069).
 
+## SUPERSEDED — the core hypothesis is refuted (2026-09-27)
+
+Do not run this design as written. `per_chunk_isolation_probe.py` (₹0,
+deterministic, no grading calls) tested the isolation premise directly on the
+four cases Jev fails on holistically:
+
+| Held-out | Holistic | Isolated |
+|---|---|---|
+| g010, g055, g076, g083 | 1.0000 | 1.0000 |
+
+**Mean 1.0000 → 1.0000.** State dilution is not the cause. Every fact on all
+four cases is present in the full context, so a grader reading that context
+should have found it — and did not. The failure is that the **reader** is
+unreliable, not that the **view** is noisy.
+
+Two consequences for this doc:
+
+- The Arm A→D sweep below is measuring a mechanism that does not exist. Its
+  result would be a flat curve with no actionable interpretation.
+- Objection 1 (thresholds tuned on the measured cases) is now moot but its
+  underlying point stands and is *strengthened*: the deterministic proxy scores
+  0.9811 dataset-wide while the LLM grader scores far lower on cases where
+  evidence is provably present. **Judge reliability, not judge configuration, is
+  the binding constraint.** The remaining lever is a more reliable reader —
+  tiering, an ensemble, or a deterministic-plus-LLM hybrid — not a different
+  context shape.
+
+The proxy also has its own failure mode, which is why it is not a shipped gate:
+it misses symbolic facts (`g008` "KL(q||p) >= 0", `g072` "ln p = L(q,theta) +
+KL(q||p)"), scoring 0.0 on both.
+
 ## Premise accepted
 
 Jev's permissiveness rises with state size, and the 10-chunk ~2,500-token state

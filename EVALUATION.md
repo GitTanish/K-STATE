@@ -1,4 +1,4 @@
-﻿# K-STATE Evaluation â€” Current State
+# K-STATE Evaluation â€” Current State
 
 Canonical entry point for the evaluation harness. Everything below is measured,
 not aspirational. Numbers carry the commit or artifact they came from, because
@@ -369,6 +369,13 @@ Decomposing the remaining false abstains: ~3â€“4 are retrieval misses where
 gate correctly reports that the evidence is insufficient (g010, g055, g083 â€” the
 gold label says answerable but the system does not have the evidence), 2 are
 absence-regex false positives, the rest is grader noise.
+
+**CORRECTED (see 8.11): the retrieval-miss attribution above is wrong.** The
+per-chunk isolation probe re-checked g010/g055/g076/g083 deterministically and
+found every fact present in the full context (`whole: true`, best-chunk
+0.33-1.0). These are not missing evidence. The grader is reading present
+evidence as absent, so the false abstains are reader failures, and the gate
+blocker is judge reliability rather than evidence availability.
 
 **Conclusion: the 6/6 refusal is substantially a property of the eval
 configuration â€” Jev as grader, dataset-supplied facts â€” not of the rule alone.
@@ -799,11 +806,13 @@ scale cost point in opposite directions.
 volume, which does not exist yet. Until it does, resolution 1 is the only option
 that does not require assuming a volume, and it is the one to prototype.
 
-**Not yet done:** the `no-refine` and `enumerate` configurations exist only in the
-evaluation harness (`final_answer_gated_benchmark.py` arms
-`corrective_prioritized_norefine_enumerate`). Production `graph.py` still routes
-every query through `refine`, so the shipped system measures 0.7708 / 0.4545, not
-0.8352 / 0.6591. **No production change has been made.**
+> **RESOLVED — option 3, shipped.** `refine_enabled=False` and
+> `final_prompt_style=enumerate` are now production defaults (`policy.py`,
+> `graph.py`, commit `4c2aede`), and the frozen end-to-end baseline in §0.2 was
+> measured on the real compiled graph at 0.5682 full coverage / 0.6932 CRAG.
+> Resolution 1 (extractive compression) was not needed at 44-query scale. The
+> per-query token cost model at production volume is still unbuilt, so the scale
+> half of this trade remains open for higher-volume deployment.
 
 **Correction to a stated estimate:** k=30 is ~7,490 prompt tokens and ~21,000
 chars measured from the frozen run (261 tokens/chunk), not ~4,100 tokens. The
@@ -812,3 +821,67 @@ chars measured from the frozen run (261 tokens/chunk), not ~4,100 tokens. The
 generation. That cap is a self-imposed limit, not a model context limit. This does
 not affect the depth probe, which is retrieval-only.
 
+
+### 8.11 Per-chunk isolation refuted, and the CRAG target was never 85%
+
+Two findings, both zero-cost, both of which change what the remaining work is.
+
+**A. Per-chunk grader isolation does not work - the premise was wrong.**
+JEV_PERMISSIVENESS_EXPERIMENT.md proposed isolating each chunk so Jev's
+permissiveness could not let irrelevant text read as entailment. Tested before
+spending the ~10x call cost, with a deterministic proxy
+(per_chunk_isolation_probe.py, INR 0, no grading calls) on the four cases the
+gate falsely abstains on:
+
+| Held-out case | Holistic | Isolated |
+|---|---|---|
+| g010 | 1.0000 | 1.0000 |
+| g055 | 1.0000 | 1.0000 |
+| g076 | 1.0000 | 1.0000 |
+| g083 | 1.0000 | 1.0000 |
+
+**Mean 1.0000 -> 1.0000.** State dilution is not the cause. Every fact on all
+four cases is already present in the full context (`whole: true`); dataset-wide
+the deterministic check reads 0.9811 where the LLM grader reads far lower. The
+false abstains in 8.1 are the **grader reading present evidence as absent**, which
+corrects the retrieval-miss attribution recorded there. The remaining lever for
+the gate is reader reliability, not context shaping.
+
+The proxy is a diagnostic, not a fix: it scores 0.0 on symbolic facts (g008
+`KL(q||p) >= 0`, g072 `ln p = L(q,theta) + KL(q||p)`).
+
+**B. Our 0.6932 must not be read against an 85% target.** Checked against the
+published CRAG results (arXiv 2406.04744; KDD Cup 2024 write-up):
+
+| System | Accuracy | Hallucination | Missing | Truthfulness |
+|---|---|---|---|---|
+| LLM-only GPT-4 | 33.5% | 13.5% | 53.0% | 20.0% |
+| Straightforward RAG (GPT-4) | 43.6% | 30.1% | 26.3% | 13.5% |
+| KDD Cup winner `db3` | 53.3% | 17.1% | 28.0% | 36.2% |
+| Meta SG | 57.4% | 16.0% | 21.8% | 41.4% |
+| Gemini Advanced | 65.9% | 16.6% | 12.5% | 49.3% |
+| **Copilot Pro (best known)** | 68.5% | 17.9% | 7.8% | **50.6%** |
+
+**The frontier is 50.6%**, from 2,500 competitors and 5,600 submissions. 85% is
+about 1.7x the best system ever benchmarked, so it is not a bar that was missed -
+it was never a real target.
+
+Our 0.6932 is **above every one of them, which is a warning rather than a
+result.** The tasks differ on the axes that decide the score: their web recall is
+85% at 50 pages and ~69% at top-5, ours is effectively 1.0 from a 6,721-chunk
+local index; they lose most on real-time and fast-changing facts, our corpus is
+static textbooks; ours is per-fact against 123 adjudicated statements over 44
+answerable cases with zero refusals. Two numbers are comparable in spirit: our
+unfaithful rate of 0.1591 sits inside the best systems' 13.7-17.9%, and our
+contradiction rate of 0.0000 is a failure mode none of them report separately.
+
+The external write-up also **confirms the safety direction**: the KDD Cup winners
+shipped confidence estimation as a hallucination-reduction component, which is
+this gate's idea. We correctly measure ours as not yet shippable.
+
+**The one clean external comparison is CRAG Task 1** - retrieval summarization
+from 5 provided pages, requiring no web search, no mock APIs and no temporal
+reasoning. A corpus-only generator can be run on it directly, which would give
+the first externally comparable number for this project. Every number above
+0.6932 is measured against our own gold facts and cannot answer "is this system
+good at CRAG?".
