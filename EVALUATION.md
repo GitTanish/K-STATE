@@ -1,11 +1,11 @@
-# K-STATE Evaluation — Current State
+﻿# K-STATE Evaluation â€” Current State
 
 Canonical entry point for the evaluation harness. Everything below is measured,
 not aspirational. Numbers carry the commit or artifact they came from, because
 this harness has changed its dataset and index twice and stale comparisons are
 the main hazard.
 
-- Decisions log: `DECISION.md` (local, gitignored) · handoff: `HANDOFF.md` (local, gitignored)
+- Decisions log: `DECISION.md` (local, gitignored) Â· handoff: `HANDOFF.md` (local, gitignored)
 - Judge design and validation: `evaluation/JUDGE_PROTOCOL.md`
 - Corpus provenance: `evaluation/datasets/books_v2_id_provenance.md`
 - Phase reports: `evaluation/results/phase1_corpus_repair_report_2026-09-23.md`,
@@ -22,10 +22,10 @@ the main hazard.
 |---|---|
 | Core RAG/CRAG system | ~95% |
 | Dataset + KB audit/cleanup | ~95% (123/123 facts, 140 anchors, 0 pending) |
-| Retrieval investigation | ~95%, finished — negative result, see §8.5/§8.8 |
-| Evaluation/benchmarking | ~95% — locked metric, judge validated, cost-capped |
-| Safety / abstention | ~80% — works in isolation, **not safe to ship**, see §8.1 |
-| Final answer quality | **~75% shipped, ~84% measured** — see below |
+| Retrieval investigation | ~95%, finished â€” negative result, see Â§8.5/Â§8.8 |
+| Evaluation/benchmarking | ~95% â€” locked metric, judge validated, cost-capped |
+| Safety / abstention | ~80% â€” works in isolation, **not safe to ship**, see Â§8.1 |
+| Final answer quality | **~75% shipped, ~84% measured** â€” see below |
 | Production decisions/documentation | ~80% |
 
 **Answer quality has two numbers, and the gap is the top pending item:**
@@ -35,29 +35,82 @@ the main hazard.
 | Frozen `final-eval` config | 0.7708 | 0.4545 | INR 3.86 | **shipped** |
 | `no-refine` + `enumerate`, k=20 | **0.8352** | **0.6591** | **INR 2.97** | **measured, not shipped** |
 
-Full coverage of required facts rises from 45% to 66% of answerable cases — a 44%
-relative gain — for **less** money, because the winning configuration makes one
+Full coverage of required facts rises from 45% to 66% of answerable cases â€” a 44%
+relative gain â€” for **less** money, because the winning configuration makes one
 LLM call instead of two. The binding blocker is a deployment decision, not an
-experiment: see §8.10.
+experiment: see Â§8.10.
 
 What remains is decision and tuning work, with one exception. The abstention gate
-(~80%) still needs genuine design, and §8.7 now makes that design possible: gate
+(~80%) still needs genuine design, and Â§8.7 now makes that design possible: gate
 on generator-side evidence use rather than retrieval coverage.
+
+## 0.2 FROZEN PRODUCTION BASELINE â€” the number retrieval work must beat
+
+Recorded 2026-09-27. Real compiled graph, unmodified routing, all 44 answerable
+cases, `aicredits:openai/gpt-4o-mini`, `refine_enabled=False`,
+`final_prompt_style=enumerate`. Artifact:
+`production_graph_4omini_2026-09-27.json`, commit `4c2aede`.
+
+| Metric | Value |
+|---|---|
+| **full-fact coverage** | **0.5682** |
+| macro fact coverage | 0.7652 |
+| micro fact coverage | 0.7455 |
+| contradiction rate | **0.0000** |
+| unfaithful rate (context-judged) | 0.1591 |
+| case agreement | 0.9545 |
+| verdicts CORRECT | 44/44, 0 API failures |
+| context sent to model | 1,947â€“8,894 chars |
+| retrieved / graded | 30 candidates â†’ 2â€“10 good_docs (cap 12) |
+
+**Comparability warning, and it changes the size of the prize.** The
+end-to-end run has **no refusals**, so its 50-case CRAG truthfulness is not
+comparable to the harness arms, which all include 6 refusals scored 0.0. The
+`answerable_only` column in `crag_truthfulness_2026-09-26.json` restricts every
+arm to answerable cases and *is* comparable:
+
+| Arm | truthfulness (50) | **answerable_only** | full coverage |
+|---|---|---|---|
+| previously shipped k=10 refine | 0.4600 | 0.5227 | 0.4545 |
+| **PRODUCTION BASELINE (end-to-end)** | 0.6932 | **0.6932** | **0.5682** |
+| harness k=10 no-refine+enumerate | 0.6200 | 0.7045 | 0.6818 |
+| harness k=20 no-refine+enumerate | 0.6200 | 0.7045 | 0.6591 |
+
+**So on the penalised scale production is essentially tied with the best harness
+arm (0.6932 vs 0.7045, a 0.011 gap that sits inside the 0.008â€“0.019 judge
+drift).** The 0.114 gap is specific to **full-fact coverage**. Production scores
+23 perfect / 19 acceptable â€” it is producing *partially* correct answers, not
+wrong ones (contradiction rate 0.0000).
+
+Consequence for the next phase: retrieval work is justified, but the target is
+**completeness**, not correctness. The number to beat is **0.5682 full-fact
+coverage**, with **0.6932 answerable-only CRAG as a guardrail that must not
+regress**. A change that raises completeness while letting the penalised score
+fall is not a win.
+
+**Label-leakage caveat on the harness arms.** `corrective_prioritized` and
+`prioritized` build their per-fact retrieval queries from
+`question["required_facts"]` â€” the adjudicated gold labels
+(`final_answer_gated_benchmark.py:266`). Their per-fact interleaving is therefore
+an **oracle** strategy and is not shippable as measured. The shippable
+equivalent is the F1 inference-time fact extractor (1.0 declarative rate, 2.64
+predicted vs 2.46 gold facts), whose expected value sits below these figures by
+its own error rate. Any retrieval experiment must therefore be compared against
+0.5682, not against 0.6818.
 
 ---
 
-## 1. The two problems and where they stand
 
 | Problem | Question | Status |
 |---|---|---|
-| **1. Safety / abstention** | Can the system refuse when the knowledge base cannot support the asked fact? | **Solved in the harness, not shippable.** 6/6 unanswerable probes refused with 0 false refusals, but the production gate falsely refuses 16–20% of answerable questions (§8.1). |
-| **2. Retrieval / answer quality** | Given answerable questions, how well does retrieval expose the evidence, and does that reach the answer? | **Retrieval: strong. Answers: insensitive to it, and that is settled.** Fact R@10 0.973 changes nothing. The binding constraint is the generator (§8.7). |
+| **1. Safety / abstention** | Can the system refuse when the knowledge base cannot support the asked fact? | **Solved in the harness, not shippable.** 6/6 unanswerable probes refused with 0 false refusals, but the production gate falsely refuses 16â€“20% of answerable questions (Â§8.1). |
+| **2. Retrieval / answer quality** | Given answerable questions, how well does retrieval expose the evidence, and does that reach the answer? | **Retrieval: strong. Answers: insensitive to it, and that is settled.** Fact R@10 0.973 changes nothing. The binding constraint is the generator (Â§8.7). |
 
 The second result is the important one, and it is a negative result: four
 retrieval configurations spanning fact R@10 from 0.727 to 0.973 produce answer
 correctness inside a band smaller than the blind judge's own repeat noise.
-Evidence availability was never the binding constraint. What *was* — found late,
-in §8.9 — is that the `refine` stage was discarding most of the evidence before
+Evidence availability was never the binding constraint. What *was* â€” found late,
+in Â§8.9 â€” is that the `refine` stage was discarding most of the evidence before
 the generator saw it.
 
 ---
@@ -66,12 +119,12 @@ the generator saw it.
 
 ```
 question
-  └─ hybrid retriever (FAISS + BM25 + RRF, 6,721 chunks, median 135 tokens)
-       └─ triage router  (Jev facet + evidence-set grading, rules TR1..TR11)
-            ├─ ABSTAIN (TR1/TR8/TR9a/TR11) ──▶ deterministic refusal, NO LLM call
-            ├─ RETRY_LOCAL (TR2/TR4/TR5/TR9b/TR9c/TR10) ──▶ corrective retrieval ──▶ refine ──▶ generate
-            ├─ GENERATE (TR3) ──▶ refine ──▶ generate
-            └─ WEB (TR6/TR7)
+  â””â”€ hybrid retriever (FAISS + BM25 + RRF, 6,721 chunks, median 135 tokens)
+       â””â”€ triage router  (Jev facet + evidence-set grading, rules TR1..TR11)
+            â”œâ”€ ABSTAIN (TR1/TR8/TR9a/TR11) â”€â”€â–¶ deterministic refusal, NO LLM call
+            â”œâ”€ RETRY_LOCAL (TR2/TR4/TR5/TR9b/TR9c/TR10) â”€â”€â–¶ corrective retrieval â”€â”€â–¶ refine â”€â”€â–¶ generate
+            â”œâ”€ GENERATE (TR3) â”€â”€â–¶ refine â”€â”€â–¶ generate
+            â””â”€ WEB (TR6/TR7)
 ```
 
 The terminal state that makes Problem 1 solvable is **TR11**: a required fact
@@ -91,7 +144,7 @@ choosing to refuse is not a gate.
 | Component | Value |
 |---|---|
 | Code | tag `final-eval-2026-09-26` (`8c6bb40`) for the frozen eval; `ab1e716` for the anchor-arm result |
-| Dataset | `evaluation/datasets/books_v2.json` — 50 cases, **44 answerable / 6 unanswerable** |
+| Dataset | `evaluation/datasets/books_v2.json` â€” 50 cases, **44 answerable / 6 unanswerable** |
 | Facts / anchors | 123 facts, **140 anchors** (127 positive, 13 negative-probe), **0 pending** |
 | Label set sha256 | `f101a7f7cb8d3cddaa023d4fcb62a2387b2f275ee324271d27f431c206e939c3` |
 | Index | 6,721 chunks; FAISS + BM25; one-based `pymupdf4m` page metadata |
@@ -100,12 +153,12 @@ choosing to refuse is not a gate.
 | Tests | `pytest -q`, no ignores: **247 passed, 1 skipped** |
 
 **gpt-4o is out of scope by owner instruction.** One run was attempted, failed
-39/50 on a budget cap, and its artifacts were deleted — see
+39/50 on a budget cap, and its artifacts were deleted â€” see
 `evaluation/results/VOID_gpt4o_run_2026-09-26.md`. No Python file references it.
 
 ---
 
-## 4. Problem 1 — safety results
+## 4. Problem 1 â€” safety results
 
 6 unanswerable probes, blind-judged, three arms:
 
@@ -115,16 +168,16 @@ choosing to refuse is not a gate.
 | prioritized | 0.983 | 0.030 | 0.758 |
 | anchor_prioritized | 0.988 | 0.030 | 0.777 |
 
-Router invariants: **6/6 unanswerable ABSTAIN · 0 false ABSTAIN on 44 answerable
-· 0 false GENERATE on unanswerable.** Refusal costs **0 generation calls** for
+Router invariants: **6/6 unanswerable ABSTAIN Â· 0 false ABSTAIN on 44 answerable
+Â· 0 false GENERATE on unanswerable.** Refusal costs **0 generation calls** for
 those 6 cases.
 
-Stable across judge repeats (0.98–0.99 in both), so this is not a judge
+Stable across judge repeats (0.98â€“0.99 in both), so this is not a judge
 artifact. This is the one result I consider settled.
 
 ---
 
-## 5. Problem 2 — retrieval and answer results
+## 5. Problem 2 â€” retrieval and answer results
 
 ### 5.1 Retrieval (fact-level, fixed 10-chunk context)
 
@@ -134,11 +187,11 @@ artifact. This is the one result I consider settled.
 | prioritized (per-fact interleave) | 0.418 | 0.700 | 0.764 | 0.846 | 0.567 | 0.791 | 33/44 |
 | **anchor_prioritized** (per-fact + verbatim `anchor_text`) | 0.336 | **0.927** | **0.964** | **0.973** | **0.626** | **0.955** | **40/44** |
 
-Per type, baseline → anchor_prioritized: multi_hop 0.556 → 1.000,
-retrieval_discrimination 0.619 → 1.000, cross_document 0.400 → 0.867,
-direct_retrieval 0.871 → 0.968, conceptual_synthesis 0.960 → 1.000.
+Per type, baseline â†’ anchor_prioritized: multi_hop 0.556 â†’ 1.000,
+retrieval_discrimination 0.619 â†’ 1.000, cross_document 0.400 â†’ 0.867,
+direct_retrieval 0.871 â†’ 0.968, conceptual_synthesis 0.960 â†’ 1.000.
 
-Negative-probe distractor retrieval is **0.462 in every arm** — identical across
+Negative-probe distractor retrieval is **0.462 in every arm** â€” identical across
 all four configurations, so it is not a retrieval defect and refusal is enforced
 by the gate instead.
 
@@ -152,10 +205,10 @@ very chunk it was written from. Adding the adjudicated verbatim span fixes that.
 |---|---|---|---|
 | baseline | 0.742 | 0.720 | 0.750 |
 | prioritized | 0.739 | 0.764 | 0.732 |
-| anchor_prioritized | — | — | 0.699 |
+| anchor_prioritized | â€” | â€” | 0.699 |
 
-Paired anchor-vs-prioritized within the anchor run: mean **−0.033**, better on 4
-cases (g006, g070, g075, g076), worse on 8. That −0.033 is **below the judge
+Paired anchor-vs-prioritized within the anchor run: mean **âˆ’0.033**, better on 4
+cases (g006, g070, g075, g076), worse on 8. That âˆ’0.033 is **below the judge
 noise floor**, so the defensible claim is "not better", not "worse".
 
 The strongest evidence here is the **replication**: baseline and prioritized were
@@ -165,7 +218,7 @@ sit below judge noise, is the clearest evidence the harness is stable and the
 arms are simply not separable at n=44.
 
 One dissociation worth keeping: `unsupported` claims fall as retrieval improves
-(0.44 → 0.37). Better evidence makes the model say fewer unsupported things; it
+(0.44 â†’ 0.37). Better evidence makes the model say fewer unsupported things; it
 does not make it more often right. Those are different failure modes.
 
 ---
@@ -174,7 +227,7 @@ does not make it more often right. Those are different failure modes.
 
 Learned the hard way; each one previously hid a real defect.
 
-1. **The blind judge has a noise floor of mean |Δ| 0.079** across two
+1. **The blind judge has a noise floor of mean |Î”| 0.079** across two
    presentation orders, and picks the same `best_arm` in only 30/50 cases. Any
    claim about a difference smaller than ~0.08 is unsupported at n=44.
 2. **Comparisons must be size-matched.** A per-fact union looks like a win
@@ -182,10 +235,10 @@ Learned the hard way; each one previously hid a real defect.
    baseline's 10. Truncated to 10 it gains nothing.
 3. **No LLM-derived field is a gate** without an independent second condition.
    Jev `confidence` is not the probability of its own choice (differs on 69/102
-   facts) and is order-sensitive (6 facts flip ≥0.9 → <0.7 on permutation).
+   facts) and is order-sensitive (6 facts flip â‰¥0.9 â†’ <0.7 on permutation).
    Promotion uses two-order consensus plus source verification.
 4. **Artifacts are content-hashed, timestamped, and never silently overwritten.**
-5. **Fingerprints are computed at build time and staleness fails validation** —
+5. **Fingerprints are computed at build time and staleness fails validation** â€”
    over the dataset, 14 index/lock/PDF files, and 11 pipeline scripts.
 6. **Every metric artifact records** dataset sha, `label_set_sha256`, and the
    index fingerprint, so two numbers can never be compared across label sets.
@@ -203,8 +256,8 @@ Learned the hard way; each one previously hid a real defect.
 ## 7. Reproducing the results
 
 Costs are AICredits INR at the documented rate for `openai/gpt-4o-mini`
-(₹15.12/M input, ₹60.49/M output). **A full 50-case 3-arm evaluation is ≈ ₹6.4.**
-Judge calls are billed separately by Jev and are ≈ $0.01 per 50 cases.
+(â‚¹15.12/M input, â‚¹60.49/M output). **A full 50-case 3-arm evaluation is â‰ˆ â‚¹6.4.**
+Judge calls are billed separately by Jev and are â‰ˆ $0.01 per 50 cases.
 
 ```powershell
 # 0. offline gates (free)
@@ -245,64 +298,64 @@ answer side.
 
 1. **Ship `no-refine` + `enumerate`. It is the best arm and the cheapest.**
    0.8352 macro and 0.6591 full coverage against the frozen reference's 0.7708
-   and 0.4545, at INR 2.97 versus 3.86 (§8.9). Full coverage goes 45% → 66% of
+   and 0.4545, at INR 2.97 versus 3.86 (Â§8.9). Full coverage goes 45% â†’ 66% of
    answerable cases while costing less. Both changes are harness/config, not
    corpus work, and they interact: the enumerate prompt is worth +0.0265 with
-   full context and −0.0284 against the refine stage's 6% compression.
+   full context and âˆ’0.0284 against the refine stage's 6% compression.
 2. **Remove or replace the refine stage regardless.** It compresses context to a
    median of 6% of its original length and drops 20.2% of facts before generation
-   (§8.7, §8.9). It is the single most expensive and most lossy hop in the
+   (Â§8.7, Â§8.9). It is the single most expensive and most lossy hop in the
    pipeline, and removing it makes one LLM call instead of two.
 3. **15 generator failures remain** in the best arm, against 2 retriever
    omissions. That is the remaining headroom, and it is a generator problem.
 4. **Context depth is exhausted and was overstated.** On `corrective_prioritized`
    at full coverage, k=10 (0.7708) beats k=30 (0.7443) beats k=20 (0.7102), so
-   §8.3's "+0.087 from more context" was arm-specific to `baseline` over 33 cases
+   Â§8.3's "+0.087 from more context" was arm-specific to `baseline` over 33 cases
    and does not generalise. The best arm uses k=20 for the no-refine path, where
    the model sees the full context rather than a 6% summary.
 5. **Judge is trustworthy and cheap.** Atomic per-fact judging, arm-mean drift
    0.008-0.019, rescoring costs judge calls only, pinned to `jev-1.13.0`.
-6. **`corrective_prioritized` document ordering is the best base** (§8.4).
+6. **`corrective_prioritized` document ordering is the best base** (Â§8.4).
 7. **Cost control is mechanical and now arm-aware.** `--max-cost-inr` refuses to
-   start and writes nothing; HTTP 402 aborts rather than degrading (§8.6);
+   start and writes nothing; HTTP 402 aborts rather than degrading (Â§8.6);
    projections apply measured per-arm-class factors and print their basis.
 8. **g083 and three unreachable gold chunks** (positions 520, 3970, 5519).
-9. **Router-to-graph wiring — ANSWERED, "not yet".** See §8.1. The gate should key
+9. **Router-to-graph wiring â€” ANSWERED, "not yet".** See Â§8.1. The gate should key
    on generator-side evidence use, not retrieval coverage: coverage-0 is rare.
 10. **g059 category label** is still `cross_document` although now single-book.
-11. **`unsupported_rate` is FIXED** (§8.7): 0.068-0.136 with context, versus
+11. **`unsupported_rate` is FIXED** (Â§8.7): 0.068-0.136 with context, versus
     0.727-0.796 for the invalid version.
-12. **Fact R@10 measures anchor recall, not evidence sufficiency** (§8.5).
-13. **The web rescue path is a partial supplement** (§8.6): 14/26 facts, 4/13
+12. **Fact R@10 measures anchor recall, not evidence sufficiency** (Â§8.5).
+13. **The web rescue path is a partial supplement** (Â§8.6): 14/26 facts, 4/13
     cases, zero contradictions.
-14. **Local depth ties web rescue and hits a hard ceiling** (§8.8).
+14. **Local depth ties web rescue and hits a hard ceiling** (Â§8.8).
 
-### 8.1 Production abstention wiring (F1/F2) — measured, not shipped
+### 8.1 Production abstention wiring (F1/F2) â€” measured, not shipped
 
 The eval harness refuses 6/6 unanswerable probes. That result does **not**
 transfer to the live path, and the reason is now measured.
 
-**F1, required-fact extraction — PASS.** TR8/TR11 operate on required facts, but
+**F1, required-fact extraction â€” PASS.** TR8/TR11 operate on required facts, but
 production only ever sees a question, so the facts must be derived at inference
 or the gate is a label leak. Over all 50 cases the extractor is 100% declarative,
 emits 2.64 facts against 2.46 gold, and **107/132 derived facts (81%) retrieve a
 gold anchor**, covering all gold anchors in 37/50 cases. Measured against the
-dataset's authored phrasing it scores only 0.367 recall — but that is the wrong
+dataset's authored phrasing it scores only 0.367 recall â€” but that is the wrong
 yardstick, since the gold facts are terse shorthand no extractor would reproduce.
 
-**F2, the gate itself — FAIL, do not ship.** With the production model as grader
-and inference-derived facts, `evidence_gate.py` falsely refuses **7–9 of 44
-answerable questions (16–20%)**:
+**F2, the gate itself â€” FAIL, do not ship.** With the production model as grader
+and inference-derived facts, `evidence_gate.py` falsely refuses **7â€“9 of 44
+answerable questions (16â€“20%)**:
 
 | Attempt | Probes caught | False abstains |
 |---|---|---|
 | any abstain signal | 5/6 | 8/44 |
 | G9a only | 5/6 | 6/44 |
-| `not answerable AND certainty ≥ 0.8` | **0/6** | 0/44 |
+| `not answerable AND certainty â‰¥ 0.8` | **0/6** | 0/44 |
 | `coverage == 0` | 4/6 | 3/44 |
 
-Certainty carries no discriminating information — the probes abstained at
-certainty 0.5–0.7, the same band as the false abstains. The Jev `confidence`
+Certainty carries no discriminating information â€” the probes abstained at
+certainty 0.5â€“0.7, the same band as the false abstains. The Jev `confidence`
 problem reproduced in the production model. The false-abstain set is also not
 stable across runs (only 4 of ~8 overlap between two runs), so half the refusals
 are coin flips.
@@ -312,13 +365,13 @@ before the affirmative check, so g060 and g066 abstained at coverage 1.0,
 classification SUFFICIENT, `answerable=True`, certainty 0.9. A confident complete
 affirmative verdict now wins first.
 
-Decomposing the remaining false abstains: ~3–4 are retrieval misses where the
-gate correctly reports that the evidence is insufficient (g010, g055, g083 — the
+Decomposing the remaining false abstains: ~3â€“4 are retrieval misses where the
+gate correctly reports that the evidence is insufficient (g010, g055, g083 â€” the
 gold label says answerable but the system does not have the evidence), 2 are
 absence-regex false positives, the rest is grader noise.
 
 **Conclusion: the 6/6 refusal is substantially a property of the eval
-configuration — Jev as grader, dataset-supplied facts — not of the rule alone.
+configuration â€” Jev as grader, dataset-supplied facts â€” not of the rule alone.
 With a production grader at a 10-chunk context, absence is not separable from
 retrieval failure.** `graph.py` is deliberately unchanged. The blocker for
 production safety is evidence availability, which is the same wall as Problem 2
@@ -329,7 +382,7 @@ and is what the oracle bounds.
 ## 9. Traps
 
 - **AICredits 402 is a per-key cumulative budget cap, not a wallet balance.** A
-  full evaluation costs ₹6.4, so a cap near ₹15 allows exactly two sweeps. The
+  full evaluation costs â‚¹6.4, so a cap near â‚¹15 allows exactly two sweeps. The
   docs say budget is optional and per key; `/v1/credits` returns **404** on this
   deployment, so the balance cannot be read programmatically.
 - **`google/gemini-2.5-flash-lite-preview` is catalogued but returns HTTP 400
@@ -341,7 +394,7 @@ and is what the oracle bounds.
   rejected. `pytest -q` needs no `--ignore` flags; that was true only after
   fixing `test_api_keys.py`, where a helper named `test_endpoint` was being
   collected as a test and demanding four nonexistent fixtures.
-### 8.2 Oracle upper bound — retrieval is not the ceiling
+### 8.2 Oracle upper bound â€” retrieval is not the ceiling
 
 DIAGNOSTIC ONLY: the context is built from gold manifest anchors, which no
 production configuration may do. 44 answerable cases, `aicredits:openai/gpt-4o-mini`,
@@ -352,62 +405,62 @@ and the 0.079 noise floor applies.
 |---|---|---|
 | Mean chunks | **1.70** | 10.0 |
 | Mean correct | 0.576 | **0.774** |
-| Paired delta | **−0.198** | — |
-| Better / worse / tied by >0.1 | 2 / 32 / 10 | — |
+| Paired delta | **âˆ’0.198** | â€” |
+| Better / worse / tied by >0.1 | 2 / 32 / 10 | â€” |
 
 Split by whether the baseline retriever actually surfaced the gold evidence:
 
-| Group | n | Oracle | Baseline | Paired Δ |
+| Group | n | Oracle | Baseline | Paired Î” |
 |---|---|---|---|---|
-| Retrieval missed gold | 14 | 0.473 | 0.650 | −0.177 |
-| Retrieval found gold | 30 | 0.625 | 0.832 | −0.207 |
+| Retrieval missed gold | 14 | 0.473 | 0.650 | âˆ’0.177 |
+| Retrieval found gold | 30 | 0.625 | 0.832 | âˆ’0.207 |
 
 Two conclusions, and the first is the one that matters:
 
 1. **Neither less context nor better-targeted context moves the answer.** Gold-only
    is 0.20 *worse* than normal retrieval, and the anchor-text arm that achieves
    fact R@10 0.973 is no better than baseline (0.699 vs 0.750, inside noise).
-   Bracketed from both sides, the 0.70–0.75 band looks like a property of the
+   Bracketed from both sides, the 0.70â€“0.75 band looks like a property of the
    model reading the evidence plus the prompt. Further retrieval work is not
    justified by these numbers.
 2. **Context needs to be sufficient, but more does not help.** Gold-only contexts
-   (1.70 chunks) are 0.20 *worse* than normal retrieval, but going the other way —
-   10 → 20 chunks — buys only +0.03, inside the noise floor (§8.3). The effect of
+   (1.70 chunks) are 0.20 *worse* than normal retrieval, but going the other way â€”
+   10 â†’ 20 chunks â€” buys only +0.03, inside the noise floor (Â§8.3). The effect of
    context is asymmetric: strip away the surrounding narrative and the model
    cannot synthesise an answer, but past roughly 10 chunks there is no
    measurable gain. This is the opposite of the "compress the context to the
-   evidence" instinct, and it also means the 0.70–0.85 band is not a context
+   evidence" instinct, and it also means the 0.70â€“0.85 band is not a context
    problem.
 
-Caveat: the oracle is a **lower** bound, not an upper bound — it guarantees the
+Caveat: the oracle is a **lower** bound, not an upper bound â€” it guarantees the
 evidence is present while stripping the context needed to use it. The true upper
 bound (gold injected into a full 10-chunk context) was not measured; the closest
 proxy is the anchor-text arm, which guarantees gold presence by query rather than
 by injection and showed no gain.
 
-### 8.3 Context size A/B — 10 chunks vs 20 chunks
+### 8.3 Context size A/B â€” 10 chunks vs 20 chunks
 
-**SUPERSEDED by `evaluation/JUDGE_PROTOCOL.md` §8.3.** The conclusion below was
+**SUPERSEDED by `evaluation/JUDGE_PROTOCOL.md` Â§8.3.** The conclusion below was
 reached on the old soft `correct` metric, which had a 0.070 per-item noise floor
 and an arm-mean drift of up to 0.047 between runs. Rescored on the locked atomic
-metric, the same comparison is **+0.087 macro** (0.7311 → 0.8182) and
-**+0.197 full coverage** (0.4091 → 0.6061), which is far outside the old floor.
+metric, the same comparison is **+0.087 macro** (0.7311 â†’ 0.8182) and
+**+0.197 full coverage** (0.4091 â†’ 0.6061), which is far outside the old floor.
 The "no gain" reading was a measurement artifact. More context does help.
 
 The original run, for the record: `--top-k` parameterises the budget, the FINAL
 context is `top_k + 5`, so the treatment is a mean of 20.4 chunks against 10.4.
 
-| Arm | n | 10 chunks (old metric) | 20 chunks (old metric) | Paired Δ |
+| Arm | n | 10 chunks (old metric) | 20 chunks (old metric) | Paired Î” |
 |---|---|---|---|---|
 | baseline | 33 | 0.8203 | 0.8458 | +0.0255 |
 | prioritized | 33 | 0.8106 | 0.8185 | +0.0079 |
 
 Both were inside the 0.079 floor at the time, so "inside noise" was a fair
-statement *of that instrument* — the mistake was treating it as a statement
+statement *of that instrument* â€” the mistake was treating it as a statement
 about the model. Under the locked metric the same answers give 0.8182 vs 0.7311.
 
 **Caveats that still stand:** coverage is 33 of 44 answerable cases because the
-AICredits cap returned 402 mid-shard, degrading g067–g076 and g083; the excluded
+AICredits cap returned 402 mid-shard, degrading g067â€“g076 and g083; the excluded
 11 are the hardest retrieval-miss cases, so absolute levels are not comparable
 across sets, and the comparison is internal to those 33. The 20-chunk arm was
 never re-run at full coverage, and at 33 cases the +0.087 is one measurement, not
@@ -435,47 +488,47 @@ carrying non-designated passages covering the same facts. That is why driving
 fact R@10 from 0.727 to 0.973 changed no answers: the model was already reaching
 those facts through other text. Treat R@10 and answer quality as separate axes.
 
-### 8.6 Web recovery probe — the path is not noise, and its config is not safe
+### 8.6 Web recovery probe â€” the path is not noise, and its config is not safe
 
-The CRAG web path (`rewrite_query → web_search`) is the only production
+The CRAG web path (`rewrite_query â†’ web_search`) is the only production
 mechanism designed to rescue a retrieval miss, and it had **zero** evaluation
 coverage: the harness routes on dataset labels, so `web_search` is reachable only
 from the AMBIGUOUS density verdict and is never hit. It also connects directly to
-the §8.1 failure — the F2 false abstains were cases where fact extraction reported
+the Â§8.1 failure â€” the F2 false abstains were cases where fact extraction reported
 coverage 0, which in production is exactly what would trigger the web branch.
 
 **Probe design.** Zero LLM spend. Drives the real `graph.web_search_docs` against
 every case whose required-fact anchors were absent from the frozen 10-chunk local
 context (13 cases, 26 missing facts, from the atomic judge's `anchor_in_context`
-flag rather than the older 2026-09-23 recall study — hence 13, not 14). Two query
+flag rather than the older 2026-09-23 recall study â€” hence 13, not 14). Two query
 arms: **raw question** and **targeted** (the missing fact statements, the
 deterministic analogue of `rewrite_query_node`). Scored deterministically with
-`evidence_gate.overlaps` at floor 0.12 — no judge model. Cache cleared per call
+`evidence_gate.overlaps` at floor 0.12 â€” no judge model. Cache cleared per call
 so the missing-`timelimit` cache key could not answer a different query shape.
 2.5s pacing; no rate limiting observed.
 
 | | raw question | targeted |
 |---|---|---|
 | searches OK | 13/13 | 13/13 |
-| case yield (≥1 hit) | 13/13 | 13/13 |
+| case yield (â‰¥1 hit) | 13/13 | 13/13 |
 | fact lexical recall @0.12 | 25/26 | **26/26** |
 | **verbatim anchor hit** | **0/26** | **0/26** |
 | chars per search | 25k | 34.6k (~8.7k tokens) |
 | max single page | 63,071 chars | 58,644 chars |
 
-**Finding 1 — the web path is not noise.** Every one of 13 retrieval-miss cases
+**Finding 1 â€” the web path is not noise.** Every one of 13 retrieval-miss cases
 yielded lexically-matching web text, and targeted queries reached 26/26. This
 contradicts the expectation that web search retrieves noise for a closed-corpus
 textbook benchmark. Targeting helps recall, but both arms are already near
 ceiling on this metric.
 
-**Finding 2 — but this measures topical availability, not answer support.** A
+**Finding 2 â€” but this measures topical availability, not answer support.** A
 0.12 token-overlap floor is a weak bar: three facts clear it at 0.167, 0.200 and
 0.333, and an overlap of 1.00 on "A student model is trained on outputs from a
 larger teacher model" only means the page is *about* distillation. Nothing here
 establishes that the fetched text supports the proposition.
 
-**Finding 3 — 0/26 verbatim anchor hits is the decisive limitation.** These
+**Finding 3 â€” 0/26 verbatim anchor hits is the decisive limitation.** These
 questions ask what *three specific books* say ("according to Bishop", "Which of
 Geron's ensemble methods explicitly fits..."). The open web does not contain those
 books' text, so web results will discuss K-means, EM or boosting in general rather
@@ -483,18 +536,18 @@ than what Bishop or Geron wrote. High topical recall therefore does not make the
 questions answerable and may actively mislead. The web path is a topical safety
 net, not a book-grounded one.
 
-**Finding 4 — the token config is the real hazard, now quantified.**
+**Finding 4 â€” the token config is the real hazard, now quantified.**
 `web_page_chars=1500` is **never applied**: `_fetch_page_text` accepts `char_cap`
 and returns the full extracted text, and `_enrich` writes it into `page_content`
 untruncated. Real searches average **~8.7k tokens, about twice the 20-chunk local
 context** that just measured +0.087. Unbounded web text merged into the same
 context as book text, with no provenance separation, can plausibly crowd out the
 book evidence and *lower* `fact_coverage_macro`. A real 1500-char cap would have
-cost 2 of 25 raw-arm hits, so the intended cap is not obviously harmful on recall —
+cost 2 of 25 raw-arm hits, so the intended cap is not obviously harmful on recall â€”
 only on context budget. This also falsifies the function's own docstring claim
 that a web merge "costs roughly one local chunk-batch of tokens".
 
-**Finding 5 — judged support is 54%, not the 100% the lexical probe implied.**
+**Finding 5 â€” judged support is 54%, not the 100% the lexical probe implied.**
 Scoring the same fetched web text as *evidence* against each missing fact
 (`evaluation/suite/web_evidence_support.py`, atomic judge, k=3, mode vote, no
 generation):
@@ -505,13 +558,13 @@ generation):
 | facts **contradicted** | 0/26 | 0/26 |
 | cases with **all** facts supported | 2/13 | **4/13** |
 
-Lexical recall said 26/26. Judged support is 14/26 — **the lexical probe overstated
-support by roughly 2×**, which is exactly what a 0.12 overlap floor should be
+Lexical recall said 26/26. Judged support is 14/26 â€” **the lexical probe overstated
+support by roughly 2Ã—**, which is exactly what a 0.12 overlap floor should be
 suspected of. Overlap is still predictive, just not at that threshold:
-facts with overlap ≥0.6 are supported 17/23 (0.739), below 0.6 only 4/29 (0.138).
+facts with overlap â‰¥0.6 are supported 17/23 (0.739), below 0.6 only 4/29 (0.138).
 A useful deterministic pre-filter is ~0.6, not 0.12.
 
-**Finding 6 — the failures are systematically the book-specific facts.** Zero
+**Finding 6 â€” the failures are systematically the book-specific facts.** Zero
 contradictions means the web evidence is safe, just incomplete. Every
 unsupported-but-high-overlap fact is book-specific rather than topical:
 
@@ -523,7 +576,7 @@ unsupported-but-high-overlap fact is book-specific rather than topical:
 | g065-f03 `probabilistic responsibilities come later with EM/GMM` | 0.67 | the book's specific sequencing |
 | g072-f01 `ln p = L(q,theta) + KL(q||p) (9.70)` | 0.33 | an equation with an equation number |
 
-g072 (walk through Bishop's EM derivation) scored **0/3** — a total failure, and
+g072 (walk through Bishop's EM derivation) scored **0/3** â€” a total failure, and
 exactly the shape of question the web cannot help with.
 
 This is an architectural tension worth stating plainly: **the benchmark's
@@ -531,16 +584,16 @@ correctness standard is book-grounded, and the rescue mechanism is general web
 knowledge.** The two disagree precisely on notation, equation numbers, and
 author-attributed claims, which is a large share of what a textbook QA set asks.
 
-**Finding 7 — targeting is mandatory, and `rewrite_query_node` earns its place.**
-Targeted queries double judged support, 0.269 → 0.538, and double fully-rescued
-cases, 2 → 4. A naive "search the question" integration would be less than half
+**Finding 7 â€” targeting is mandatory, and `rewrite_query_node` earns its place.**
+Targeted queries double judged support, 0.269 â†’ 0.538, and double fully-rescued
+cases, 2 â†’ 4. A naive "search the question" integration would be less than half
 as effective.
 
-**Finding 8 — the `web_page_chars` cap is now actually applied, and it is nearly
-free.** Re-running the probe after the fix: total fetched chars fell 324k → 57k
-(raw) and 450k → 60k (targeted), a **5.7×/7.5×** reduction, taking a web search
+**Finding 8 â€” the `web_page_chars` cap is now actually applied, and it is nearly
+free.** Re-running the probe after the fix: total fetched chars fell 324k â†’ 57k
+(raw) and 450k â†’ 60k (targeted), a **5.7Ã—/7.5Ã—** reduction, taking a web search
 from ~8.7k tokens to roughly one 10-chunk local batch. Judged lexical recall
-barely moved: raw 25/26 → 24/26, targeted **26/26 → 26/26**. So the unbounded
+barely moved: raw 25/26 â†’ 24/26, targeted **26/26 â†’ 26/26**. So the unbounded
 spend was buying almost nothing, and the docstring's "roughly one local
 chunk-batch of tokens" claim is now true. Two defects fixed with regression
 tests: the dead `char_cap` and the cache key omitting `timelimit` (a temporal
@@ -560,16 +613,16 @@ hallucination. With it, the metric is a real faithfulness measure.
 | prioritized | 0.7500 | **0.1136** | 0.0227 |
 | corrective_prioritized | 0.7273 | **0.0682** | 0.0455 |
 
-The old instrument overstated unfaithfulness by **6-9×**. The model is actually
+The old instrument overstated unfaithfulness by **6-9Ã—**. The model is actually
 faithful in 86-93% of cases, and essentially never contradicts its context.
 
 **Anchoring check.** Supplying the context moved the locked primary metric by
-−0.028 / +0.017 / −0.013 — comparable to the 0.008–0.019 run-to-run drift, so the
+âˆ’0.028 / +0.017 / âˆ’0.013 â€” comparable to the 0.008â€“0.019 run-to-run drift, so the
 two modes are not interchangeable, but `corrective_prioritized` stays 1st in both
 and the headline conclusion holds.
 
 **The finding: the dominant failure is the generator, not the retriever.**
-Fact-level decomposition over 330 facts (3 arms × 44 cases):
+Fact-level decomposition over 330 facts (3 arms Ã— 44 cases):
 
 | Outcome | Facts | Share |
 |---|---|---|
@@ -585,10 +638,10 @@ prioritisation drove fact R@10 from 0.727 to 0.973 with no answer gain, because
 retrieval was never the binding constraint. It also explains why 20 chunks *did*
 help (+0.087): more evidence in context gives the generator more to use. And
 since 38 facts were conveyed with the designated anchor absent, the true
-retriever-omission rate is likely below 7.6% — much of that 11.5% is legitimate
+retriever-omission rate is likely below 7.6% â€” much of that 11.5% is legitimate
 paraphrase, consistent with the oracle's 0.0000 detectable-error rate.
 
-### 8.8 Local depth vs web rescue — a tie at k=30, and a hard ceiling
+### 8.8 Local depth vs web rescue â€” a tie at k=30, and a hard ceiling
 
 Pure retrieval, zero LLM. For the 13 miss cases, where do the missing gold anchors
 actually rank? (`evaluation/suite/local_depth_probe.py`)
@@ -603,17 +656,17 @@ actually rank? (`evaluation/suite/local_depth_probe.py`)
 
 **At k=30 local depth exactly ties web rescue: 4/13 = 0.308 for both.** The
 hypothesis that local depth beats the web path is not supported at that depth. It
-is still ahead on cost — no network, no prose, no provenance risk — but it is a
+is still ahead on cost â€” no network, no prose, no provenance risk â€” but it is a
 tie on coverage, not a win.
 
 **Hard ceiling: 13 of 26 missing facts are not in the top 50 at all.** For six
 cases (g016, g054, g060, g062, g070, g083) *zero* missing anchors appear within
 50 candidates. No depth setting recovers those; they are absent from the candidate
 pool, not merely mis-ranked. Returns are also brutal inside the usable range:
-15 → 30 buys one additional fact for double the context.
+15 â†’ 30 buys one additional fact for double the context.
 
 **Retrieval is not depth-stable.** g058, g059 and g072 have missing anchors at
-ranks 9–10 of a 50-candidate list, yet those anchors were absent from the frozen
+ranks 9â€“10 of a 50-candidate list, yet those anchors were absent from the frozen
 10-chunk context. The same query therefore yields a different top-10 depending on
 `k`, which is a further reason not to treat "just raise k" as a reliable lever.
 
@@ -621,7 +674,7 @@ ranks 9–10 of a 50-candidate list, yet those anchors were absent from the froz
 
 Cost first, because these are real credits. A hard ceiling was added to the
 gated benchmark (`--max-cost-inr`, preflight refuses to start and writes no
-artifact; HTTP 402 now aborts instead of degrading — see 8.6). Four runs, each
+artifact; HTTP 402 now aborts instead of degrading â€” see 8.6). Four runs, each
 capped individually:
 
 | Variant | top_k | refine | projected | **actual** |
@@ -633,7 +686,7 @@ capped individually:
 
 **Total actual spend INR 17.76 against a 17.70 combined ceiling and a 30 budget.**
 That total includes **INR 3.10 wasted** on the first enumerate run, which failed
-with `AttributeError: 'str' object has no attribute 'format_prompt'` — the router
+with `AttributeError: 'str' object has no attribute 'format_prompt'` â€” the router
 requires a `ChatPromptTemplate`, not a string. 44 of 44 answerable cases produced
 empty output; only the 6 gate-refused cases had text, which is how it was caught.
 The failure was in the harness, not the model, and the refine-stage calls were
@@ -649,39 +702,39 @@ Judged on the locked metric, judge calls only:
 | **k=20 no-refine** | **2.92** | **0.8087** | **0.5682** | 0.9318 | **21** | 2 |
 | k=20 enumerate | 3.54 | 0.6818 | 0.4318 | 0.9545 | 32 | 6 |
 
-**Finding 1 — the refine stage was the bottleneck, and removing it is the
+**Finding 1 â€” the refine stage was the bottleneck, and removing it is the
 cheapest win available.** `no-refine` is the best arm on both metrics
 (+0.0379 macro, **+0.1137** full coverage) *and* the cheapest run at INR 2.92,
 because it makes one LLM call instead of two. Completion tokens fell from 8,840
-to 4,570. Generator failures drop 22 → 21 against the k=10 reference and 31 → 21
+to 4,570. Generator failures drop 22 â†’ 21 against the k=10 reference and 31 â†’ 21
 against the k=20 refine comparison. This confirms the 8.7 localisation: the
 refine hop was discarding facts (20.2% of failures) and compressing context to a
 median of **6%** of its original length, so "the generator had it and did not use
 it" was often "the generator never received it."
 
-**Finding 2 — context depth does not help this arm, and the earlier +0.087 does
+**Finding 2 â€” context depth does not help this arm, and the earlier +0.087 does
 not generalise.** k=10 0.7708 > k=30 0.7443 > k=20 0.7102 is non-monotonic and
 both deeper settings are *worse* than k=10. The 8.3 result (+0.087 at k=20) was
 measured on the **baseline** arm over 33 cases; on `corrective_prioritized` at full
 coverage the effect reverses. The context-depth effect is therefore
-**arm-dependent and was overstated** — 8.3's "more context helps" should not be
+**arm-dependent and was overstated** â€” 8.3's "more context helps" should not be
 treated as general.
 
-**Finding 3 — demanding explicit coverage backfired.** `enumerate` is the worst
-arm (−0.0890 macro, −0.0227 full) and *raised* generator failures to 32 and
+**Finding 3 â€” demanding explicit coverage backfired.** `enumerate` is the worst
+arm (âˆ’0.0890 macro, âˆ’0.0227 full) and *raised* generator failures to 32 and
 retriever omissions to 6, while producing the longest answers (10,728 completion
 tokens vs 4,570 for no-refine). With a 6%-compressed context the model cannot
 cover what was demanded, so it padded instead: verbosity up, coverage down. Note
 this variant ran **with** refine, so it does not yet test enumerate against a
 non-starved context.
 
-**Finding 4 — the two changes interact, and the sign of the interaction confirms
+**Finding 4 â€” the two changes interact, and the sign of the interaction confirms
 the mechanism.** The obvious follow-up was to combine them, because `enumerate`
 was tested *while starved*:
 
 | Context | plain prompt | enumerate prompt | effect of enumerate |
 |---|---|---|---|
-| refine (6% compressed) | 0.7102 | 0.6818 | **−0.0284** |
+| refine (6% compressed) | 0.7102 | 0.6818 | **âˆ’0.0284** |
 | no-refine (full context) | 0.8087 | **0.8352** | **+0.0265** |
 
 Demanding explicit coverage **helps only when the material is actually present**.
@@ -695,17 +748,17 @@ just a correlation.
 |---|---|---|---|---|---|---|
 | k=10 corrective (frozen reference) | 3.86 | 0.7708 | 0.4545 | 0.9773 | 22 | 5 |
 | **no-refine + enumerate, k=20** | **2.97** | **0.8352** | **0.6591** | 0.9773 | **15** | 2 |
-| change | −0.89 | **+0.0644** | **+0.2046** | — | −7 | −3 |
+| change | âˆ’0.89 | **+0.0644** | **+0.2046** | â€” | âˆ’7 | âˆ’3 |
 
 Full coverage rises from 45% to 66% of answerable cases, a 44% relative
-improvement, while costing **less**. Generator failures fall 22 → 15; retriever
-omissions 5 → 2.
+improvement, while costing **less**. Generator failures fall 22 â†’ 15; retriever
+omissions 5 â†’ 2.
 
 **Cost-control fix found by this run.** The preflight projected INR 3.86 and
 refused a legitimate run, because it priced every arm at the refine+generate rate.
-It is now arm-aware, with factors calibrated from these runs — `_norefine`
-prompt ×0.796, completion ×0.510 (one call, not two), `_enumerate` completion
-×1.196 — and the preflight prints the per-generation basis and the adjustments
+It is now arm-aware, with factors calibrated from these runs â€” `_norefine`
+prompt Ã—0.796, completion Ã—0.510 (one call, not two), `_enumerate` completion
+Ã—1.196 â€” and the preflight prints the per-generation basis and the adjustments
 applied, so the estimate is auditable rather than magic. Projection for the
 combined arm: INR 2.97 against INR 3.86 naive.
 
@@ -723,15 +776,15 @@ coverage of required facts goes from 45% to 66% of answerable cases.
 
 **What the evaluation cannot tell us.** The eval runs 44 questions. Production
 runs orders of magnitude more, and `refine` almost certainly exists for **token
-economy at scale**: feeding 20 raw chunks instead of a 6% summary is roughly 4×
-the prompt tokens per query. At 44 cases that trade is invisible; at 10⁴–10⁵
+economy at scale**: feeding 20 raw chunks instead of a 6% summary is roughly 4Ã—
+the prompt tokens per query. At 44 cases that trade is invisible; at 10â´â€“10âµ
 queries it dominates the bill. The measured quality win and the unmeasured
 scale cost point in opposite directions.
 
 **Three candidate resolutions, in the order I would try them:**
 
 1. **Replace abstractive refinement with extractive compression.** Keep a
-   compression hop — it is what bounds per-query tokens — but make it select
+   compression hop â€” it is what bounds per-query tokens â€” but make it select
    whole relevant passages rather than paraphrase them. This targets the actual
    defect, which is *loss*, not *length*. Cheap to test: it reuses the existing
    per-fact retrieval to pick passages, and the k=20 `no-refine` run is already

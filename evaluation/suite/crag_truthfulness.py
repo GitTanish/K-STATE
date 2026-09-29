@@ -1,4 +1,4 @@
-"""CRAG-style penalised truthfulness score.
+﻿"""CRAG-style penalised truthfulness score.
 
 Adopted from Meta's Comprehensive RAG Benchmark (arXiv 2406.04744), which scores
 each answer perfect=1, acceptable=0.5, missing=0, incorrect=-1 and averages,
@@ -45,6 +45,10 @@ SCORES = {"perfect": 1.0, "acceptable": 0.5, "missing": 0.0, "incorrect": -1.0}
 HALF = 0.5
 ARMS = [
     ("k=10 corrective (SHIPPED)", "atomic_final_production_eval_gpt4omini_2026-09-26.json", "corrective_prioritized"),
+    # FROZEN PRODUCTION BASELINE - the number retrieval experiments must beat.
+    # Real compiled graph, unmodified routing, gpt-4o-mini, no-refine + enumerate.
+    # Evaluated 2026-09-27. See EVALUATION.md section 0.2.
+    ("PRODUCTION BASELINE (end-to-end)", "_ctx_prod/atomic_production_graph_4omini_2026-09-27.json", "production_graph"),
     ("k=20 corrective", "_ctx_mode/atomic_ctx20_corrective_full_2026-09-26.json", "corrective_prioritized"),
     ("k=30 corrective", "_ctx_mode/atomic_ctx30_corrective_full_2026-09-26.json", "corrective_prioritized"),
     ("k=20 no-refine", "_ctx_mode/atomic_gen_norefine_k20_2026-09-26.json", "corrective_prioritized_norefine"),
@@ -56,6 +60,7 @@ ARMS = [
 # The benchmark artifacts the judged rows came from, for refusal detection.
 BENCHMARKS = {
     "atomic_final_production_eval_gpt4omini_2026-09-26.json": "final_production_eval_gpt4omini_2026-09-26.json",
+    "_ctx_prod/atomic_production_graph_4omini_2026-09-27.json": "production_graph_4omini_2026-09-27.json",
     "_ctx_mode/atomic_ctx20_corrective_full_2026-09-26.json": "ctx20_corrective_full_2026-09-26.json",
     "_ctx_mode/atomic_ctx30_corrective_full_2026-09-26.json": "ctx30_corrective_full_2026-09-26.json",
     "_ctx_mode/atomic_gen_norefine_k20_2026-09-26.json": "gen_norefine_k20_2026-09-26.json",
@@ -96,7 +101,7 @@ def main() -> None:
 
     print("CRAG-STYLE PENALISED TRUTHFULNESS")
     print("perfect=1  acceptable=0.5  missing=0  incorrect=-1   (rules locked in advance)\n")
-    print(f"{'arm':28} {'truthful':>9} {'perfect':>8} {'accept':>7} {'missing':>8} {'incorr':>7}  {'vs shipped':>11}")
+    print(f"{'arm':28} {'truthful50':>10} {'ans_only':>9} {'perfect':>7} {'accept':>7} {'missing':>8} {'incorr':>7}")
 
     shipped = None
     for label, judged_rel, arm in ARMS:
@@ -122,6 +127,17 @@ def main() -> None:
 
         counts = Counter(labels)
         truthfulness = sum(SCORES[l] for l in labels) / len(labels)
+        # Answerable-only score: the end-to-end production run has NO refusals, so
+        # its 50-case truthfulness is not comparable to the harness arms, which all
+        # include 6 refusals scored 0.0. This column restricts every arm to the
+        # answerable cases, which IS comparable. Read the two columns correctly:
+        #   truthfulness_50   production is flattered (it abstains on nothing)
+        #   answerable_only   apples to apples
+        answerable_labels = [l for l in labels if l != "missing"]
+        answerable_only = (
+            sum(SCORES[l] for l in answerable_labels) / len(answerable_labels)
+            if answerable_labels else None
+        )
         if shipped is None:
             shipped = truthfulness
         out["arms"][label] = {
@@ -132,8 +148,8 @@ def main() -> None:
             "per_case": sorted(per_case, key=lambda x: x["case_id"]),
         }
         c = counts
-        print(f"{label:28} {truthfulness:9.4f} {c.get('perfect',0):8} {c.get('acceptable',0):7} "
-              f"{c.get('missing',0):8} {c.get('incorrect',0):7}  {truthfulness - shipped:+11.4f}")
+        print(f"{label:28} {truthfulness:10.4f} {answerable_only:9.4f} {c.get('perfect',0):7} {c.get('acceptable',0):7} "
+              f"{c.get('missing',0):8} {c.get('incorrect',0):7}  {truthfulness - shipped:+.4f}")
 
     # Reference points: what do degenerate policies score?
     n_ans, n_unans = 44, 6
