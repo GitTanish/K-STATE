@@ -503,7 +503,7 @@ def test_fact_preservation_prompt_is_registered():
     import graph as graph_mod
     from config import config as settings
 
-    for style in ("concise", "enumerate", "fact_preservation", "fact_preservation_slim"):
+    for style in ("concise", "enumerate", "fact_preservation", "fact_preservation_slim", "evidence_bound"):
         assert style in graph_mod.ANSWER_PROMPTS, f"{style} not registered"
     body = graph_mod.fact_preservation_prompt.messages[0].prompt.template
     for required in ("equations", "numerical values", "named methods",

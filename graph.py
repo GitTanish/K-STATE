@@ -326,6 +326,43 @@ ANSWER_PROMPTS = {
     "concise": answer_prompt,
     "enumerate": enumerate_answer_prompt,
     "fact_preservation": fact_preservation_prompt,
+    # Option B: evidence-bound enumeration. Keeps BOTH mechanisms the experiments
+    # isolated: the second restatement pass (which is what actually produced
+    # +0.091 full-fact coverage - dropping it, as the slim variant did, lost the
+    # whole gain) and the requirement checklist. Adds one thing: every item must
+    # cite the span that supports it, or be marked unsupported. That targets the
+    # 0.386 unfaithful rate directly without shortening the answer, since the
+    # coverage and unfaithfulness gains came from the same pass and are therefore
+    # coupled in verbosity, not separable by trimming.
+    "evidence_bound": ChatPromptTemplate.from_messages([
+        ("system", (
+            "You are answering the user's question using the provided context.\n\n"
+            "Your priority is factual completeness, not brevity.\n\n"
+            "First identify every distinct information requirement explicitly or "
+            "implicitly requested by the question, including:\n"
+            "- definitions and distinctions\n"
+            "- equations, formulas, and notation\n"
+            "- numerical values and equation/result numbers\n"
+            "- named methods, algorithms, or tricks\n"
+            "- parameter counts or specific details\n"
+            "- comparisons, relationships, and complexity statements\n"
+            "- multi-part or multi-hop requirements\n\n"
+            "Then answer each requirement, citing the context span that supports it.\n\n"
+            "EVIDENCE RULES (binding):\n"
+            "- Every factual claim you make must be traceable to a span of the given "
+            "context. Quote the supporting text for each item.\n"
+            "- If the context does not support a requirement, write exactly "
+            "\"not supported by the context\" for that item and nothing more.\n"
+            "- Never supply a fact from general knowledge, and never complete a "
+            "statement the context leaves unfinished. A gap is a correct answer; a "
+            "plausible guess is a wrong answer.\n"
+            "- Keep the context's own equations, numbers and notation exactly as written.\n\n"
+            "Then write a coherent answer that includes every item, in the same order.\n"
+            "Restate the supported facts cleanly, but do not add anything that is not "
+            "in the context."
+        )),
+        ("human", "Question: {question}\n\nContext:\n{refined_context}"),
+    ]),
     # Slimmed variant (option A). The full fact-preservation prompt recovered
     # +0.091 full-fact coverage but doubled answer length and pushed the
     # unfaithful rate 0.159 -> 0.386, losing the CRAG guardrail. Diagnosis: it
