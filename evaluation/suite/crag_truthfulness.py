@@ -50,6 +50,8 @@ ARMS = [
     ("k=20 no-refine", "_ctx_mode/atomic_gen_norefine_k20_2026-09-26.json", "corrective_prioritized_norefine"),
     ("k=20 enumerate", "_ctx_mode/atomic_gen_enumerate_k20_2026-09-26.json", "corrective_prioritized_enumerate"),
     ("k=20 no-refine+enumerate", "_ctx_mode/atomic_gen_norefine_enumerate_k20_2026-09-26.json", "corrective_prioritized_norefine_enumerate"),
+    ("k=10 no-refine (NEW)", "_ctx_k10/atomic_k10_norefine_2026-09-26.json", "corrective_prioritized_norefine"),
+    ("k=10 no-refine+enumerate (NEW)", "_ctx_k10/atomic_k10_norefine_2026-09-26.json", "corrective_prioritized_norefine_enumerate"),
 ]
 # The benchmark artifacts the judged rows came from, for refusal detection.
 BENCHMARKS = {
@@ -59,6 +61,7 @@ BENCHMARKS = {
     "_ctx_mode/atomic_gen_norefine_k20_2026-09-26.json": "gen_norefine_k20_2026-09-26.json",
     "_ctx_mode/atomic_gen_enumerate_k20_2026-09-26.json": "gen_enumerate_k20_2026-09-26.json",
     "_ctx_mode/atomic_gen_norefine_enumerate_k20_2026-09-26.json": "gen_norefine_enumerate_k20_2026-09-26.json",
+    "_ctx_k10/atomic_k10_norefine_2026-09-26.json": "k10_norefine_2026-09-26.json",
 }
 
 
