@@ -493,3 +493,20 @@ def test_stage_policy_defaults_to_4o_mini():
     assert DEFAULT_STAGE_MODEL == "aicredits:openai/gpt-4o-mini"
     for stage, model in WORKFLOW_POLICY.items():
         assert model == "aicredits:openai/gpt-4o-mini", f"{stage} drifted to {model}"
+
+
+def test_fact_preservation_prompt_is_registered():
+    # Owner-supplied prompt targeting the measured omission pattern: 23 perfect /
+    # 19 acceptable at a 0.0000 contradiction rate means detail is being dropped,
+    # not fabricated. Must be selectable and must not fall back to the terse
+    # prompt, which is the one that drops it.
+    import graph as graph_mod
+    from config import config as settings
+
+    for style in ("concise", "enumerate", "fact_preservation"):
+        assert style in graph_mod.ANSWER_PROMPTS, f"{style} not registered"
+    body = graph_mod.fact_preservation_prompt.messages[0].prompt.template
+    for required in ("equations", "numerical values", "named methods",
+                     "parameter counts", "complexity statements", "Do not invent"):
+        assert required in body, f"fact-preservation prompt is missing {required!r}"
+    assert set(graph_mod.fact_preservation_prompt.input_variables) == {"question", "refined_context"}

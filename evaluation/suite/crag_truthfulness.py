@@ -49,6 +49,7 @@ ARMS = [
     # Real compiled graph, unmodified routing, gpt-4o-mini, no-refine + enumerate.
     # Evaluated 2026-09-27. See EVALUATION.md section 0.2.
     ("PRODUCTION BASELINE (end-to-end)", "_ctx_prod/atomic_production_graph_4omini_2026-09-27.json", "production_graph"),
+    ("PRODUCTION + fact-preservation", "_ctx_preserve/atomic_production_graph_preserve_2026-09-27.json", "production_graph"),
     ("k=20 corrective", "_ctx_mode/atomic_ctx20_corrective_full_2026-09-26.json", "corrective_prioritized"),
     ("k=30 corrective", "_ctx_mode/atomic_ctx30_corrective_full_2026-09-26.json", "corrective_prioritized"),
     ("k=20 no-refine", "_ctx_mode/atomic_gen_norefine_k20_2026-09-26.json", "corrective_prioritized_norefine"),
@@ -61,6 +62,7 @@ ARMS = [
 BENCHMARKS = {
     "atomic_final_production_eval_gpt4omini_2026-09-26.json": "final_production_eval_gpt4omini_2026-09-26.json",
     "_ctx_prod/atomic_production_graph_4omini_2026-09-27.json": "production_graph_4omini_2026-09-27.json",
+    "_ctx_preserve/atomic_production_graph_preserve_2026-09-27.json": "production_graph_preserve_2026-09-27.json",
     "_ctx_mode/atomic_ctx20_corrective_full_2026-09-26.json": "ctx20_corrective_full_2026-09-26.json",
     "_ctx_mode/atomic_ctx30_corrective_full_2026-09-26.json": "ctx30_corrective_full_2026-09-26.json",
     "_ctx_mode/atomic_gen_norefine_k20_2026-09-26.json": "gen_norefine_k20_2026-09-26.json",

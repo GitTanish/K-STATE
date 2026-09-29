@@ -288,6 +288,46 @@ enumerate_answer_prompt = ChatPromptTemplate.from_messages([
     ("human", "Question: {question}\n\nContext:\n{refined_context}"),
 ])
 
+# Fact-preservation prompt. Targets the measured failure mode directly: the
+# production baseline scores 23 perfect / 19 acceptable with a contradiction rate
+# of 0.0000, i.e. it produces PARTIALLY correct answers by dropping technical
+# detail. The omissions we measured are specifically equations, equation NUMBERS,
+# named tricks, parameter counts and complexity comparisons - so this prompt names
+# those categories rather than asking for "completeness" in the abstract, and it
+# instructs the model to identify every information requirement BEFORE writing.
+# The closing clause doubles as a faithfulness guard: say when something is not
+# supported instead of inventing it.
+fact_preservation_prompt = ChatPromptTemplate.from_messages([
+    ("system", (
+        "You are answering the user's question using the provided context.\n\n"
+        "Your priority is factual completeness, not brevity.\n\n"
+        "Before writing the final answer, identify every distinct information requirement "
+        "explicitly or implicitly requested by the question, including:\n"
+        "- definitions and distinctions\n"
+        "- equations, formulas, and notation\n"
+        "- numerical values and equation/result numbers\n"
+        "- named methods, algorithms, or tricks\n"
+        "- parameter counts or specific details\n"
+        "- comparisons, relationships, and complexity statements\n"
+        "- multi-part or multi-hop requirements\n\n"
+        "Answer every identified requirement that is supported by the context.\n\n"
+        "Do not silently omit technical details merely because they interrupt the "
+        "narrative. Preserve important equations, numbers, names, and comparisons from the "
+        "context when they directly answer the question.\n\n"
+        "Do not invent missing information. If a requested fact is not supported by the "
+        "context, say so explicitly.\n\n"
+        "Then write a coherent answer. Prefer a compact structure that makes each "
+        "requested fact easy to verify."
+    )),
+    ("human", "Question: {question}\n\nContext:\n{refined_context}"),
+])
+
+ANSWER_PROMPTS = {
+    "concise": answer_prompt,
+    "enumerate": enumerate_answer_prompt,
+    "fact_preservation": fact_preservation_prompt,
+}
+
 
 def decompose_to_sentences(text: str) -> List[str]:
     text = re.sub(r"\s+", " ", text).strip()
@@ -515,7 +555,15 @@ async def generate(state: State, config: RunnableConfig) -> State:
     if not refined:
         return {**state, "answer": "I'm specialized in machine learning and AI, but no matching context was found to support an accurate answer."}
     style = getattr(settings, "final_prompt_style", "enumerate")
-    prompt = enumerate_answer_prompt if style == "enumerate" else answer_prompt
+    prompt = ANSWER_PROMPTS.get(style)
+    if prompt is None:
+        # An unknown style must not silently fall back to the terse prompt, which
+        # is the one that drops technical detail.
+        logger.warning(
+            "Unknown final_prompt_style %r; falling back to enumerate. Valid: %s",
+            style, sorted(ANSWER_PROMPTS),
+        )
+        prompt = enumerate_answer_prompt
     try:
         # Streamed synthesis: incremental tokens surface through the graph's
         # "messages" stream mode for SSE consumers, while state still gets
