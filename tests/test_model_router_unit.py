@@ -58,14 +58,21 @@ def test_get_stage_permutations_rotation():
     os.environ["GROQ_API_KEY2"] = "key2"
     router = ModelRouter()
 
-    # Stage.INTENT maps to the policy-configured model (currently qwen3.6-27b)
-    # With 2 keys, we should get 2 permutations
-    expected_model = WORKFLOW_POLICY[Stage.INTENT]
-    perms = router._get_stage_permutations(Stage.INTENT)
-    assert len(perms) == 2
-    assert perms[0] == (expected_model, 0)
-    assert perms[1] == (expected_model, 1)
-    assert router._stage_indices[Stage.INTENT] == 0
+    # Key rotation is a Groq capability (GROQ_API_KEY + GROQ_API_KEY2). The stage
+    # default is now aicredits:openai/gpt-4o-mini, which has a single key, so this
+    # test pins the policy to groq explicitly instead of inheriting the default.
+    original = WORKFLOW_POLICY[Stage.INTENT]
+    WORKFLOW_POLICY[Stage.INTENT] = "groq:llama-3.1-8b-instant"
+    try:
+        # With 2 keys, we should get 2 permutations
+        expected_model = WORKFLOW_POLICY[Stage.INTENT]
+        perms = router._get_stage_permutations(Stage.INTENT)
+        assert len(perms) == 2
+        assert perms[0] == (expected_model, 0)
+        assert perms[1] == (expected_model, 1)
+        assert router._stage_indices[Stage.INTENT] == 0
+    finally:
+        WORKFLOW_POLICY[Stage.INTENT] = original
 
 @patch("model_router.init_chat_model")
 def test_build_client(mock_init_chat):
@@ -157,6 +164,10 @@ def test_retry_failover_logic(mock_init_chat):
     
     # Stage.INTENT maps to "groq:llama-3.1-8b-instant"
     # We have 2 keys -> 2 permutations: (groq:..., 0) and (groq:..., 1)
+    # Pinned explicitly: the stage default is now aicredits 4o-mini (single key),
+    # so failover across two keys only exists on the groq path.
+    original = WORKFLOW_POLICY[Stage.INTENT]
+    WORKFLOW_POLICY[Stage.INTENT] = "groq:llama-3.1-8b-instant"
     mock_client_1 = MagicMock()
     mock_client_2 = MagicMock()
     

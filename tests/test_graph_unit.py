@@ -481,3 +481,15 @@ async def test_refine_survives_missing_config_flag(mock_ainvoke):
     finally:
         if had:
             settings.refine_enabled = original
+
+
+def test_stage_policy_defaults_to_4o_mini():
+    # Owner decision 2026-09-27: production runs aicredits:openai/gpt-4o-mini.
+    # These defaults previously read groq:qwen/qwen3.8-27b, so every quality number
+    # in the project was measured on a model the system did not ship with, and the
+    # Groq key was expired (401), so the graph could not run at all.
+    from policy import DEFAULT_STAGE_MODEL, WORKFLOW_POLICY
+
+    assert DEFAULT_STAGE_MODEL == "aicredits:openai/gpt-4o-mini"
+    for stage, model in WORKFLOW_POLICY.items():
+        assert model == "aicredits:openai/gpt-4o-mini", f"{stage} drifted to {model}"
