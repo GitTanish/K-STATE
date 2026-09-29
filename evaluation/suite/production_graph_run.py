@@ -70,7 +70,14 @@ def main() -> None:
         t0 = time.perf_counter()
         for n, question in enumerate(answerable, 1):
             state = await app.ainvoke(build_initial_state(question["question"]), config={})
-            docs = state.get("good_docs") or state.get("docs") or []
+            # Measure what the MODEL SAW, not what was retrieved. An earlier
+            # version used `good_docs or docs`, which silently fell back to the
+            # full 60-doc RRF candidate set whenever grading produced no
+            # good_docs, and reported it as a 60-chunk context. The graph bounds
+            # the FINAL context by config.max_refined_chars, so refd is the
+            # honest measure and `docs` is only recorded for comparison.
+            docs = state.get("good_docs") or []
+            refd = state.get("refined_context", "")
             answer = str(state.get("answer") or "")
             cases.append({
                 "case_id": question["id"],
@@ -82,16 +89,20 @@ def main() -> None:
                     "arm": "production_graph",
                     "question": question["question"],
                     "answer": answer,
-                    "n_chunks": len(docs),
-                    "context": "\n\n".join(str(d.page_content) for d in docs),
+                    "n_good_docs": len(docs),
+                    "n_retrieved": len(state.get("docs") or []),
+                    "context_chars_sent_to_model": len(refd),
+                    "context": refd,
                     "candidate_ids": [ids.get(get_doc_hash(d), "") for d in docs],
                     "refused": not answer.strip(),
                     "gate_blocked": False,
                     "usage": {"prompt": 0, "completion": 0, "total": 0},
                 }},
             })
-            print(f"  [{n}/{len(answerable)}] {question['id']} chunks={len(docs)} "
-                  f"answer_chars={len(answer)} verdict={state.get('verdict')}", flush=True)
+            print(f"  [{n}/{len(answerable)}] {question['id']} "
+                  f"good_docs={len(docs)} retrieved={len(state.get('docs') or [])} "
+                  f"context_chars={len(refd)} answer_chars={len(answer)} "
+                  f"verdict={state.get('verdict')}", flush=True)
 
         out = {
             "run_id": "production_graph_end_to_end",
