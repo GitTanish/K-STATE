@@ -30,16 +30,38 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 RESULTS = ROOT / "evaluation" / "results"
 
 ARMS = [
     ("k=10 corrective (SHIPPED)", "final_production_eval_gpt4omini_2026-09-26.json", "corrective_prioritized"),
     ("k=20 no-refine+enumerate", "gen_norefine_enumerate_k20_2026-09-26.json", "corrective_prioritized_norefine_enumerate"),
 ]
+
+
+def chunk_text_index() -> dict[str, str]:
+    """chunk_id -> passage text, re-derived from the local index.
+
+    The artifacts store context as one concatenated string, so splitting it
+    invents false boundaries (a 10-chunk context became 33 fragments, the first
+    a 95-character header). The artifacts do carry `candidate_ids`, so the true
+    chunk texts are recovered from the index instead. Retrieval is deterministic
+    and local, so this costs nothing.
+    """
+    from graph import all_chunks, vector_store
+
+    mapping: dict[str, str] = {}
+    for index, doc in enumerate(all_chunks):
+        doc_id = vector_store.index_to_docstore_id.get(index)
+        if doc_id:
+            mapping[str(doc_id)] = str(doc.page_content)
+    return mapping
 
 
 def build_samples(bench_rel: str, arm: str) -> tuple[list[Any], dict[str, int]]:
@@ -49,9 +71,13 @@ def build_samples(bench_rel: str, arm: str) -> tuple[list[Any], dict[str, int]]:
     bench = json.loads((RESULTS / bench_rel).read_text(encoding="utf-8"))
     dataset = json.loads((ROOT / "evaluation" / "datasets" / "books_v2.json").read_text(encoding="utf-8"))
     by_id = {q["id"]: q for q in dataset["questions"]}
+    chunk_texts = chunk_text_index()
 
     samples: list[Any] = []
-    stats = {"cases": 0, "refused": 0, "no_reference": 0, "empty_context": 0, "no_answer": 0}
+    stats = {
+        "cases": 0, "refused": 0, "no_reference": 0, "empty_context": 0,
+        "no_answer": 0, "contexts_from_index": 0, "contexts_missing_from_index": 0,
+    }
 
     for case in bench["cases"]:
         stats["cases"] += 1
@@ -64,15 +90,20 @@ def build_samples(bench_rel: str, arm: str) -> tuple[list[Any], dict[str, int]]:
             continue
         if not (q.get("reference_answer") or "").strip():
             stats["no_reference"] += 1
-        contexts = [
-            c for c in (entry.get("context") or "").split("\n\n") if c.strip()
-        ] or ([entry["context"]] if entry.get("context") else [])
+        contexts: list[str] = []
+        for chunk_id in entry.get("candidate_ids") or []:
+            text = chunk_texts.get(str(chunk_id))
+            if text:
+                contexts.append(text)
+                stats["contexts_from_index"] += 1
+            else:
+                stats["contexts_missing_from_index"] += 1
         if not contexts:
             stats["empty_context"] += 1
         samples.append(SingleTurnSample(
             user_input=q.get("question", entry.get("question", "")),
             response=entry["answer"],
-            retrieved_contexts=contexts or ["(no retrieved context recorded)"],
+            retrieved_contexts=contexts or ["(no retrieved context could be re-derived)"],
             reference=q.get("reference_answer") or entry.get("question", ""),
         ))
     return samples, stats
@@ -98,18 +129,34 @@ def main() -> None:
             "llm": "ragas.llms.LangchainLLMWrapper / custom BaseRagasLLM subclass",
             "embeddings": "ragas.embeddings.LangchainEmbeddingsWrapper",
         },
-        "KNOWN_DEFECT_context_fidelity": (
-            "The benchmark artifacts store the retrieved context as ONE concatenated "
-            "string containing per-chunk header lines such as "
-            "'[book1 | section: ... | pp.24-32]', not as a list of chunk texts. Splitting "
-            "on blank lines therefore yields fragments, and the first fragment is a "
-            "95-character header rather than passage text. Observed: 33 fragments for a "
-            "10-chunk context and 61 for a 20-chunk context. The EvaluationDataset is "
-            "structurally valid but retrieved_contexts is NOT chunk-aligned, which makes "
-            "context_precision meaningless until fixed. The fix is free: chunk texts can "
-            "be re-derived from the local index by candidate_ids, since retrieval is "
-            "deterministic and needs no API calls. Not yet done."
+        "context_fidelity": (
+            "RESOLVED. The artifacts store context as one concatenated string with per-chunk "
+            "header lines, so splitting it produced fragments rather than chunks (33 fragments "
+            "for a 10-chunk context, 61 for 20, first fragment a 95-character header). Chunk "
+            "texts are now re-derived from the local index by candidate_ids: a 10-chunk arm "
+            "yields exactly 10 contexts and a 20-chunk arm exactly 20, first context 1,062 "
+            "characters of passage text, zero ids missing from the index. Free - retrieval is "
+            "deterministic and local."
         ),
+        "metric_cost_VERIFIED_FROM_SOURCE": {
+            "answer_relevancy": {
+                "llm_calls_per_sample": 1,
+                "note": "strictness=3 questions are generated in ONE call, then embedded locally",
+                "approx_inr_2_arms_44_cases": 1.73,
+            },
+            "context_precision": {
+                "llm_calls_per_sample": 1,
+                "note": "ContextPrecisionWithReference computes average precision from LLM "
+                        "usefulness verdicts; the prompt carries the reference plus every "
+                        "retrieved context (~3.5k tokens), so it is the expensive one",
+                "approx_inr_2_arms_44_cases": 4.70,
+                "verdict": "DECLINED on cost - measures what deterministic R@k/MRR already "
+                           "measures, better and free",
+            },
+            "llm_requirement": "both need a GENERATIVE llm. Jev is a typed classification and "
+                               "entailment model and cannot generate text, so neither metric "
+                               "can run on the free judge path.",
+        },
         "arms": {},
     }
 

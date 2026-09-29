@@ -42,3 +42,21 @@ phase2_backup_*/
 probe_body.json
 probe_out.txt
 pokemon_out.txt
+
+# --- evaluation scratch, caches and smoke runs -----------------------------
+# Targeted patterns, NOT a blanket `_*` rule: `_ctx_mode/`, `_ctx_repeat/` and
+# `_repeat/` hold judged artifacts that back the CRAG and replication claims, and
+# `stage_cache.py` is production code.
+evaluation/results/_atomic_judge_cache*.json
+evaluation/results/_analysis_done.json
+evaluation/results/_claim_*_raw.txt
+evaluation/results/_comparison_*_raw.txt
+evaluation/results/_combo_dry.json
+evaluation/results/_variant_dry.json
+evaluation/results/_ctx20_dryrun.json
+evaluation/results/_guardtest.json
+evaluation/results/_enum_smoke.*
+evaluation/results/_web_probe_smoke.json
+evaluation/results/*smoke*.json
+evaluation/results/*dryrun*.json
+evaluation/results/_*.log

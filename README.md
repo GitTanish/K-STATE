@@ -420,7 +420,9 @@ Reading it honestly: the same-book rows answer "did the right book surface" — 
 The 11 no-anchor cases were case-investigated (k=60 depth + section-tag + evidence-word overlap) and the retrieval evaluation is **frozen** at this configuration per the 2026-09-18 owner directive until the evaluator-benchmark rerun. Findings + freeze declaration: `evaluation/datasets/analysis_v2.md` §I and `evaluation/results/retrieval_investigation_2026-09-18.md`. Dominant failure mode is exact-chunk ranking (gold section recovered in top-10 for 7/9 matched cases), not topical retrieval failure; the one confirmed cross-document gap is g059 (Géron book3 never surfaces).
 
 ### Runner UI
-The interactive query runner is served at `/ui` once the production server is up — same origin as the API, so no CORS surface. It sends authenticated POST requests through the same `/query/stream` endpoint and renders verdicts, stage transitions, and token streaming in real time.
+The interactive query runner is served at `/ui` once the production server is up — same origin as the API, so no CORS surface. It sends authenticated POST requests through the same `/query/stream` endpoint and renders verdicts, stage transitions, and token streaming in real time. The three pipeline sliders (`upper_th`, `lower_th`, `max_turns`) are sent per request and override the server config for that call only; `max_turns` can tighten the agentic ceiling but never raise it above `config.max_agentic_turns`.
+
+**A failed request never yields an answer.** If the backend is unreachable, the key is wrong, or the stream breaks, the console reports the real error and stops — it does not substitute text. The offline simulator is reachable *only* by unchecking "Real API Mode" (or the `Step (SIM)` button), and everything it renders is badged `SIMULATED` and prefixed as canned demo output, so simulated prose can never be mistaken for a grounded answer.
 
 ### Calibration & Diagnostics
 - `evaluation/suite/retrieval_metrics.py` — evidence-recovery benchmarking that gates ingestion-backend changes (pypdf → pymupdf_md was adopted on these numbers).
