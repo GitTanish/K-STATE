@@ -848,7 +848,48 @@ corrects the retrieval-miss attribution recorded there. The remaining lever for
 the gate is reader reliability, not context shaping.
 
 The proxy is a diagnostic, not a fix: it scores 0.0 on symbolic facts (g008
-`KL(q||p) >= 0`, g072 `ln p = L(q,theta) + KL(q||p)`).
+``KL(q||p) >= 0``, g072 ``ln p = L(q,theta) + KL(q||p)``).
+
+**A.2 A deterministic lexical gate was tested properly and is worse than the
+shipped LLM rule.** The first reading of the probe above was that a lexical check
+scores 6/6 unanswerable cases at coverage 1.0 and therefore cannot discriminate.
+That was wrong about the cause. The probe scored `fact_manifest.json`
+statements, and for unanswerable cases those statements ASSERT ABSENCE
+(``'xgboost' absent from all three books (0 hits)``), so a bag-of-content-tokens
+check trivially finds the words present. Degenerate input, not a verdict.
+
+`deterministic_gate_discrimination.py` re-runs the same signal over the
+distribution production actually sees - F1-derived facts, cached for all 50 cases
+in `fact_extraction_gate_2026-09-26.json` - and reports the gate confusion rather
+than a normalised separation:
+
+| Arm (facts scored) | best point catching >=5/6 | false abstains / 44 | cost per probe |
+|---|---|---|---|
+| A - gold manifest statements | 5.5/6 @ floor 0.70 | 15.6 | 2.8 |
+| **B - F1-derived (production)** | 5.2/6 @ floor 0.80 | 30.1 | **5.8** |
+| C - F1-derived, absence claims dropped | 5.0/6 @ floor 0.80 | 29.6 | 5.9 |
+| *shipped F2 rule `coverage == 0`* | *4/6* | *3* | ***0.75*** |
+
+The lexical check does discriminate, but **its operating curve is dominated
+everywhere by the rule already shipped** - at a comparable 4/6 catch rate (floor
+0.70) it costs 19.6 false abstains against 3, i.e. 6.5x worse. At low floors
+(0.12-0.30) it collapses to the degenerate always-answer rule, 0/6 caught and
+0/44 false, which is exactly the `not answerable AND certainty >= 0.8` row
+already logged in 8.1.
+
+Two things follow that were not visible before:
+
+1. **Better facts make the lexical gate worse, not better.** Gold statements
+   (arm A) cost 2.8 per probe; the extractor's paraphrases (arm B) cost 5.8.
+   Paraphrasing strips the distinctive tokens a lexical check depends on, so
+   "improve the fact extraction" cannot rescue this family.
+2. The scoring use of the same check (evidence-present annotation of an answer)
+   is untouched by this. Only the gating use is closed.
+
+**Conclusion: no deterministic lexical gate.** The blocker for production safety
+remains a reader that can be confidently wrong, which is not fixable by
+thresholding token overlap.
+
 
 **B. Our 0.6932 must not be read against an 85% target.** Checked against the
 published CRAG results (arXiv 2406.04744; KDD Cup 2024 write-up):

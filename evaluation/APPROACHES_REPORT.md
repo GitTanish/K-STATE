@@ -298,6 +298,46 @@ reader. The proxy is not a fix either: it fails on symbolic facts (`g008`
 "KL(q||p) >= 0", `g072` "ln p = L(q,theta) + KL(q||p)" — both `whole: false`,
 `best_chunk: 0.0`), which is why it is a diagnostic, not a shipped gate.
 
+### 9.2 A deterministic lexical gate — tested properly, and it loses
+
+The obvious follow-up was a hybrid: deterministic check for evidence presence,
+LLM for the rest. It looked attractive because the probe above scored the LLM
+grader 0.00 on four cases a lexical check reads as 1.00.
+
+**That first reading was wrong about the cause, twice.** The probe scored
+`fact_manifest.json` statements, and for unanswerable cases those statements
+assert absence — `'xgboost' absent from all three books (0 hits)` — so a
+bag-of-content-tokens check trivially finds those words present. Six of six
+reading 1.0 was a degenerate input, not proof the check cannot discriminate.
+
+`deterministic_gate_discrimination.py` re-runs the signal over the distribution
+production actually sees (F1-derived facts, cached for all 50 cases) and reports
+the gate confusion instead of a normalised separation:
+
+| Arm (facts scored) | best point catching ≥5/6 | false abstains / 44 | cost per probe |
+|---|---|---|---|
+| A — gold manifest statements | 5.5/6 @ 0.70 | 15.6 | 2.8 |
+| **B — F1-derived (production)** | 5.2/6 @ 0.80 | 30.1 | **5.8** |
+| C — F1-derived, absence claims dropped | 5.0/6 @ 0.80 | 29.6 | 5.9 |
+| *shipped F2 `coverage == 0`* | *4/6* | *3* | ***0.75*** |
+
+The check does discriminate. It also loses at every threshold: at a comparable
+4/6 catch rate it costs 19.6 false abstains against 3. At floors 0.12–0.30 it
+collapses to the degenerate always-answer rule — 0/6 caught, 0/44 false — which
+is the `not answerable AND certainty ≥ 0.8` row already in §8.1 of
+`EVALUATION.md`.
+
+**The instructive part:** arm A costs 2.8 per probe and arm B costs 5.8. The
+extractor's paraphrases are *worse* for a lexical check than the terse gold
+shorthand, because paraphrasing strips the distinctive tokens overlap depends on.
+So "improve fact extraction" cannot rescue this family — the better the facts get
+in the sense that matters for grading, the worse they get for token matching.
+
+Refuted, but for the opposite reason to the one first proposed. The scoring use
+of the same check — annotating whether an answer covers a fact — is unaffected;
+only the gating use is closed.
+
+
 ---
 
 ## 10. What is left, ranked
@@ -394,3 +434,15 @@ Recorded because each would have produced a false result:
   1.0000 → 1.0000 reads as a null result. The signal is in the *disagreement*
   with the LLM judge (proxy 1.0, judge 0.0 on the same four cases), which is why
   the hypothesis was refuted for the right reason rather than dismissed.
+- **Lexical-gate probe scored gold statements, not derived facts** — for
+  unanswerable cases those assert absence, so 6/6 reading 1.0 measured the
+  input's phrasing, not the check's discrimination. Reported at the time as "the
+  check cannot discriminate"; the corrected run shows it discriminates and still
+  loses. Same verdict, opposite reason.
+- **Two bugs in the discrimination probe's own sweep, both self-inflicted.**
+  The floor argument was ignored because it read a `present` flag precomputed at
+  0.12, which made every row identical and looked like a flat, honest result.
+  Then `caught` was computed as `u_rate * 6` when a probe is caught when the
+  check says *no* evidence — inverting the confusion matrix. Both produced
+  confident wrong numbers; caught only by checking that a "best separation"
+  column should move when the threshold moves.
