@@ -149,6 +149,14 @@ def main() -> None:
         out["arms"][label] = {
             "n": len(labels),
             "truthfulness": round(truthfulness, 4),
+            # Must be persisted, not just printed. EVALUATION.md 0.2 and
+            # APPROACHES_REPORT section 4 both quote answerable_only values; a
+            # column that only reaches stdout is not reproducible from the
+            # artifact, which is how it went missing in the first place.
+            "answerable_only": (
+                round(answerable_only, 4) if answerable_only is not None else None
+            ),
+            "n_answerable_labelled": len(answerable_labels),
             "counts": {k: counts.get(k, 0) for k in ("perfect", "acceptable", "missing", "incorrect")},
             "rates": {k: round(counts.get(k, 0) / len(labels), 4) for k in ("perfect", "acceptable", "missing", "incorrect")},
             "per_case": sorted(per_case, key=lambda x: x["case_id"]),

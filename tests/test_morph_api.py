@@ -51,35 +51,43 @@ def run_openrouter_test(prompt: str) -> bool:
 
 @pytest.mark.anyio
 async def test_morph_direct_http():
-    print("\n--- Testing Morph API Direct HTTP ---")
-    
+    """Live smoke check against the Morph endpoint.
+
+    Skips unless MORPH_API_KEY is set, so an ordinary unit-test run makes no
+    network call. Previously this ran unconditionally with an empty key, had no
+    request timeout, and swallowed every non-200 status and every exception, so
+    it could never fail while still making a live call to a third-party host.
+    """
+    morph_key = os.environ.get("MORPH_API_KEY", "").strip()
+    if not morph_key:
+        pytest.skip("MORPH_API_KEY not set in the environment")
+    if not os.getenv("RUN_LIVE_API_TESTS"):
+        pytest.skip("set RUN_LIVE_API_TESTS=1 to make live provider calls")
+
     morph_url = os.getenv("MORPH_API_BASE_URL", "https://api.morphllm.com/v1")
-    morph_key = os.environ.get("MORPH_API_KEY", "")
-    
+
     headers = {
         "Authorization": f"Bearer {morph_key}",
         "Content-Type": "application/json"
     }
-    
+
     payload = {
-        "model": "morph-dsv4flash", 
+        "model": "morph-dsv4flash",
         "messages": [{"role": "user", "content": "Fix code format"}]
     }
-    
-    try:
-        response = requests.post(f"{morph_url}/chat/completions", headers=headers, json=payload)
-        print(f"Morph API HTTP Status Code: {response.status_code}")
-        print(f"Morph API Response Body: {response.text}")
-        
-        if response.status_code == 402:
-            print("Morph API failed with 402: Monthly quota exceeded.")
-            print("Triggering automatic open-source OpenRouter backup route...")
-            success = run_openrouter_test("Fix code format: def foo():print('test')")
-            assert success, "Fallback OpenRouter request failed!"
-        elif response.status_code == 200:
-            print("Morph API request passed.")
-            assert True
-        else:
-            print(f"Morph API returned error code: {response.status_code}")
-    except Exception as err:
-        print(f"Morph connection error: {err}")
+
+    response = requests.post(
+        f"{morph_url}/chat/completions",
+        headers=headers,
+        json=payload,
+        timeout=30,
+    )
+    if response.status_code == 200:
+        return
+    if response.status_code == 402:
+        pytest.fail(
+            "Morph API quota exhausted (402). The OpenRouter fallback is a "
+            "paid call and must be exercised deliberately, not from the suite: "
+            "run python tests/test_morph_api.py with RUN_LIVE_API_TESTS=1."
+        )
+    pytest.fail(f"Morph API returned unexpected status {response.status_code}: {response.text[:200]}")
