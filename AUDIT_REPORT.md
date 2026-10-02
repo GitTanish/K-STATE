@@ -1,239 +1,210 @@
 # Audit Report — knowledge base, evaluation, test suite
 
 Date: 2026-09-27
-Scope: full re-verification from zero of the three areas named in the request.
-Baseline artifacts re-checked against the numbers documented in `EVALUATION.md`
-§0.2 and `evaluation/APPROACHES_REPORT.md`.
-Result: **2 fixed, 2 open (need a decision), 3 verified clean.**
+Scope: full re-verification from zero of the knowledge base, the evaluation
+artifacts, and the test suite.
+Independently cross-verified by a second agent; **three of my original claims
+were refuted by that check and are corrected in §2 below.**
+
+Result: **2 fixed, 1 real open defect, 3 verified clean.**
 
 ---
 
-## 1. Fixed in this audit
+## 1. Fixed
 
 ### 1.1 `answerable_only` was never persisted to the CRAG artifact
 
-**Where:** `evaluation/suite/crag_truthfulness.py:143` computes the column,
-line 157 prints it, but the dict written at lines 149–155 omitted it.
+`evaluation/suite/crag_truthfulness.py` computed the column and printed it, but
+the dict written to disk omitted it. Every `answerable_only` value published in
+`EVALUATION.md` §0.2 and `evaluation/APPROACHES_REPORT.md` §4 — the comparability
+fix that resized the retrieval prize — existed **only on stdout** and was
+unreproducible from the artifact documenting it.
 
-**Impact.** `EVALUATION.md` §0.2 publishes a four-row `answerable_only`
-column (production 0.6932, shipped 0.5227, harness 0.7045 ×2) and
-`APPROACHES_REPORT.md` §4 says "Added an `answerable_only` column". **None of
-those values existed in the committed artifact** — they had only ever reached
-stdout. The comparability fix that resized the retrieval prize was
-unreproducible from the file that documents it.
+Fixed and regenerated. The cross-verification strengthened this: stripping the
+two added keys from the new artifact reproduces the old file **byte-for-byte**,
+and all 12 arms were independently re-derived from `per_case` labels. Every
+documented figure reproduces:
 
-**Fix.** Added `answerable_only` and `n_answerable_labelled` to the output dict,
-regenerated the artifact. The regeneration is **purely additive: 24 insertions,
-0 deletions, and not one pre-existing value changed**, which independently
-confirms the artifact was reproducible and the fix is safe. Every documented
-number now reproduces exactly:
-
-| Arm | truthfulness | answerable_only |
+| Arm (artifact key) | truthfulness | answerable_only |
 |---|---|---|
-| PRODUCTION BASELINE (end-to-end) | 0.6932 | 0.6932 |
-| k=10 corrective (SHIPPED) | 0.4600 | 0.5227 |
-| k=10 no-refine+enumerate | 0.6200 | 0.7045 |
-| k=20 no-refine+enumerate | 0.6200 | 0.7045 |
+| `k=10 corrective (SHIPPED)` | 0.4600 | 0.5227 |
+| `PRODUCTION BASELINE (end-to-end)` | 0.6932 | 0.6932 |
+| `k=10 no-refine+enumerate (NEW)` | 0.6200 | 0.7045 |
+| `k=20 no-refine+enumerate` | 0.6200 | 0.7045 |
 
 ### 1.2 `test_morph_direct_http` could not fail, and called a live endpoint
 
-**Where:** `tests/test_morph_api.py:53`.
+Four defects in one test: no skip guard (issued requests with an empty key), no
+`timeout=`, non-200/402 statuses merely printed, and a bare `except Exception`
+that also passed. Proven empirically with a stubbed transport — HTTP 500, 404,
+429, 401 and a raised exception **all passed**, with `Authorization='Bearer '`
+sent to a live third-party host. A 402 also triggered a *paid* OpenRouter call
+from inside the suite.
 
-**Four defects in one test:**
-- no skip guard — `MORPH_API_KEY` defaulted to `""` and the request was issued
-  regardless, so every ordinary suite run hit `api.morphllm.com`;
-- `requests.post(...)` had **no `timeout=`**, so it could hang the suite;
-- a non-200/402 status just printed and **passed** (lines 82–83);
-- any exception was caught and **passed** (lines 84–85).
-
-On a 402 it also triggered a *real paid OpenRouter call* from inside the test
-suite. The test reported green while being incapable of detecting a failure.
-
-**Fix.** Skips when the key is absent, and additionally requires
-`RUN_LIVE_API_TESTS=1` for any live call; 30 s timeout; unexpected statuses and
-the 402 fallback now fail loudly with guidance. Suite result moved from a
-vacuous pass to an explicit `SKIPPED [1] MORPH_API_KEY not set`.
+Now gated on both the key and `RUN_LIVE_API_TESTS`, 30 s timeout, and failures
+are loud. Suite: explicit `SKIPPED`, zero network calls.
 
 ---
 
-## 2. Open — needs a decision, not auto-fixed
+## 2. Corrections — claims from my first pass that were wrong
 
-Both are gold-data/ingestion issues where the obvious one-line fix would
-invalidate frozen artifacts. Detail is given so the call can be made
-deliberately.
+Recording these because each would have sent the re-bake decision in a bad
+direction.
 
-### 2.1 Systematic page off-by-one between `metadata.page` and the provenance header
+### 2.1 RETRACTED — "systematic page off-by-one across all 6,721 chunks"
 
-`retrieval.py:107` stores `"page": p_start - 1`, i.e. **0-based**, while the
-provenance header embedded in the chunk text writes `pp.N` **1-based**
-(`retrieval.py:132-134` region, `_chunk_markdown_pages`).
+**I was wrong.** `retrieval.py:107` stores `page = p_start - 1` while the header
+at line 101 writes `pp.{p_start}`. These are **the same physical page in two
+conventions** (0-based vs 1-based), not a defect. `p_start` is the same integer
+in both expressions. Supporting: `retrieval.py:56` documents the input as
+`[(page_no(1-based), md_text)]`, and `retrieval.py:141-142` validates `pg >= 1`.
+Verified: header `pp.A == metadata.page + 1` holds **6,721 / 6,721**.
 
-Measured across the whole KB:
+### 2.2 RETRACTED — "`build_fact_anchor_candidates.py:81` is off-by-one; `+1` fixes it"
 
-- **all 6,721 chunks** have `metadata.page` exactly one less than the `pp.N` in
-  their own header — 6,721 of 6,721, no exceptions;
-- **all 140 gold anchors** carry `page = chunk_start − 1`; 0 of 140 fall inside
-  their own chunk's page range.
+**Wrong on both counts**, and my proposed fix would have made things worse.
 
-Which side is wrong was disambiguated against the dataset's independent
-`evidence_pages_pdf` field, which agrees with the **header**:
+- `evidence_pages_pdf` is **not** a 1-based PDF index. It is the **printed book
+  page number**, which drifts from the PDF index by a per-book front-matter
+  offset spanning roughly −124 to +166. This is documented in the codebase at
+  `evaluation/suite/retrieval_metrics.py:88-90`: *"Dataset page labels are PRINTED
+  book numbers; PDF indices differ by a drifting front-matter offset. Locate each
+  evidence snippet's REAL PDF page(s) once, then judge against ground truth
+  instead of labels."* The project already deliberately bypasses these labels.
+- Measured, my "fix" is **backwards**: current `page in evidence_pages_pdf` scores
+  **62/140**; `page + 1` scores **48/140**. No constant shift can reach 140/140.
+- My premise that "`evidence_pages_pdf` agrees with the header" was **false** —
+  my own report table disproved it: g002 header is `pp.44-48`, `evidence_pages_pdf`
+  is `[46]`.
+- **The rule is unreachable anyway.** `build_fact_anchor_candidates.py:109` does
+  `if fact["adjudication_status"] == "adjudicated": continue`, and all **123/123**
+  facts are adjudicated. The script scores zero facts, so I was measuring a 44%
+  fire rate on dead code.
 
-| Case | anchor page | header `pp.` | `evidence_pages_pdf` |
-|---|---|---|---|
-| g001 | 23 | 24–32 | [24] |
-| g002 | 43 | 44–48 | [46] |
-| g083 | 462 | 463–464 | [463] |
+The 140 anchor `page` fields are themselves **correct and self-consistent**:
+`anchor.page == metadata.page` for **140/140**. They were never a victim.
 
-So the **header is correct and `metadata.page` is off by one low**.
+### 2.3 DOWNGRADED — "4 of 140 anchors are paraphrases"
 
-The codebase is already inconsistent about compensating for this:
-`retrieval_metrics.py:66,97,121` and `retriever_ablation.py:68,86` correctly add
-`+1  # loader pages are 0-based`, while `neighbour_stitch_probe.py:51` and the
-anchor `page` field do not.
+I called these paraphrases. They are **punctuation-only drift**, verified by
+re-testing with punctuation stripped:
 
-**A concrete consumer that is silently broken:**
-`evaluation/suite/build_fact_anchor_candidates.py:81`
+| | count |
+|---|---|
+| verbatim | 136 |
+| whitespace-only | 0 |
+| **punctuation-only** | **4** |
+| semantic paraphrase | **0** |
+
+Examples: `high bias` vs `high-bias`, `new smaller model` vs `new, smaller,
+model`. The "verbatim span" contract in `fact_recall_decomposed.py:33-38` is
+technically violated, but **retrieval semantics are unaffected** — punctuation
+does not meaningfully change BM25 or embedding behaviour. Severity: cosmetic.
+
+### 2.4 CORRECTED — `refine_enabled` default is *not* asserted by tests
+
+I claimed test coverage. It is not asserted. `test_graph_unit.py:424-425`
+*sets* the value and restores it; only the `getattr` fallback is tested
+(`test_graph_unit.py:472-483`, deleting the attribute and checking
+`graph.py:597`). `config.py:52` derives the real default from
+`os.getenv("KSTATE_REFINE","0")`, so **shipping `KSTATE_REFINE=1` fails no test**.
+
+Genuinely pinned, with locations: `final_prompt_style == "enumerate"`
+(`test_graph_unit.py:457`), `DEFAULT_STAGE_MODEL == "aicredits:openai/gpt-4o-mini"`
+(`:493`), no stage drift (`:494-495`), five registered prompt styles (`:506-507`).
+
+---
+
+## 3. The one real open defect
+
+### Mixed page bases inside a single metadata dict
+
+`retrieval.py:107` writes `"page": p_start - 1` (0-based) **and**
+`"page_end": p_end` (1-based) — **two conventions in one dict**.
+
+Evidence, from `chunks.pkl`:
+
+| Metric | Value |
+|---|---|
+| chunks where `page_end - page == 1` | **525** |
+| chunks where `page_end - page == 0` | **0** |
+
+If both fields shared a base, single-page chunks would yield delta 0. Instead 525
+chunks yield delta exactly 1 — only consistent with mixed bases. The 525 are
+precisely the `pp.A-A` single-page chunks.
+
+**This is worse than an unfixed bug — it is locked in by a passing test.**
+`tests/test_retrieval_unit.py:289-297`, named `test_pymupdf_page_number_is_one_based`,
+asserts in one body:
 
 ```python
-priority = 2 if position in legacy_positions else 1 if doc.metadata.get("page") in evidence_pages else 0
+assert docs[0].metadata["page"] == 6      # 0-based
+assert docs[0].metadata["page_end"] == 7   # 1-based, same chunk
+assert "pp.7-7" in docs[0].page_content
 ```
 
-This compares 0-based `metadata.page` against the 1-based `evidence_pages_pdf`
-set. Controlled test: for the 140 *known-correct* anchored chunks the page rule
-fires for only **62/140 = 44%**, consistent with pure coincidence under the
-off-by-one. If the conventions matched it would be 140/140.
+Any re-bake that normalises `page_end` breaks lines 296 and 306.
 
-**Why not auto-fixed.** The one-line fix (`+ 1`) changes anchor candidate
-ranking, so anchors would need re-mining, all 140 re-validated, and every
-judged artifact re-scored. That invalidates the frozen baseline and costs money.
-This is a re-bake decision, not a bug fix.
+**And the validator is blind to it.** `evaluation/suite/verify_phase1_index.py:44`
+contains `page_end <= page` — the exact guard that would catch a shared base.
+Under the mixed base it can never fire (0 / 6,721 chunks would trip it), so the
+validator returns clean on a KB carrying this defect.
 
-**Do NOT "fix" `retrieval.py:259`.** `get_doc_hash` folds `metadata.page` into
-the chunk-id signature. Changing the page convention changes every chunk id and
-would invalidate all 140 anchors and the whole evaluation. That line is
-self-consistent and must stay as-is.
-
-### 2.2 Four of 140 `anchor_text` values are paraphrases, not verbatim spans
-
-`fact_recall_decomposed.py:33-38` documents `anchor_text` as "the verbatim
-source span the anchor was adjudicated from" and cites **g083** specifically as
-the motivating case for needing it. Four anchors violate that contract —
-zero common prefix with their own chunk, i.e. not a formatting difference:
-
-| fact_id | stored `anchor_text` |
-|---|---|
-| g060-f01 | `averaged over all possible data generating distributions every classification algorithm has the same error rat` |
-| g060-f04 | `a high bias model is most likely to underfit the training data` |
-| g069-f02 | `trained to predict the original uncoruncated data point` |
-| g083-f01 | `train the new smaller model to match` |
-
-All four come from the hand-authored `ANCHOR_TEXT` map in
-`evaluation/suite/apply_case_adjudications.py:15,53`. The other 136 anchors are
-verbatim.
-
-**Impact is contained.** `atomic_fact_judge.py:82,223` keys on `chunk_id` /
-`gold_chunk_ids` and never reads `anchor_text`, so the frozen production
-baseline (0.5682 / 0.6932) and every CRAG number are unaffected. Only
-`fact_recall_decomposed.py:40` consumes it, so this **understates fact R@k for
-exactly the four facts the metric was introduced to help**.
-
-**Verified replacement spans** (extracted verbatim from each anchored chunk with
-the project's own `promote_fact_anchors.select_anchor_text`, over the chunk body
-with the provenance header stripped):
-
-- `g060-f01` → `the entire problem. The **no free lunch theorem** for machine learning (Wolpert, 1996) states that, averaged over all possible data generating distributions, every c…`
-- `g060-f04` → `as a high-degree pol‐ ynomial model) is likely to have high variance, and thus to overfit the training data.…`
-- `g069-f02` → `The **denoising autoencoder** (DAE) is an autoencoder that receives a corrupted data point as input and is trained to predict the original, uncorrupted data point as…`
-- `g083-f01` → `We then train the new, smaller, model to match _f_ ( **_x_** ) on these points.`
-
-Note on `g083-f01`: the automatic selector initially returned a **wrong** window
-(it matched a spurious bag-of-words overlap in a sentence about generative
-models). The value above was chosen by reading the actual chunk, which is
-book2 §12.1.4 *Model Compression*:
-
-> `… simply by applying _f_ to randomly sampled points **_x_** . We then train the new, smaller, model to match _f_ ( **_x_** ) on these points.`
-
-This is why the auto-generated span was not accepted blindly. **Why not
-auto-fixed:** it rewrites gold adjudication data and changes the published
-fact-R@k numbers, so it needs sign-off.
+**Fix shape (needs sign-off):** normalise both to 1-based at line 107 and update
+`test_retrieval_unit.py:296,306`, or keep both 0-based. Either way
+`enrich_chunk_ids_v2.py:96` (`doc.metadata["page"] != anchor["page"]`) is an
+*implicit* 0-based contract with no test coverage, and
+`neighbour_stitch_probe.py:51` / `promote_fact_anchors.py:144` inherit whatever
+is chosen. Re-baking would require re-mining anchors and re-validating all 140.
 
 ---
 
-## 3. Verified clean
+## 4. Verified clean
 
-### 3.1 Knowledge base — internally consistent
+**Knowledge base.** 6,721 chunks / 6,721 FAISS vectors (d=384) / 6,721 BM25 docs.
+0 empty, 0 duplicate `page_content`, median 857 chars (matches docs). The
+invariant that matters — **vector *i* ↔ `chunks.pkl[i]`** — was verified across
+the **full 6,721 positions with 0 mismatches**. All 140 anchor `chunk_id`s resolve.
+`faiss_index_alt/` is byte-identical to production (same SHA-256).
 
-| Property | Measured | Expected |
-|---|---|---|
-| `chunks.pkl` count | 6,721 | 6,721 (matches docs) |
-| median / mean chars | 857 / 781 | 857 documented |
-| empty content | 0 | 0 |
-| duplicate content | 0 | 0 |
-| FAISS `ntotal` / dim | 6,721 / 384 | == chunk count |
-| BM25 `corpus_size` | 6,721 | == chunk count |
-| per-book split | 2,437 / 2,680 / 1,604 | book1/2/3 |
+**Dataset/manifest.** 50 cases (44 answerable / 6 unanswerable), 123 facts,
+**140 anchors** — all matching documented counts. `validate_fact_manifest.py`
+passes with zero errors.
 
-The critical invariant — **FAISS vector *i* aligned to `chunks.pkl[i]`** — was
-verified by resolving `index_to_docstore_id[i]` and comparing document text on
-50 sampled positions: **0 mismatches**. The `pypdf_legacy` artifacts are a
-different backend (5,918 chunks) and are correctly unused by production.
+**Production config.** `production_graph_4omini_2026-09-27.json` matches the
+documentation exactly: `refine_enabled=False`, `final_prompt_style=enumerate`,
+`max_refined_chars=16000`, `top_k=4`, 44 cases.
 
-### 3.2 Dataset and manifest
-
-`books_v2.json` 50 cases / **44 answerable + 6 unanswerable**; manifest
-`required_facts` **123**, status `complete_fact_adjudication`; **140 anchors**,
-matching the documented count exactly. `validate_fact_manifest.py` passes with
-zero errors and `complete: true`. All 140 `chunk_id` anchors resolve against the
-FAISS docstore (0 unresolved), and every `chunk_position` maps to the correct
-text (0 mismatches).
-
-### 3.3 Production config and documented metrics
-
-`production_graph_4omini_2026-09-27.json` config matches the documentation
-exactly: `refine_enabled=False`, `final_prompt_style=enumerate`,
-`max_refined_chars=16000`, `top_k=4`, 44 cases, 511 s wall clock. All CRAG
-figures in §1.1 reproduce.
-
-### 3.4 Test suite
-
-258 tests collected; **256 passed, 2 skipped**, both skips explicit and correct
-(`MISTRAL_API_KEY rejected — HTTP 401`, `MORPH_API_KEY not set`). The suite pins
-the production defaults that were changed recently, which is good coverage:
-
-- `test_graph_unit.py:457` asserts `final_prompt_style == "enumerate"`
-- `test_graph_unit.py:417-433` asserts `refine_enabled` defaults to False
-- `test_graph_unit.py:493-495` asserts `DEFAULT_STAGE_MODEL` is
-  `aicredits:openai/gpt-4o-mini` **and** that every stage has not drifted
-- `test_graph_unit.py:506` asserts all five prompt styles are registered
+**Test suite.** 258 collected; **256 passed, 2 skipped**, reasons explicit
+(`MISTRAL_API_KEY rejected — HTTP 401`, `MORPH_API_KEY not set`).
 
 ---
 
-## 4. Minor hygiene (no action taken)
+## 5. Minor hygiene
 
-- **~30 MB of byte-identical duplicates.** `chunks_alt.pkl`,
-  `bm25_index_alt.pkl` and `faiss_index_alt/` are **MD5-identical** to the
-  production artifacts. Unused, but they invite accidental use of the wrong path.
-- **`*_pypdf_legacy.*` are stale** (5,918 chunks vs 6,721). Correctly unused, but
-  nothing prevents accidental selection because `config.py` is gitignored and
-  `ingest_backend` is a local-only setting.
-- **1,400 chunks exceed the nominal `chunk_size=1000`** (max 1,129). Expected
-  artefact of heading-aware markdown section chunking, not a defect.
-- **`tests/test_api_keys.py` is not a test.** It is a `__main__` script
-  contributing 0 collected tests; misnamed, and it prints masked key prefixes
-  (`key[:8] + "..." + key[-4:]`) to stdout.
-- **`test_mistral_api.py` still makes a live HTTP call** whenever the key is
-  present, and is now inconsistent with the new `RUN_LIVE_API_TESTS` gate. It
-  currently 401s and skips cleanly, so it costs nothing — flagging for
-  consistency rather than changing deliberate behaviour.
+- **~30 MB of byte-identical duplicates:** `chunks_alt.pkl`,
+  `bm25_index_alt.pkl`, `faiss_index_alt/`.
+- **`phase1_backup_2026-09-23/` is NOT a usable rollback.** Measured: `max(page)=0`,
+  `max(page_end)=1` for every chunk, and **0 / 6,721** chunks share
+  `page_content` with production. It is a degenerate stub generation, not a prior
+  bake of this KB. Its matching 6,721 count is coincidence.
+- **`neighbour_stitch_probe.py:51`** uses `metadata.get("page", 0) or 0`, so a
+  chunk on physical page 1 is treated as having no page. Affects **1 chunk** —
+  negligible, but the probe's own "usable page number" stat is off by that one.
+- **`faiss_index_pypdf_legacy/`** is a third distinct index (5,918 vectors).
+  Correctly unused; confirm it is intentionally parked.
+- **`tests/test_api_keys.py` is not a test** — a `__main__` script contributing 0
+  tests, and it prints masked key prefixes to stdout.
+- **`test_mistral_api.py`** still makes a live HTTP call when the key is present;
+  inconsistent with the new `RUN_LIVE_API_TESTS` gate. Currently 401s and skips.
 - **pytest collection takes ~44 s**, indicating heavy import-time work.
 
 ---
 
-## 5. Not covered by this audit
+## 6. Not covered
 
-- No live end-to-end production run (costs money); §3.3 is an artifact review.
+- No live end-to-end production run (costs money); §4 is artifact review.
+- Test *coverage* not measured — only correctness of what exists.
 - The RAGAS branch was left untouched and unaudited, per the standing rule that
   it must not affect shared artifacts.
-- Test *coverage* was not measured — only correctness of what exists.
-- `2.1` and `2.2` were deliberately left unfixed; each needs a re-bake decision
-  that would invalidate frozen artifacts.
+- The §3 re-bake was deliberately not performed; it needs a decision.
