@@ -133,7 +133,11 @@ If both fields shared a base, single-page chunks would yield delta 0. Instead 52
 chunks yield delta exactly 1 — only consistent with mixed bases. The 525 are
 precisely the `pp.A-A` single-page chunks.
 
-**This is worse than an unfixed bug — it is locked in by a passing test.**
+**Status update (2026-10-03).** The *blindness* is fixed — `88a89cf` split the
+`page_end <= page` guard into three single-base checks, and it now reports
+`page_error_count: 0` honestly. The *defect* is unchanged and still open.
+
+**Still locked in by a passing test.**
 `tests/test_retrieval_unit.py:289-297`, named `test_pymupdf_page_number_is_one_based`,
 asserts in one body:
 
@@ -144,11 +148,6 @@ assert "pp.7-7" in docs[0].page_content
 ```
 
 Any re-bake that normalises `page_end` breaks lines 296 and 306.
-
-**And the validator is blind to it.** `evaluation/suite/verify_phase1_index.py:44`
-contains `page_end <= page` — the exact guard that would catch a shared base.
-Under the mixed base it can never fire (0 / 6,721 chunks would trip it), so the
-validator returns clean on a KB carrying this defect.
 
 **Fix shape (needs sign-off):** normalise both to 1-based at line 107 and update
 `test_retrieval_unit.py:296,306`, or keep both 0-based. Either way
@@ -182,23 +181,43 @@ documentation exactly: `refine_enabled=False`, `final_prompt_style=enumerate`,
 
 ## 5. Minor hygiene
 
-- **~30 MB of byte-identical duplicates:** `chunks_alt.pkl`,
-  `bm25_index_alt.pkl`, `faiss_index_alt/`.
+- **The `_alt` artifacts are NOT redundant — do not delete.** `chunks_alt.pkl`,
+  `bm25_index_alt.pkl` and `faiss_index_alt/` are byte-identical to production
+  *right now* because the last bake produced the same corpus, which is the
+  expected state. `verify_phase1_index.py` exists specifically to validate that
+  pair, and `build_alt_index.py`, `build_alt_faiss_from_chunks.py`,
+  `run_metrics_alt.py`, `build_fact_manifest.py` and `phase1_manifest.py` all
+  read it. `DECISION.md:243` documents them as a deliberate config-flip bake-off
+  mechanism. All are untracked, so they cost disk, not repo size.
 - **`phase1_backup_2026-09-23/` is NOT a usable rollback.** Measured: `max(page)=0`,
   `max(page_end)=1` for every chunk, and **0 / 6,721** chunks share
   `page_content` with production. It is a degenerate stub generation, not a prior
   bake of this KB. Its matching 6,721 count is coincidence.
+- **Nine `.pkl` files, not six.** The `index.pkl` inside each FAISS dir is
+  separate from the chunk/BM25 pickles: 3 production, 3 `_alt`, 3
+  `pypdf_legacy`. Only the `pypdf_legacy` triple is genuinely different
+  (5,918 chunks, built 2026-07-23 from the old `pypdf` backend). Nothing loads
+  it, so it is the only deletion candidate (~126 MB), but `config.py` is
+  gitignored and `ingest_backend` is a local-only setting, so a local `pypdf`
+  switch would silently serve the wrong-backend corpus.
 - **`neighbour_stitch_probe.py:51`** uses `metadata.get("page", 0) or 0`, so a
   chunk on physical page 1 is treated as having no page. Affects **1 chunk** —
   negligible, but the probe's own "usable page number" stat is off by that one.
-- **`faiss_index_pypdf_legacy/`** is a third distinct index (5,918 vectors).
-  Correctly unused; confirm it is intentionally parked.
 - **`tests/test_api_keys.py` is not a test** — a `__main__` script contributing 0
   tests, and it prints masked key prefixes to stdout.
-- **`test_mistral_api.py`** still makes a live HTTP call when the key is present;
-  inconsistent with the new `RUN_LIVE_API_TESTS` gate. Currently 401s and skips.
 - **pytest collection is slow** (~22–44 s observed across runs; the figure is
   machine- and load-dependent), indicating heavy import-time work.
+
+### Resolved since first written
+
+- `test_mistral_api.py` and `test_morph_api.py` **deleted**. Both were credential
+  probes, not unit tests; neither asserted anything about the system under test.
+  The suite is now hermetic: 260 tests, 0 skips, 0 outbound HTTP calls.
+- `WORKFLOW_POLICY` env-after-import **fixed** (`policy.py` now re-reads the
+  environment per lookup). This was making runtime model overrides silently
+  inert while the stage cache replayed one model's result under fresh keys.
+- `verify_dataset_pipeline.py` `anchor_count` **fixed**: it reported 840 because
+  `len(anchor)` on a dict returns its key count. Now reports 140/140.
 
 ---
 
@@ -209,3 +228,5 @@ documentation exactly: `refine_enabled=False`, `final_prompt_style=enumerate`,
 - The RAGAS branch was left untouched and unaudited, per the standing rule that
   it must not affect shared artifacts.
 - The §3 re-bake was deliberately not performed; it needs a decision.
+- The Jev answerability gate (6/6 probes, §8.12 of `EVALUATION.md`) is measured
+  but **not wired** into `evidence_gate.py`.

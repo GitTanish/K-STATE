@@ -24,7 +24,7 @@ the main hazard.
 | Dataset + KB audit/cleanup | ~95% (123/123 facts, 140 anchors, 0 pending) |
 | Retrieval investigation | ~95%, finished â€” negative result, see Â§8.5/Â§8.8 |
 | Evaluation/benchmarking | ~95% â€” locked metric, judge validated, cost-capped |
-| Safety / abstention | ~80% â€” works in isolation, **not safe to ship**, see Â§8.1 |
+| Safety / abstention | rule ladder **not safe to ship** (Â§8.1); **Jev answerability gate 6/6 probes, 1/44 grader-side**, measured not wired (Â§8.12) |
 | Final answer quality | **~75% shipped, ~84% measured** â€” see below |
 | Production decisions/documentation | ~80% |
 
@@ -296,7 +296,20 @@ facts, **73.4% are generator failures and 26.6% are retriever omissions**
 8.5 and 8.8 are four independent confirmations. The remaining work is on the
 answer side.
 
-1. **Ship `no-refine` + `enumerate`. It is the best arm and the cheapest.**
+1. **Answerability gate: Jev reframed, 6/6 probes, wire it behind a flag.** (§8.12)
+   Measured on all 50 cases at INR 0.57. Reframing the grader's question from
+   per-chunk relevance to collective sufficiency is what fixed refusal — three
+   alternative reader models all scored 0/4 on absence. Additive stage, so the
+   0.2 baseline stays comparable. Investigate g055 first (the single grader-side
+   miss).
+2. **Retrieval is now the largest remaining loss: 13 of 44 answerable cases have
+   evidence outside the graded window.** Five of Exp B's six false abstains are
+   this, not gate error. Only ~2 of 13 dropped-anchor facts are reachable by
+   raising `doc_grade_top_n`; the rest need better fused ranking (§8.11).
+   Note the cap is char-limited, not count-limited: 20 largest chunks = 22,023
+   chars vs a 22,000 budget, so widening the window needs the budget raised too
+   (§8.13 item 3).
+3. **Ship `no-refine` + `enumerate`. It is the best arm and the cheapest.**
    0.8352 macro and 0.6591 full coverage against the frozen reference's 0.7708
    and 0.4545, at INR 2.97 versus 3.86 (Â§8.9). Full coverage goes 45% â†’ 66% of
    answerable cases while costing less. Both changes are harness/config, not
@@ -377,12 +390,18 @@ found every fact present in the full context (`whole: true`, best-chunk
 evidence as absent, so the false abstains are reader failures, and the gate
 blocker is judge reliability rather than evidence availability.
 
-**Conclusion: the 6/6 refusal is substantially a property of the eval
-configuration â€” Jev as grader, dataset-supplied facts â€” not of the rule alone.
-With a production grader at a 10-chunk context, absence is not separable from
-retrieval failure.** `graph.py` is deliberately unchanged. The blocker for
-production safety is evidence availability, which is the same wall as Problem 2
-and is what the oracle bounds.
+**Conclusion (SUPERSEDED by8.12): the 6/6 refusal is substantially a property
+of the eval configuration — Jev as grader, dataset-supplied facts — not of the
+rule alone. With a production grader at a 10-chunk context, absence is not
+separable from retrieval failure.** `graph.py` is deliberately unchanged.
+
+**SUPERSEDED — see §8.12.** The conclusion above is now stale on two counts.
+The per-chunk isolation refutation (§8.11) showed the gate's failures are
+reader failures, not retrieval failures, for g010/g055/g076/g083. And a
+reformulated Jev answerability gate (§8.12) reaches **6/6 probes refused, 0
+false accepts, 1/44 grader-side false abstains** on all 50 cases. The rule
+ladder is no longer the only option, so "do not ship" now means "do not ship
+*this rule*", not "the gate is unshippable".
 
 ---
 
@@ -926,3 +945,134 @@ reasoning. A corpus-only generator can be run on it directly, which would give
 the first externally comparable number for this project. Every number above
 0.6932 is measured against our own gold facts and cannot answer "is this system
 good at CRAG?".
+### 8.12 Answerability gate: reframing the question, not swapping the model
+
+Recorded 2026-10-03. Supersedes the F2 conclusion in 8.1.
+
+**What was tried first.** Three OpenAI-compatible models were run as the
+DOC_GRADING reader on identical frozen context, 9-10 cases each:
+`gpt-4o-mini`, `gpt-4.1-nano`, `meta/muse-spark-1.2-contributor`. All are
+available on aicredits with no code change (the provider forwards any model
+string to the OpenAI-compatible base URL).
+
+| model | false-abstain tripwires correct | negatives correct |
+|---|---|---|
+| gpt-4o-mini (current) | 4/5 | **0/4** |
+| gpt-4.1-nano | 1/5 | 0/4 |
+| muse-spark-1.2-contributor | 1/1 (7/9 errored) | 0/2 |
+
+**No model ever refused a supported case.** That is the load-bearing result:
+the F2 false-abstention problem is not model-specific. nano additionally
+false-accepted g077, a probe that must be refused. Muse Spark is a
+contributor-tier model that failed to emit parseable structured output on 7 of 9
+batched grading calls; `MAX_STAGE_TOKENS=2048` was measured as ample
+(~260-600 output tokens for 12 chunks, and a direct probe returned
+`completion_tokens=1004, finish=stop`), so the failures were reasoning-token
+burn, not the ceiling.
+
+**What worked: asking a different question.** Production asks "is this chunk
+relevant?" and thresholds the answer. That is too loose — a chunk can discuss
+the EM algorithm without containing equation 9.70 and still score as relevant.
+Exp B instead asks the property actually wanted:
+
+    Can this question be answered using ONLY the supplied evidence?
+
+with explicit negative criteria (requires outside facts / topic present but
+specific condition missing / named term never appears).
+
+All 50 cases, ground truth from `dataset.answerability`, one Jev call each:
+
+| | value |
+|---|---|
+| confusion (choice vs dataset label) | TP 38, FP 0, FN 6, TN 6 |
+| unanswerable probes refused | **6/6** |
+| false abstains on answerable | 6/44 = 13.6% |
+| ...of which grader-side | **1** (g055) |
+| ...of which retrieval-side | 5 (g059 2/4, g060 1/4, g062 0/9, g076 0/3, g083 0/2) |
+| cost | $0.0069 (~INR 0.57), 172,692 input tokens |
+| errors | 0 |
+
+**The 0.769 noul gap is real but needed two ground-truth corrections first.**
+Deriving truth from "all gold anchors present in the window" mislabels absence
+probes: g077/g078 assert that a term is *absent*, so the window legitimately
+contains text about it. Truth must come from `dataset.answerability`. With that
+fixed, and restricted to cases whose evidence is genuinely present, separation is
+**perfect without any threshold tuning**:
+
+    answerable, evidence present : min noul 0.35  (n=31)
+    unanswerable                 : max noul 0.17  (n=6)
+
+Any cut in between classifies all 37 correctly. This matches the Jev guidance
+to pick the highest confidence rather than tune a threshold. The "permissive
+context smoothing" risk did not materialise: every true negative scored <= 0.17
+at confidence 0.87-1.0.
+
+**Composition matters more than the headline.** 13.6% looks close to F2's
+16-20%, but 5 of the 6 refusals are cases where the evidence is genuinely
+outside the window, so refusing them is correct. Grader-side error is 1/44
+(2.3%) against 4o-mini's inability to refuse a supported case at all.
+
+**Status: measured, not wired.** `evidence_gate.py` still carries the refuted
+G3 -> G11 -> G9a ladder. This is an additive gate stage, not a change to
+DOC_GRADING, so the frozen 0.5682 / 0.6932 baseline in 0.2 stays comparable and
+no re-baseline is required. Before shipping, g055 needs investigation: it is the
+one case with evidence in hand that was still refused, and 4o-mini false-abstains
+on it too.
+
+**Not measured:** n is small on the negative class (6). The operating point rests
+on 6 refusals; that margin is comfortable but thin.
+
+### 8.13 Chunking structure: what the corpus actually looks like
+
+Recorded 2026-10-03, from direct measurement of `chunks.pkl`. Relevant because
+several open items trace back to chunk geometry rather than to the grader or the
+ranking.
+
+**Pipeline** (`retrieval.py:55-109`). Two stages: section by markdown heading
+(`^(#{1,6})\s+(.+)`, title capped at 120 chars, body <40 chars dropped), then
+`RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150,
+separators=["\n\n","\n",". "," "])` applied per section. Every piece is stamped
+`[book | section: TITLE | pp.A-B]` and carries
+`{source, page: A-1, page_end: B}`.
+
+| Property | Value |
+|---|---|
+| sections -> chunks | 1,194/1,280 -> 6,721 |
+| sections split into >1 chunk | ~80% (1,024) |
+| chunk length min / median / p95 / max | 43 / 857 / 1,051 / 1,129 |
+| chunks >= 1000 chars | 1,411 |
+| chunks < 300 chars | 401 |
+| exact duplicate chunks | **0** |
+| header overhead | median 64 chars (~7.9% of chunk) |
+
+**Four consequences that matter.**
+
+1. **Overlap is 0 at section boundaries.** Measured suffix->prefix overlap across
+   5,441 adjacent pairs clusters at 120–140 chars rather than the configured 150,
+   and **3,621 of 5,441 (67%) have zero measurable overlap** because
+   `split_text` restarts cleanly per section. Context continuity is weakest
+   exactly where the topic changes.
+2. **The section title is duplicated into every chunk of that section.** A
+   165-chunk chapter stamps the same header 165 times, so ~8% of each chunk is
+   identical boilerplate that both BM25 and the embedder index as body text. This
+   is the same "header in page_content" effect noted in the BM25 padding finding,
+   and it is a real ranking bias, not just token waste.
+3. **`doc_grade_char_budget` is effectively dead.** The 12 largest chunks total
+   **13,297 < 22,000**, so the budget never binds and `doc_grade_top_n = 12` is
+   the only operative cap. Grading cost is bounded at ~13.3k chars per query
+   regardless of `top_k`. Consequence for §8.11: raising the cap to 20 would
+   *just* exceed the budget (20 largest = 22,023), so a wider window is
+   char-limited before it is count-limited.
+4. **`page_end` is a section property, not per-chunk.** Only **14 of 1,194**
+   sections have a `pp` span that varies across their chunks, so metadata carries
+   a section-wide page range. **92.2% of chunks (6,196) span more than one page**
+   and only the 525 single-page chunks have a precise page. This means the
+   mixed page/page_end base (§3 of `AUDIT_REPORT.md`) affects **every chunk**,
+   not a 525-chunk edge case — the page numbers attached to a chunk are a coarse
+   section span, and any citation derived from them is coarse too.
+
+**Verdict:** the heading-first design is sound and the golden-set numbers support
+it. The soft spots are zero overlap across section boundaries, duplicated header
+text in every chunk, 401 tiny fragments, and page metadata inherited from
+sections rather than measured per chunk. Items 3 and 4 change the cap decision in
+§8.11 and raise the priority of the page-base fix.
