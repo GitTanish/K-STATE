@@ -276,12 +276,29 @@ class HybridRetriever:
         dense_results = self.vector_store.similarity_search_with_score(query, k=target_k)
         tokenized_query = self._tokenize(query)
         bm25_scores = self.bm25.get_scores(tokenized_query)
-        sparse_results = sorted(
-            enumerate(bm25_scores),
-            key=lambda x: x[1],
-            reverse=True,
-        )[: target_k]
+        sparse_results = self._sparse_ranked(bm25_scores, target_k)
         return self._rrf_fusion(dense_results, sparse_results, target_k=target_k)
+
+    def _sparse_ranked(self, bm25_scores, target_k: int) -> List[Tuple[int, float]]:
+        """Rank BM25 hits, excluding chunks with no lexical match.
+
+        Without the score>0 filter, a query with few lexical matches has its
+        sparse list padded with index-ordered chunks (0, 1, 2 ... = book1 front
+        matter, Series Editors, table of contents). Those score 0 yet still
+        collect 1/(60+rank+1) in _rrf_fusion, so a front-matter chunk at sparse
+        rank 10 (1/71 = 0.0141) can outrank a legitimate dense-only hit at dense
+        rank 8 (1/69 = 0.0145), pushing real evidence out of doc_grade_top_n.
+
+        Measured blast radius: 0 of the 50 evaluation questions are affected
+        (every one returns 60/60 non-zero BM25 hits), so this is NOT the cause of
+        the F2 false abstentions or the Fact R@k insensitivity. It fires only on
+        near-zero-overlap queries - gibberish, single OOV tokens, heavy typos -
+        where verified: 60/60 padded and 12/12 front matter in the graded top 12.
+        Correctness fix for query robustness; not an eval-drift fix.
+        """
+        scored = [(idx, s) for idx, s in enumerate(bm25_scores) if s > 0.0]
+        scored.sort(key=lambda x: x[1], reverse=True)
+        return scored[:target_k]
 
     def dense_search(self, query: str, k: int | None = None) -> List[Document]:
         target_k = k or config.top_k
@@ -291,12 +308,9 @@ class HybridRetriever:
         target_k = k or config.top_k
         tokenized_query = self._tokenize(query)
         bm25_scores = self.bm25.get_scores(tokenized_query)
-        sparse_results = sorted(
-            enumerate(bm25_scores),
-            key=lambda x: x[1],
-            reverse=True,
-        )[:target_k]
-        return [self.chunks[idx] for idx, _score in sparse_results]
+        # Same >0 filter as hybrid_search, so a sparse-only probe is not padded
+        # with index-ordered front matter either.
+        return [self.chunks[idx] for idx, _score in self._sparse_ranked(bm25_scores, target_k)]
 
     def _rrf_fusion(
         self,
@@ -313,10 +327,17 @@ class HybridRetriever:
             scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank + 1)
             docs_by_id[doc_id] = doc
 
-        for rank, (idx, _) in enumerate(sparse_results):
+        # Credit only sparse entries that actually matched. Enforced here as well
+        # as in _sparse_ranked because this is where RRF credit is granted, so
+        # any future caller passing raw scores cannot reintroduce the padding.
+        sparse_rank = 0
+        for idx, score in sparse_results:
+            if score <= 0.0:
+                continue
             doc = self.chunks[idx]
             doc_id = get_doc_hash(doc)
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank + 1)
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (rrf_k + sparse_rank + 1)
+            sparse_rank += 1
             if doc_id not in docs_by_id:
                 docs_by_id[doc_id] = doc
 

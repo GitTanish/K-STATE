@@ -327,3 +327,56 @@ def test_pymupdf_page_metadata_fix_preserves_geometry(tmp_path):
 
 def test_g076_compact_fused_token_normalization():
     assert squash_compact("context vectorc") == squash_compact("context vector **_c_**")
+
+
+# --- BM25 zero-score padding must not earn RRF credit -----------------------
+# A query with no lexical match used to pad the sparse list with index-ordered
+# chunks (0, 1, 2 ... = book1 front matter), and _rrf_fusion credited each of
+# them 1/(60+rank+1). Verified: 60/60 padded and 12/12 front matter in the graded
+# top 12 for a gibberish query before the fix.
+
+def _fake_retriever(bm25_scores):
+    r = HybridRetriever.__new__(HybridRetriever)
+    r.chunks = [Document(page_content="c%d" % i, metadata={"source": "book1.pdf", "page": i})
+                for i in range(len(bm25_scores))]
+    return r
+
+
+def test_sparse_ranking_excludes_zero_score_padding():
+    r = _fake_retriever([0.0] * 200)
+    # only indices 150 and 151 actually matched
+    scores = [0.0] * 200
+    scores[150] = 3.0
+    scores[151] = 1.0
+    ranked = r._sparse_ranked(scores, 60)
+    assert ranked == [(150, 3.0), (151, 1.0)], ranked
+
+
+def test_sparse_ranking_respects_target_k_after_filtering():
+    r = _fake_retriever([0.0] * 200)
+    scores = [0.0] * 200
+    for i in range(100):
+        scores[i] = float(i + 1)
+    ranked = r._sparse_ranked(scores, 60)
+    assert len(ranked) == 60
+    assert min(i for i, _ in ranked) == 40          # top 60 of the 100 real hits
+    assert all(s > 0.0 for _, s in ranked)
+
+
+def test_sparse_ranking_empty_when_no_lexical_match():
+    r = _fake_retriever([0.0] * 50)
+    assert r._sparse_ranked([0.0] * 50, 60) == []
+
+
+def test_zero_score_docs_earn_no_rrf_credit():
+    """The padding chunks must not be able to outrank a real dense hit."""
+    r = _fake_retriever([0.0] * 120)
+    dense = [(Document(page_content="real", metadata={"source": "book2.pdf", "page": 5}), 0.9)]
+    dense_rank = 8
+    real_id = get_doc_hash(dense[0][0])
+    out = r._rrf_fusion(dense, [(i, 0.0) for i in range(60)], target_k=12)
+    # front-matter padding must not appear at all
+    assert all(get_doc_hash(d) != get_doc_hash(r.chunks[0]) for d in out)
+    # and the genuine dense hit must survive into the graded window
+    assert any(get_doc_hash(d) == real_id for d in out)
+
