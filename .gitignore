@@ -10,6 +10,7 @@ books/book1.pdf
 books/book2.pdf
 books/book3.pdf
 UserInterface/
+UserInterface/k_state_lab.html
 config.py
 metrics/
 /img/*
@@ -60,3 +61,6 @@ evaluation/results/_web_probe_smoke.json
 evaluation/results/*smoke*.json
 evaluation/results/*dryrun*.json
 evaluation/results/_*.log
+
+# Large generated design doc, not source of truth. Kept locally only.
+WORKFLOW_MAP.md
