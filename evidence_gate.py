@@ -16,8 +16,12 @@ Two deliberate differences from the eval router:
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 import re
+import sys
+from pathlib import Path
 from typing import Any
 
 from langchain_core.prompts import ChatPromptTemplate
@@ -71,8 +75,8 @@ FACT_GRADING_PROMPT = ChatPromptTemplate.from_messages([
 def normalize_math(text: str) -> str:
     result = str(text or "").lower()
     for symbol, replacement in {
-        ">=": " ge ", "<=": " le ", "!=": " ne ", "->": " to ", "⩾": " ge ", "≥": " ge ",
-        "≤": " le ", "×": " times ", "|": " ", "^": " ",
+        ">=": " ge ", "<=": " le ", "!=": " ne ", "->": " to ", "â©¾": " ge ", "â‰¥": " ge ",
+        "â‰¤": " le ", "Ã—": " times ", "|": " ", "^": " ",
     }.items():
         result = result.replace(symbol, replacement)
     return result
@@ -137,7 +141,7 @@ def decide(report: FactSupportReport, facts: list[str]) -> dict[str, Any]:
     if coverage == 1.0 and report.classification == "SUFFICIENT" and report.answerable:
         # Precedence: a confident, complete, affirmative verdict wins. The
         # absence rules must never override "every required fact is supported
-        # and the evidence set is sufficient" — that ordering produced false
+        # and the evidence set is sufficient" â€” that ordering produced false
         # abstentions on g060 and g066, where the grader was explicit and the
         # absence pattern still matched a derived fact.
         return {
@@ -175,6 +179,137 @@ def decide(report: FactSupportReport, facts: list[str]) -> dict[str, Any]:
     }
 
 
+def _answerability_enabled() -> bool:
+    """Jev answerability pre-check is opt-in via KSTATE_JEV_GATE=1."""
+    return os.getenv("KSTATE_JEV_GATE", "0") == "1"
+
+
+def _jev_client():
+    """Build a JevClient from the eval suite, or None if unavailable."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "evaluation" / "suite"))
+        from jev_adapter import JevClient  # type: ignore
+        return JevClient()
+    except Exception as exc:  # pragma: no cover - import/env dependent
+        logger.warning("Jev adapter unavailable (%s); falling back to rules", exc)
+        return None
+
+
+def build_answerability_questions(question: str) -> dict[str, Any]:
+    """One categorical question plus a continuous sufficiency noul.
+
+    The reframing is the whole point: the production grader asks "is this chunk
+    relevant?", which a chunk can answer yes to while omitting the specific
+    condition the question asks for. These ask the property we actually want.
+
+    The explicit NO criteria are the safeguard against permissive context
+    smoothing - a 12-chunk textbook window reads as highly relevant even when
+    the asked-for term never appears.
+    """
+    return {
+        "answerable": {
+            "type": "choice",
+            "instructions": (
+                "Can the question be answered using ONLY the factual claims, "
+                "equations and definitions explicitly stated in the supplied "
+                "evidence chunks?\n"
+                "Answer NO if:\n"
+                "1. Answering would require outside facts, equations or "
+                "context not present below.\n"
+                "2. The evidence discusses the topic generally but omits the "
+                "specific condition, quantity or derivation the question asks "
+                "for.\n"
+                "3. The specific entity, value or term the question names "
+                "never appears in the evidence."
+            ),
+            "criteria": {
+                "YES": ("The evidence explicitly contains what the question "
+                        "asks for, so a complete answer can be written using "
+                        "it alone."),
+                "NO": ("The evidence lacks the specific fact, condition or "
+                       "value the question asks for, or only covers the "
+                       "general topic."),
+            },
+        },
+        "sufficiency_noul": {
+            "type": "noul",
+            "instructions": (
+                "How confident are you that the supplied evidence alone is "
+                "enough to fully answer the question?"
+            ),
+        },
+    }
+
+
+# Measured operating point (EVALUATION.md 8.12, all 50 cases):
+#   answerable with evidence present : min noul 0.35
+#   unanswerable                     : max noul 0.17
+# Any cut in (0.17, 0.35) classified all 37 correctly with no tuning.
+ANSWERABILITY_NOUL_FLOOR = float(os.getenv("KSTATE_JEV_NOUl_FLOOR", "0.26"))
+
+
+async def answerability_precheck(question: str, docs: list[Any]) -> dict[str, Any] | None:
+    """Ask Jev whether the frozen window suffices. None => caller falls back.
+
+    Fail-open by construction: any transport, parse or configuration error
+    returns None so the rule ladder still decides. A gate that silently stops
+    refusing because its judge was unreachable is worse than the ladder.
+    """
+    client = _jev_client()
+    if client is None or not docs:
+        return None
+    try:
+        from jev_adapter import format_state_holistic  # type: ignore
+
+        state = format_state_holistic(
+            question, [],
+            [str(getattr(d, "page_content", "") or "") for d in docs],
+        )
+        result = await asyncio.to_thread(
+            client.call, state, build_answerability_questions(question))
+        if not result.ok or not result.response_json:
+            logger.warning("Jev answerability call failed (%s); falling back to rules",
+                           result.api_failure or result.parsing_failure)
+            return None
+        answers = result.response_json.get("answers", {})
+        choice = str((answers.get("answerable") or {}).get("choice", "")).upper()
+        noul = (answers.get("sufficiency_noul") or {}).get("noul")
+        if choice not in ("YES", "NO"):
+            return None
+
+        detail = {
+            "rule": "JEV_ANSWERABLE",
+            "coverage": None,
+            "facts": [],
+            "jev_choice": choice,
+            "jev_noul": noul,
+            "jev_confidence": (answers.get("answerable") or {}).get("confidence"),
+        }
+        if choice == "NO" or (isinstance(noul, (int, float)) and noul < ANSWERABILITY_NOUL_FLOOR):
+            return {
+                **detail,
+                "decision": "ABSTAIN",
+                "reason": ("Jev judged the supplied evidence insufficient to answer "
+                           f"(choice={choice}, sufficiency noul={noul})"),
+            }
+        return {
+            **detail,
+            "decision": "PASS",
+            "reason": ("Jev judged the supplied evidence sufficient "
+                       f"(choice={choice}, sufficiency noul={noul})"),
+        }
+    except Exception as exc:
+        logger.warning("answerability pre-check errored (%s); falling back to rules", exc)
+        return None
+    finally:
+        close = getattr(client, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                pass
+
+
 async def gate(
     question: str,
     docs: list[Any],
@@ -188,6 +323,31 @@ async def gate(
             "decision": "PASS", "rule": "G0", "coverage": 0.0, "facts": [],
             "reason": "no evidence retrieved; the existing retrieval-quality gate owns this case",
         }
+
+    budgeted: list[Any] = []
+    spent = 0
+    for doc in docs:
+        content = str(getattr(doc, "page_content", "") or "")
+        if budgeted and spent + len(content) > evidence_char_budget:
+            break
+        budgeted.append(doc)
+        spent += len(content)
+
+    # --- optional answerability pre-check (Jev) -----------------------------
+    # OFF by default. Measured on all 50 cases at INR 0.57: 6/6 unanswerable
+    # probes refused, 0 false accepts, 1/44 grader-side false abstains, and a
+    # noul separation of 0.35 (answerable, evidence present) vs 0.17
+    # (unanswerable) that needs no threshold tuning. See EVALUATION.md 8.12.
+    #
+    # It runs BEFORE fact derivation because it does not need derived facts:
+    # that is the whole point. The rule ladder below needs facts inferred from
+    # the question, which is what made it fragile.
+    if _answerability_enabled():
+        pre = await answerability_precheck(question, budgeted)
+        if pre is not None:
+            pre["evidence_chunks"] = len(budgeted)
+            return pre
+
     try:
         facts = await derive_required_facts(question, router, config=config)
     except Exception as exc:
@@ -202,14 +362,6 @@ async def gate(
             "reason": "no required facts derived; cannot judge",
         }
 
-    budgeted: list[Any] = []
-    spent = 0
-    for doc in docs:
-        content = str(getattr(doc, "page_content", "") or "")
-        if budgeted and spent + len(content) > evidence_char_budget:
-            break
-        budgeted.append(doc)
-        spent += len(content)
     evidence = "\n\n".join(
         f"--- CHUNK {index} ---\n{getattr(doc, 'page_content', '')}"
         for index, doc in enumerate(budgeted)
