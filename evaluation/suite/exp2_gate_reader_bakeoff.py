@@ -85,18 +85,15 @@ async def main() -> None:
     import os as _os
 
     def make_router(model: str):
-        # Patch WORKFLOW_POLICY IN PLACE. Two earlier attempts failed:
-        #  - setting the env var after ModelRouter() left every arm on the
-        #    default model, and the content-addressed stage cache replayed one
-        #    result three times (byte-identical blended scores);
-        #  - importlib.reload(policy) does not help, because config.py and
-        #    model_router.py already imported the WORKFLOW_POLICY dict object
-        #    by reference, so reload rebinds the module attribute while the
-        #    router keeps reading the original dict.
-        # Mutating the shared dict is the only thing all holders observe.
-        import policy as policy_mod
+        # Set the env var and construct the router. WORKFLOW_POLICY is now a
+        # live mapping that re-reads the environment on every lookup, so this
+        # works regardless of import order (see policy._StagePolicy).
+        #
+        # Two earlier attempts failed and are recorded here so the trap is not
+        # re-learned: mutating the dict after import worked only because every
+        # holder shared one dict object, and importlib.reload(policy) did not
+        # rebind the name already imported by config.py and model_router.py.
         _os.environ["STAGE_DOC_GRADING_MODEL"] = model
-        policy_mod.WORKFLOW_POLICY[Stage.DOC_GRADING] = model
         return ModelRouter()
 
     # Frozen context, captured once and reused for every model so the only
@@ -169,9 +166,6 @@ async def main() -> None:
                              "max_score": round(max_s, 4),
                              "correct": verdict == truth[cid]})
         finally:
-            import policy as policy_mod
-            policy_mod.WORKFLOW_POLICY[Stage.DOC_GRADING] = (
-                saved if saved is not None else policy_mod.DEFAULT_STAGE_MODEL)
             if saved is None:
                 _os.environ.pop("STAGE_DOC_GRADING_MODEL", None)
             else:

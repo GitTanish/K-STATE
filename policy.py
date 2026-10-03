@@ -1,4 +1,5 @@
 import os
+from collections.abc import Mapping
 from enum import Enum, auto
 
 
@@ -25,16 +26,80 @@ class Stage(Enum):
 # Override per stage with the STAGE_*_MODEL variables; the legacy aliases still work.
 DEFAULT_STAGE_MODEL = "aicredits:openai/gpt-4o-mini"
 
-WORKFLOW_POLICY = {
-    Stage.INTENT: os.getenv("STAGE_INTENT_MODEL", DEFAULT_STAGE_MODEL),
+def _stage_model(stage: "Stage", *env_names: str) -> str:
+    """Resolve a stage model, re-reading the environment on every call.
 
-    Stage.QUERY_REWRITE: os.getenv("STAGE_QUERY_REWRITE_MODEL")
-        or os.getenv("STAGE_REWRITE_MODEL", DEFAULT_STAGE_MODEL),
+    WORKFLOW_POLICY used to be a plain dict literal evaluated once at import.
+    That makes every `os.environ["STAGE_*_MODEL"] = ...` assignment performed
+    AFTER import silently inert, and the failure is invisible: the router keeps
+    using the default model and the content-addressed stage cache then replays
+    the earlier model's result under a fresh key, so a multi-model comparison
+    reports one model's numbers once per arm.
 
-    Stage.DOC_GRADING: os.getenv("STAGE_DOC_GRADING_MODEL")
-        or os.getenv("STAGE_GRADING_MODEL", DEFAULT_STAGE_MODEL),
+    Confirmed in practice: a gate-reader bake-off over three models produced
+    byte-identical blended scores for all three arms. Models are therefore
+    resolved through this function on each access, so env overrides always win
+    regardless of import order.
+    """
+    for name in env_names:
+        value = os.getenv(name)
+        if value:
+            return value
+    return DEFAULT_STAGE_MODEL
 
-    Stage.REFINEMENT: os.getenv("STAGE_REFINEMENT_MODEL", DEFAULT_STAGE_MODEL),
 
-    Stage.FINAL: os.getenv("STAGE_FINAL_MODEL", DEFAULT_STAGE_MODEL),
-}
+class _StagePolicy(Mapping):
+    """WORKFLOW_POLICY, but re-resolved from the environment on every lookup.
+
+    Behaves like the original dict for all existing callers (iteration, len,
+    .get, indexing) while making runtime model overrides actually take effect.
+    """
+
+    __slots__ = ("_stages", "_overrides")
+
+    def __init__(self, stages: dict) -> None:
+        self._stages = stages
+        self._overrides: dict = {}
+
+    def __getitem__(self, stage):
+        if stage in self._overrides:
+            return self._overrides[stage]
+        for name in self._stages[stage]:
+            value = os.getenv(name)
+            if value:
+                return value
+        return DEFAULT_STAGE_MODEL
+
+    def __iter__(self):
+        return iter(self._stages)
+
+    def __len__(self) -> int:
+        return len(self._stages)
+
+    def __setitem__(self, stage, value: str) -> None:
+        # Explicit override, used by tests and harnesses that pin a stage to a
+        # literal model. Takes precedence over the environment, which is what
+        # dict assignment used to do.
+        self._overrides[stage] = value
+
+    def __delitem__(self, stage) -> None:
+        self._overrides.pop(stage, None)
+
+    def clear_overrides(self) -> None:
+        self._overrides.clear()
+
+    def __repr__(self) -> str:
+        return "WORKFLOW_POLICY(%r)" % {s: self[s] for s in self._stages}
+
+
+WORKFLOW_POLICY = _StagePolicy({
+    Stage.INTENT: ("STAGE_INTENT_MODEL",),
+
+    Stage.QUERY_REWRITE: ("STAGE_QUERY_REWRITE_MODEL", "STAGE_REWRITE_MODEL"),
+
+    Stage.DOC_GRADING: ("STAGE_DOC_GRADING_MODEL", "STAGE_GRADING_MODEL"),
+
+    Stage.REFINEMENT: ("STAGE_REFINEMENT_MODEL",),
+
+    Stage.FINAL: ("STAGE_FINAL_MODEL",),
+})
