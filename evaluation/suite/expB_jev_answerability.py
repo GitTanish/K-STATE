@@ -52,16 +52,12 @@ RESULTS = ROOT / "evaluation" / "results"
 #
 # Anchor presence is still REPORTED per case, because for answerable cases it
 # independently confirms whether the evidence actually reached the window.
-ANSWERABLE = [
-    "g010", "g055", "g054", "g068",   # F2 false-abstain tripwires
-    "g072", "g049", "g052",           # generator-side partial coverage
-    "g001", "g002", "g003",           # clean single-hop controls
-    "g005", "g007", "g015",           # more controls
-]
-UNANSWERABLE = [
-    "g077", "g078", "g079", "g083",   # all 6 probes, g083 included
-    "g080", "g081",
-]
+# FULL RUN: all 50 benchmark cases. Ground truth is dataset.answerability, so
+# no case is hand-assigned and the threshold is never fitted to the sample it is
+# scored on. The pilot's threshold (0.20, 0.40) is REPORTED for comparison but
+# not used to select a verdict here.
+ANSWERABLE: list[str] = []
+UNANSWERABLE: list[str] = []
 
 # Two questions per call: a categorical label for the ship decision, and a
 # continuous noul so separation is visible WITHOUT committing to a threshold -
@@ -114,7 +110,15 @@ def main() -> int:
     by_uuid = docstore._dict
 
     cap = graph_mod.config.doc_grade_top_n
-    cases = ANSWERABLE + UNANSWERABLE
+
+    # All 50 cases, labelled from the dataset rather than hand-picked.
+    answerable, unanswerable = [], []
+    for case in ds["questions"]:
+        (unanswerable if case.get("answerability") == "unanswerable"
+         else answerable).append(case["id"])
+    cases = answerable + unanswerable
+    print("  full run: %d answerable + %d unanswerable = %d cases"
+          % (len(answerable), len(unanswerable), len(cases)))
 
     # --- build the frozen production window and derive ground truth ---------
     windows: dict[str, list] = {}
@@ -162,7 +166,7 @@ def main() -> int:
     n_yes = sum(1 for c in cases if truth[c] == "YES")
     print("\n  dataset ground truth: %d answerable / %d unanswerable"
           % (n_yes, len(cases) - n_yes))
-    unreachable = [c for c in ANSWERABLE if not detail[c]["all_anchors_in_window"]]
+    unreachable = [c for c in answerable if not detail[c]["all_anchors_in_window"]]
     print("  answerable cases whose evidence is NOT in the window: %d %s"
           % (len(unreachable), unreachable))
 
@@ -177,7 +181,7 @@ def main() -> int:
             state = format_state_holistic(by_id[cid]["question"], facts, chunks)
             res = client.call(state=state, questions=QUESTIONS)
             row = {"case_id": cid, "truth": truth[cid],
-                   "role": "answerable" if cid in ANSWERABLE else "unanswerable",
+                   "role": truth[cid] == "YES" and "answerable" or "unanswerable",
                    "anchors_in_window": detail[cid]["anchors_in_window"],
                    "gold_anchors": detail[cid]["gold_anchors"]}
             if not res.ok:
@@ -240,10 +244,10 @@ def main() -> int:
         if t_ok < len(trip):
             print("  -> over-conservative: repeats 4o-mini's false-abstain error.")
 
-    (RESULTS / "expB_jev_answerability_2026-10-03.json").write_text(
+    (RESULTS / "expB_jev_answerability_full50_2026-10-03.json").write_text(
         json.dumps({"window": cap, "ground_truth": truth, "detail": detail,
                     "rows": rows}, indent=2), encoding="utf-8")
-    print("\nwrote expB_jev_answerability_2026-10-03.json")
+    print("\nwrote expB_jev_answerability_full50_2026-10-03.json")
     return 0
 
 
