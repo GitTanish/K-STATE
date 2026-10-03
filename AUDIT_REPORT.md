@@ -197,7 +197,8 @@ documentation exactly: `refine_enabled=False`, `final_prompt_style=enumerate`,
   tests, and it prints masked key prefixes to stdout.
 - **`test_mistral_api.py`** still makes a live HTTP call when the key is present;
   inconsistent with the new `RUN_LIVE_API_TESTS` gate. Currently 401s and skips.
-- **pytest collection takes ~44 s**, indicating heavy import-time work.
+- **pytest collection is slow** (~22–44 s observed across runs; the figure is
+  machine- and load-dependent), indicating heavy import-time work.
 
 ---
 
