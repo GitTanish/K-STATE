@@ -1,5 +1,24 @@
 # Jev permissiveness experiment — design review
 
+> **OUTCOME (2026-10-03): the isolation premise below is refuted, and Jev's
+> actual value turned out to be somewhere this document never considered.**
+>
+> 1. **Per-chunk isolation does not work.** `per_chunk_isolation_probe.py`
+>    measured 1.0000 → 1.0000 on the four cases in question. State dilution is
+>    not the cause; the reader is. (See §"SUPERSEDED" below.)
+> 2. **Jev is not usable as a per-chunk *scorer*.** D-043/D-044 already recorded
+>    that: permissive, 34/43 certified CORRECT on holistic context.
+> 3. **Jev IS usable as a whole-window *answerability* judge.** Reframing from
+>    "is this chunk relevant?" to "can this question be answered using ONLY
+>    this evidence?" gives **6/6 probes refused, 0 false accepts, 1/44
+>    grader-side false abstains** across all 50 cases at INR 0.57. See
+>    `EVALUATION.md` §8.12.
+>
+> The `max`-vs-`any` aggregation debate in §2 below is therefore moot: neither
+> aggregation was the problem. Keep this file for the recorded objections — the
+> warning that thresholds must not be tuned on the cases being measured is why
+> Exp B reports a separation (0.35 / 0.17) instead of a chosen cut.
+
 Status: design under review, NOT implemented. Written before any run, so the
 prior objections are on record. Builds on D-043 (isolated claims: 0% false-CORRECT,
 61.5% UNSUPPORTED), D-044 (10-chunk holistic: 34/43 certified, 6 false-accepts

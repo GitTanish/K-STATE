@@ -90,10 +90,10 @@ def main():
         key_val = os.getenv(var_name)
         if key_val:
             key_val = key_val.strip()
-            masked_key = key_val[:8] + "..." + key_val[-4:] if len(key_val) > 12 else "..."
-        else:
-            masked_key = "None"
-            
+        # Never print any part of a credential. Previously this emitted
+        # key[:8] + "..." + key[-4:], which puts real key material in CI logs.
+        masked_key = "<set>" if key_val else "None"
+
         print(f"Testing {name:20} | {var_name:16} | {masked_key}")
         
         success, msg = check_endpoint(name, key_val, url, headers_fn(key_val))

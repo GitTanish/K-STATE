@@ -47,10 +47,15 @@ def main() -> None:
         return next((b for b in ("book1", "book2", "book3") if b in src), None)
 
     def page_of(i: int) -> int:
+        # 0 is a VALID page: metadata["page"] is 0-based, so physical page 1
+        # stores 0. The previous `or 0` guard could not distinguish "missing"
+        # from "page zero", and callers treat 0 as falsy (see the
+        # `if p` usable-page count below), silently dropping the first page.
         try:
-            return int(all_chunks[i].metadata.get("page", 0) or 0)
+            raw = all_chunks[i].metadata.get("page")
+            return int(raw) if raw is not None else -1
         except (TypeError, ValueError):
-            return 0
+            return -1
 
     books = [book_of(i) for i in range(len(all_chunks))]
     pages = [page_of(i) for i in range(len(all_chunks))]
@@ -59,7 +64,7 @@ def main() -> None:
         if books[i] == books[i - 1] and books[i] is not None
     )
     print(f"chunks {len(all_chunks)}   adjacent pairs in the same book: {same_book_runs}")
-    print(f"chunks with a usable page number: {sum(1 for p in pages if p)}")
+    print(f"chunks with a usable page number: {sum(1 for p in pages if p >= 0)}")
 
     # 2. Gold anchor positions vs the neighbours of the top-retrieved chunk.
     #    For each question, retrieve top-10, then ask: is a gold fact's text
