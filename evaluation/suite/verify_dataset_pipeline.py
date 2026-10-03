@@ -141,18 +141,18 @@ def main() -> None:
         shipped = json.loads(DATASET.read_text(encoding="utf-8-sig"))
         diff = diff_questions(data["questions"], shipped["questions"])
 
-    anchors_replayed = sum(
-        len(anchor)
-        for question in data["questions"]
-        for group in question.get("fact_anchors") or []
-        for anchor in group.get("anchors") or []
-    )
-    anchors_shipped = sum(
-        len(anchor)
-        for question in shipped["questions"]
-        for group in question.get("fact_anchors") or []
-        for anchor in group.get("anchors") or []
-    )
+    # Count ANCHORS, not fields. `len(anchor)` on a dict returns its key count,
+    # so the previous version reported 140 x 6 = 840 and made a correct
+    # replay look like a 6x anchor discrepancy.
+    def _count_anchors(questions: list[dict[str, Any]]) -> int:
+        return sum(
+            len(group.get("anchors") or [])
+            for question in questions
+            for group in (question.get("fact_anchors") or [])
+        )
+
+    anchors_replayed = _count_anchors(data["questions"])
+    anchors_shipped = _count_anchors(shipped["questions"])
     result = {
         "generator_replayed": generator_ran,
         "generator_note": generator_stdout.strip().splitlines()[-1] if generator_stdout.strip() else None,

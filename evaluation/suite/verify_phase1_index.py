@@ -41,8 +41,17 @@ def main() -> None:
         count = page_counts.get(source)
         if count is None or not isinstance(page, int) or not isinstance(page_end, int):
             page_errors.append({"position": pos, "reason": "missing metadata", "metadata": doc.metadata})
-        elif page < 0 or page >= count or page_end <= page or page_end > count:
-            page_errors.append({"position": pos, "reason": "out_of_range", "metadata": doc.metadata})
+        elif page < 0 or page >= count:
+            page_errors.append({"position": pos, "reason": "page_out_of_range", "metadata": doc.metadata})
+        elif page_end <= page:
+            # `page` is 0-based (retrieval.py:107 writes p_start - 1) while
+            # `page_end` is 1-based (p_end, unconverted). A single-page chunk
+            # therefore has page_end == page + 1. The previous guard compared
+            # them directly, so it could never fire and the validator passed a
+            # KB carrying a mixed-base defect. Compare in a single base.
+            page_errors.append({"position": pos, "reason": "page_end_before_page", "metadata": doc.metadata})
+        elif page_end - 1 > count:
+            page_errors.append({"position": pos, "reason": "page_end_out_of_range", "metadata": doc.metadata})
     content_mismatches = []
     for pos in range(min(len(alternate), len(mapping))):
         doc_id = mapping.get(pos) or mapping.get(str(pos))
