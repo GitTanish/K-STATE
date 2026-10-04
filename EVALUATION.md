@@ -306,9 +306,9 @@ answer side.
    evidence outside the graded window.** Five of Exp B's six false abstains are
    this, not gate error. Only ~2 of 13 dropped-anchor facts are reachable by
    raising `doc_grade_top_n`; the rest need better fused ranking (§8.11).
-   Note the cap is char-limited, not count-limited: 20 largest chunks = 22,023
-   chars vs a 22,000 budget, so widening the window needs the budget raised too
-   (§8.13 item 3).
+   Note the count cap is the only live constraint: `doc_grade_char_budget` cannot
+   fire at 12 (see below), so widening the window needs `doc_grade_top_n` alone
+   raised, and at 20 the char budget becomes marginally reachable (§8.13 item 3).
 3. **Ship `no-refine` + `enumerate`. It is the best arm and the cheapest.**
    0.8352 macro and 0.6591 full coverage against the frozen reference's 0.7708
    and 0.4545, at INR 2.97 versus 3.86 (Â§8.9). Full coverage goes 45% â†’ 66% of
@@ -1057,12 +1057,29 @@ separators=["\n\n","\n",". "," "])` applied per section. Every piece is stamped
    identical boilerplate that both BM25 and the embedder index as body text. This
    is the same "header in page_content" effect noted in the BM25 padding finding,
    and it is a real ranking bias, not just token waste.
-3. **`doc_grade_char_budget` is effectively dead.** The 12 largest chunks total
-   **13,297 < 22,000**, so the budget never binds and `doc_grade_top_n = 12` is
-   the only operative cap. Grading cost is bounded at ~13.3k chars per query
-   regardless of `top_k`. Consequence for §8.11: raising the cap to 20 would
-   *just* exceed the budget (20 largest = 22,023), so a wider window is
-   char-limited before it is count-limited.
+3. **`doc_grade_char_budget` is dead code — `doc_grade_top_n=12` always binds
+   first.** CORRECTION: an earlier draft of this item said the budget "never
+   binds" and then, elsewhere, that a wider window is "char-limited first".
+   Those contradict each other. The measurements settle it:
+
+   | quantity | chars |
+   |---|---|
+   | 12 largest chunks in the corpus | 13,297 |
+   | max single chunk | 1,129 |
+   | **worst case for ANY 12 chunks** (12 × max) | **13,548** |
+   | cap | 22,000 |
+   | largest production context actually sent | 6,073 |
+
+   Since 13,548 < 22,000, the `if budgeted and spent + L > budget` break is
+   **unreachable at 12** for every possible input on this corpus, not just the
+   observed one. At 20 the worst case is 22,580 and the 20 largest sum to
+   22,023, so the budget only becomes *marginally* reachable there.
+
+   Consequences: (a) raising the window is a `doc_grade_top_n` change alone, not
+   a two-knob change; (b) the "char-budget-limited" framing of the 12→20 attempt
+   was wrong — that attempt was rejected on **measured recall** (it reached 1 of
+   13 facts), not by the budget stopping it. Recorded in `2b290f9`'s message
+   before this correction.
 4. **`page_end` is a section property, not per-chunk.** Only **14 of 1,194**
    sections have a `pp` span that varies across their chunks, so metadata carries
    a section-wide page range. **92.2% of chunks (6,196) span more than one page**
