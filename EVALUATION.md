@@ -309,6 +309,11 @@ answer side.
    Note the count cap is the only live constraint: `doc_grade_char_budget` cannot
    fire at 12 (see below), so widening the window needs `doc_grade_top_n` alone
    raised, and at 20 the char budget becomes marginally reachable (§8.13 item 3).
+   **UPDATE (§8.14): "better fused ranking" is now narrowed to the embedder.**
+   Decomposing the RRF margin showed **0 of 4** lost anchors had a dense rank
+   inside the window (mean dense rank 28.7), so fusion weighting cannot rescue
+   them — the dense leg misses first. Per-leg weights and `rrf_k` are refuted
+   as levers; a stronger embedding model is the only untried one.
 3. **Ship `no-refine` + `enumerate`. It is the best arm and the cheapest.**
    0.8352 macro and 0.6591 full coverage against the frozen reference's 0.7708
    and 0.4545, at INR 2.97 versus 3.86 (Â§8.9). Full coverage goes 45% â†’ 66% of
@@ -572,6 +577,13 @@ book evidence and *lower* `fact_coverage_macro`. A real 1500-char cap would have
 cost 2 of 25 raw-arm hits, so the intended cap is not obviously harmful on recall â€”
 only on context budget. This also falsifies the function's own docstring claim
 that a web merge "costs roughly one local chunk-batch of tokens".
+
+> **RESOLVED 2026-10-04 (§8.15).** The cap is now applied, and not by head
+> truncation: `_select_passages` keeps the query-relevant blocks in page order and
+> `_cut_at_sentence` cuts at a sentence boundary. The engine snippet is no longer
+> overwritten by the page excerpt, and `INCORRECT` no longer answers from the
+> local chunks it just rejected. Unmeasured on the web path - smoke test pending.
+
 
 **Finding 5 â€” judged support is 54%, not the 100% the lexical probe implied.**
 Scoring the same fetched web text as *evidence* against each missing fact
@@ -1093,3 +1105,119 @@ it. The soft spots are zero overlap across section boundaries, duplicated header
 text in every chunk, 401 tiny fragments, and page metadata inherited from
 sections rather than measured per chunk. Items 3 and 4 change the cap decision in
 §8.11 and raise the priority of the page-base fix.
+
+### 8.14 Fusion weighting refuted: the dense leg is the binding constraint
+
+Recorded 2026-10-04. This is the direct test of the hypothesis behind the `rrf_k`
+sweep in `9e51136` ("the mis-scaling is real but not the binding constraint") —
+namely that RRF fusion was demoting semantically-relevant gold chunks, so
+reweighting the legs would recover them. Local only (FAISS + BM25 + production
+embedder on disk), no API spend.
+Script: `evaluation/suite/rrf_margin_decomposition.py`; result:
+`evaluation/results/rrf_margin_decomposition_2026-10-04.json`.
+
+Method: for 11 target facts whose anchors lose the graded window plus 3 controls
+that demonstrably retrieve, the production legs are **called directly**
+(`similarity_search_with_score`, `_sparse_ranked`, `hybrid_search`) rather than
+reimplemented, and every rank map is keyed by `get_doc_hash(doc)`.
+
+| quantity | value |
+|---|---|
+| gold anchors examined | 21 |
+| absent from fused-60 entirely | 14 |
+| fused out of top-12 | 4 |
+| **of those, dense rank ≤ 12** | **0** |
+| mean dense rank of the lost anchors | 28.7 |
+| mean sparse rank of the lost anchors | 22.3 |
+
+Controls land where they should (g003-f01 → fused 5, g010-f01 → fused 1,
+g072-f01 → fused 10), which is the sanity check that makes the negative result
+trustworthy.
+
+**Verdict: fusion is not the bottleneck.** Not one lost anchor had a dense rank
+inside the window, so there is no fusion reweighting that could have rescued
+them — the dense leg misses them first, at mean rank 28.7. This supplies the
+*mechanism* that `9e51136` could only assert: the sweep found that changing
+`rrf_k` did not help, and this shows why — the chunks fusion would have had to
+rescue were not in the window on the dense leg to begin with. Fusion is therefore
+closed as a lever, and the embedder is the only remaining one on these facts.
+This also independently reproduces the §8.11 root-cause split (ranking vs recall):
+14 of 21 anchors are not in the fused-60 at all, which is recall, not ranking.
+
+**Instrument correction.** The first run of this script reported **21 of 21**
+anchors "absent from the fused pool", including the three controls. That was
+wrong, and wrong in an informative way: the rank maps were keyed by *pool index*
+while gold anchors were looked up by *chunks.pkl position*, so every lookup
+missed. A keyspace mismatch reads exactly like a total retrieval failure. The
+2026-10-03 output was deleted rather than kept, and the corrected script now
+keys every rank map by content hash so the three index spaces cannot be
+conflated again. The general lesson is the one already recorded in
+`verify_anchor_grounding.py`: resolving a `chunk_id` through the FAISS docstore
+is mandatory, because `chunk_id` appears nowhere in chunk metadata.
+
+### 8.15 Web path: what changed, and what is still unmeasured
+
+Recorded 2026-10-04. Changes are uncommitted-to-main at the time of writing; see
+the commit that follows this section for the final diff.
+
+**1. `web_page_chars` is now actually applied, and applied by relevance.**
+Previously `_fetch_page_text` accepted `char_cap` and discarded it, so full
+extracted pages (~8.7k tokens/search, roughly 2× a 20-chunk local batch) reached
+the answerer — §8.6. Two changes:
+
+- `_select_passages` scores newline-separated blocks by query-term overlap and
+  keeps the matching blocks **in page order** within the cap, dropping blocks
+  under 40 chars as navigation/headings. Head-of-page truncation was measurably
+  the wrong policy: the first 1,500 chars were often site chrome or a generic
+  intro, cut mid-word, while the on-topic blocks further down were discarded.
+- `_cut_at_sentence` truncates at a sentence boundary when one exists in the
+  second half of the budget, and a block with no clean boundary is skipped
+  rather than cut mid-sentence.
+
+**2. The engine snippet is preserved.** `_snippet_docs` stored the DDG snippet in
+`page_content`, then `_enrich` **overwrote** it with the page excerpt — discarding
+the one query-targeted piece of text in the result. The snippet is now kept in
+metadata and prepended when the extracted text does not already contain it.
+
+**3. `INCORRECT` is web-only, per CRAG semantics.** `refine()` previously
+concatenated `good_docs + web_docs` for every verdict, so an `INCORRECT` verdict
+(documentation grade below threshold) still answered from the very chunks that
+were judged irrelevant. On `INCORRECT` the local evidence and the
+`agentic_context` fallback are now both discarded; with no web docs the stage
+returns `""` and `generate` answers from the fixed no-context string without
+spending a call. `AMBIGUOUS` is unchanged: local evidence is partial, not
+irrelevant, so it is merged with web docs.
+
+**4. A separate prompt for the web path.** `enumerate_answer_prompt` instructs
+the model to answer "about a specific textbook using only the supplied context".
+On `INCORRECT` the context is public web pages, so that instruction asserts a
+false provenance. `enumerate_web_prompt` replaces it for that one combination
+(`verdict == "INCORRECT"` **and** style `enumerate`) and adds two things the
+textbook prompt does not need: a prompt-injection guard (web page text is
+attacker-influenced input, not instruction) and an explicit ban on supplying
+facts from general knowledge. It is deliberately **not** registered in
+`ANSWER_PROMPTS` — selection is by verdict, and exposing it as a style would let
+`KSTATE_FINAL_PROMPT=enumerate_web` apply web framing to a `CORRECT` request
+whose context *is* the textbook. The other four styles say "the provided context"
+rather than "a specific textbook", so they are left untouched.
+
+**Two known limitations, both deliberate and both unmeasured.**
+
+- Selection is relevance-only: the loop stops at the first zero-overlap block
+  instead of topping the budget up with non-matching text. A page where only one
+  block matches therefore returns well under `web_page_chars`. Keeping chrome out
+  is worth more than filling the budget, but this trades web-path context volume
+  against recall and nobody has measured which wins.
+- `_query_terms` uses `len(t) > 2`, which drops two-character acronyms — `AI`,
+  `ML`, `NN` — in a domain where they are common. "What is AI?" yields no terms
+  and degrades to head truncation. The floor was left alone because the scoring
+  weight is unmeasured; widening it needs a probe, not a guess.
+
+**Effect on the frozen baseline: none.** The 0.5682 / 0.7652 / 0.6932 numbers come
+from 44 answerable `books_v2` cases, all of which resolve `CORRECT`, so they
+exercise neither the web path nor the new prompt. This section therefore changes
+no measured quality number and adds no regression risk to the baseline. What it
+does change is unmeasured web behaviour on the 6 unanswerable cases plus any
+future `AMBIGUOUS`/`INCORRECT` traffic — **a real web smoke test is required
+before the web path is called verified.**
+

@@ -88,23 +88,94 @@ The diagram below maps out exactly how requests flow from the initial gatekeeper
 
 ## Core Components
 
+All figures below are measured from the shipped index and `chunks.pkl`, not
+asserted. See `AUDIT_REPORT.md` for the full verification and `EVALUATION.md` for
+the experiments behind each default.
+
 ### 1. Hybrid Retrieval (FAISS + BM25 + RRF)
-dense retrieval finds semantic meaning; BM25 finds exact keyword matches. Results are merged using **Reciprocal Rank Fusion (RRF)**:
+
+Dense retrieval finds semantic meaning; BM25 finds exact keyword matches. Results are merged using **Reciprocal Rank Fusion (RRF)**:
 $$RRF(d) = \sum_{m \in M} \frac{1}{k + r_m(d)}$$
 This preserves relative rankings without needing manual weight tuning.
 
+Verified properties of the shipped index:
+
+| Property | Value |
+|---|---|
+| Index type | `IndexFlatL2` — **exact**, brute-force, no approximation |
+| Vectors / dimension | 6,721 / 384 (`BAAI/bge-small-en-v1.5`, CPU, L2-normalized) |
+| Vector norm | 1.000000 (unit) |
+| Chunks / BM25 documents | 6,721 / 6,721 — fully aligned, no orphans |
+| Empty or duplicate chunks | 0 / 0 |
+
+Two correctness details that are easy to get wrong and are load-bearing here:
+
+- **Zero-score BM25 hits earn no RRF credit.** `BM25Okapi` returns 0.0 for every
+  non-matching chunk, so an unfiltered sparse list is padded with index-ordered
+  chunks (book front matter, title pages). Those still collected `1/(60+rank+1)`
+  and could outrank a legitimate dense-only hit. The filter lives both in
+  `_sparse_ranked` and again at the point of credit in `_rrf_fusion`, so no
+  caller can reintroduce the padding. Measured blast radius on the 50-question
+  benchmark: **0 cases** — it is a robustness fix for low-overlap queries, not an
+  eval-drift fix.
+- **Fusion is not the current bottleneck.** Decomposing the RRF margin for gold
+  anchors that lose the graded window found **0 of 4** had a dense rank inside
+  the window (mean dense rank 28.7). So the residual misses are dense-leg misses:
+  reweighting the legs or changing `rrf_k` cannot recover them. A stronger
+  embedding model is the only untried retrieval lever (`EVALUATION.md` §8.14).
+
 ### 2. Multi-Turn Agentic Search Loop
-For complex questions, K-State evaluates the context, identifies gaps, rewrites queries to search for missing information, and refines the accumulated context over multiple turns:
+For complex questions K-State evaluates the context, identifies gaps, rewrites queries to search for missing information, and refines the accumulated context over multiple turns:
 ```
 Turn 1: Eval Context -> "PARTIAL" (confidence: 0.22) -> Decompose -> Parallel Sub-Fetches -> Self-Edit Context
 Turn 2: Eval Context -> "COMPLETE" (confidence: 0.85) -> Stop Early
 ```
 This is concurrency-bounded using an `asyncio.Semaphore` (`max_concurrent_subqueries`).
 
-### 3. Sentence-Level Refinement
-Retrieval outputs are decomposed into individual sentences (minimum 25 characters), filtered by the LLM for relevance, and recomposed to eliminate clutter.
+### 3. Sentence-Level Refinement — **disabled by default**
+When enabled (`KSTATE_REFINE=1`), retrieval output is decomposed into sentences
+(minimum 25 characters), filtered by the LLM for relevance, and recomposed.
+
+It ships **off** because it was measured to be both the most expensive and the
+most lossy hop: it compressed context to a median of **6%** of its original length
+and dropped **20.2%** of required facts *before* generation, so the answerer was
+being scored on material it never received. Turning it off removes an LLM call and
+the loss, making the pipeline cheaper **and** better at matched context size. On
+failure or rate limit it degrades to truncated raw sentences rather than forwarding
+an unbounded blob (`EVALUATION.md` §8.7, §8.9).
+
+### 4. Web Fallback — provenance-separated by CRAG verdict
+When local evidence grades below threshold the graph queries the web. The two
+low-confidence verdicts are handled differently on purpose:
+
+- **`AMBIGUOUS`** — local evidence is partial, not wrong. Local and web documents
+  are merged and the textbook prompt is used.
+- **`INCORRECT`** — local evidence was judged irrelevant, so it is **discarded
+  entirely**, along with the `agentic_context` fallback. The answer comes from web
+  results only, under a separate prompt. With no web results the stage returns
+  empty and the API answers from a fixed no-context string without spending a call.
+
+Two behaviours worth knowing:
+
+- `web_page_chars` is applied by **relevance**, not by page head. Head truncation
+  was measured to be the wrong policy — the first 1,500 chars of real result pages
+  are often site chrome or a generic intro, cut mid-word, while the on-topic text
+  further down was discarded. Blocks are scored by query-term overlap, kept in
+  page order, and cut at a sentence boundary.
+- The search engine's snippet is query-targeted and is **kept**; it was previously
+  overwritten by the page excerpt, discarding the most relevant text in the result.
+
+The web prompt carries an explicit prompt-injection guard, because page text is
+attacker-influenced input rather than instruction. It is selected by *verdict*, not
+by `final_prompt_style` — see `graph.py` for why registering it as a style would be
+a provenance bug.
+
+**Caveat:** the web path is **not** book-grounded. Questions that ask what a named
+author wrote will not be answered by open web results, so high topical recall there
+does not imply answerability (`EVALUATION.md` §8.6, §8.15).
 
 ---
+
 
 ## Quick Start
 

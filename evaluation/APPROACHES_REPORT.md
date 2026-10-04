@@ -251,6 +251,17 @@ that 2× context (k=20) produced no coverage change. The bottleneck is not
 evidence availability — **99.2% of gold facts are reachable within ±1 of
 something we already retrieve.**
 
+**Addendum 2026-10-04 — fusion weighting is closed as a lever.** Every approach
+above changes *what is retrieved*. A separate decomposition
+(`evaluation/suite/rrf_margin_decomposition.py`, ₹0) asked a narrower question:
+for gold chunks that lose the graded window, was the chunk *present and demoted*,
+or *never retrieved*? Result: of 4 anchors that lose the top-12, **0** had a
+dense rank inside the window (mean dense rank 28.7), and 14 of 21 examined
+anchors were absent from the fused-60 entirely. So fusion is not mis-ranking
+these chunks — the dense leg does not surface them at all. `rrf_k` and per-leg
+weights cannot help, which supplies the mechanism behind `9e51136`'s "not the
+binding constraint". **The embedding model is the last untried retrieval lever.**
+
 ---
 
 ## 9. The arithmetic of the whole exercise
@@ -342,20 +353,26 @@ only the gating use is closed.
 
 ## 10. What is left, ranked
 
-1. **Verify → repair (option C), ~₹3.** The only untested generator-side lever,
+1. **A stronger embedding model — now the only untried retrieval lever.**
+   Fusion, window size, lexical scoping, chunk geometry and reranking are all
+   measured and refuted (§8 addendum, §9.1, §9.2, EVALUATION §8.14). The
+   decomposition shows the residual misses are *dense-leg* misses, which is the
+   one place a re-bake can help. Cost: full re-embed + re-bake + re-verify.
+2. **Verify → repair (option C), ~₹3.** The only untested generator-side lever,
    aimed at the 15 remaining production generator failures. Four prompt variants
    have shown the verbosity coupling does not move; a structural
    generate→check→repair loop is a different mechanism, not a reword.
-2. **A more reliable reader for the gate, not a more reliable view.** §9.1
+3. **A more reliable reader for the gate, not a more reliable view.** §9.1
    closed isolation. The measured failure is the grader calling present
    evidence absent, so the remaining lever is judge reliability (tiering,
    ensemble, or accepting a deterministic-plus-LLM hybrid), not context shaping.
-3. **Neighbour stitching.** Confirmed available, but 3× context against
+4. **Neighbour stitching.** Confirmed available, but 3× context against
    measured 2×-context insensitivity. Only worth taking if context cost is
    revisited.
-4. **Flaky `test_mistral_api.py`** still unquarantined; the suite can fail on an
-   external outage.
-5. **`config.top_k = 4` is a fallback, not the operative constraint** — the
+5. **RESOLVED — the suite is hermetic.** `test_mistral_api.py` and the Morph
+   live-credential check were deleted in `f788420`; `pytest` no longer depends on
+   a third-party outage.
+6. **`config.top_k = 4` is a fallback, not the operative constraint** — the
    end-to-end run retrieved 30 candidates, graded 12, and sent 1,947–8,894 chars.
    The operative bound is `max_refined_chars`.
 
