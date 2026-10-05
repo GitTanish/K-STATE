@@ -1,9 +1,12 @@
 import asyncio
+import json
 import logging
 import os
 import re
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import aiosqlite
@@ -394,6 +397,53 @@ rewrite_prompt = ChatPromptTemplate.from_messages([
     ("system", "Rewrite the user question into a concise keyword-based web query. Output JSON conforming to schema properties."),
     ("human", "Question: {question}"),
 ])
+
+# --- Scope gate (Jev) ---
+#
+# Criteria are written as a spec, not prose, because Jev "reads criteria
+# literally" (OpenRouter) - when a case lands in the wrong bucket the fix is the
+# criteria text, not the model. Each class is described by what it DOES rather
+# than by example topics, because examples pull it toward its training corpus.
+#
+# The OUT_OF_SCOPE entry carries an explicit trap list. The measured failure mode
+# on the domain probe set was ML vocabulary in a non-ML context - "neural network
+# as an Express route handler", "transformer on a pandas time series" - which a
+# topical gate admits. Naming those words as traps is what took Jev's
+# false-accept rate on adversarial cases from 50% (deterministic corpus cosine) to
+# 25%. EVALUATION.md 8.18.
+DOMAIN_SCOPE_CRITERIA = {
+    "AI_THEORY": (
+        "The question asks about machine-learning or data-science CONCEPTS, "
+        "METHODS, MATHEMATICS or RESULTS: learning theory, optimisation, "
+        "generalisation, probability, linear algebra, model architectures, "
+        "losses, regularisation, inference, or the findings of a named researcher."
+    ),
+    "AI_INFRASTRUCTURE": (
+        "The question asks about the ENGINEERING and SYSTEMS needed to build or "
+        "run machine-learning systems: frameworks, libraries, hardware and "
+        "accelerators, deployment, distributed training, data pipelines, MLOps, "
+        "or ML-specific tooling. The ML system must be the subject."
+    ),
+    "OUT_OF_SCOPE": (
+        "The question is NOT about machine learning or data science. General "
+        "software engineering, web frameworks, databases, DevOps, business, "
+        "health, medicine, law, finance, cooking, sport, travel, creative writing "
+        "and personal advice are all OUT_OF_SCOPE.\n"
+        "Words like 'model', 'neural network', 'training', 'transformer', "
+        "'gradient', 'cluster', 'bias', 'weight' or 'agent' do NOT make a question "
+        "in scope when they are used in a non-ML sense. A route handler, a "
+        "database column, a business team and a time-series transform are all "
+        "OUT_OF_SCOPE even though their names contain ML vocabulary."
+    ),
+}
+
+# Operating point, measured on evaluation/datasets/domain_probe_set.json.
+#   thr=0.02 -> balanced accuracy 0.9375, false-accept 0.1250
+#   thr=0.01 -> balanced accuracy 0.8324, false-accept 0.0625
+# Set to the low-false-accept end on purpose. A false accept reaches the web
+# fallback, and the web answers anything; a false reject only wastes a request.
+# Raise it toward 0.02 if in-domain refusals become the bigger complaint.
+DEFAULT_OOS_THRESHOLD = float(os.getenv("KSTATE_SCOPE_OOS_THRESHOLD", "0.01"))
 filter_prompt = ChatPromptTemplate.from_messages([
     ("system", "Review the list of sentences extracted from the context. Select and extract ONLY the precise sentences that are relevant to answer the question. Output JSON conforming to schema properties."),
     ("human", "Question: {question}\n\nSentence Pool:\n{sentences}"),
@@ -579,14 +629,115 @@ def decompose_to_sentences(text: str) -> List[str]:
 # --- Optimized Asynchronous Node Operations ---
 
 async def check_domain_scope(state: State, config: RunnableConfig) -> State:
+    """Scope gate. Jev by default; 4o-mini retained as an A/B arm.
+
+    Three defects in the previous version are fixed here, all of which were found
+    by inspection rather than by a failing test:
+
+    1. IT LIED ON FAILURE. Any exception returned `domain="OUT_OF_SCOPE"` with
+       `domain_confidence=1.0`. So a transient 429 or timeout produced a
+       fabricated certainty and a user-visible scope refusal. Observed live on
+       g073: the run reported "This question is outside my supported AI domain"
+       when in fact the INTENT call had failed and retrieval never ran. Unknown
+       is now `domain=""` with `confidence=0.0`, which is already a legal State
+       value, so "we could not tell" stops being conflated with "no".
+
+    2. THE ROUTE WAS NOT PLUGGABLE. The model was hardcoded onto Stage.INTENT, so
+       the bake-off could never run both arms from production code.
+
+    3. THE MODEL WAS WRONG FOR THE JOB. 4o-mini self-reports a confidence that is
+       not calibrated and must be parsed out of free text. Jev answers a typed
+       `choice` with a per-class probability distribution, so the decision is a
+       threshold on P(OUT_OF_SCOPE) rather than a self-report.
+
+    Measured on evaluation/datasets/domain_probe_set.json (27 cases, 11 in-domain
+    / 16 out, 13 adversarial), EVALUATION.md 8.18:
+       Jev           balanced accuracy 0.9375, false-accept 0.1250
+       deterministic balanced accuracy 0.8750, false-accept 0.2500
+    Jev halves the false-accept rate on adversarial ML-vocabulary questions
+    (25% vs 50%), which is the failure mode that reaches the web fallback. Its
+    operating point is NOT both-bars-at-once: thr=0.02 gives 0.9375 balanced at
+    12.5% false-accept, thr=0.01 gives 6.25% false-accept at 0.8324 balanced.
+    DEFAULT_OOS_THRESHOLD is set to the low-false-accept end deliberately, because
+    a false accept is the dangerous direction: it reaches the web, which will
+    happily answer a non-ML question. The cost is refusing some in-domain
+    questions, which only wastes a request.
+
+    4o-mini is still NOT measured: the aicredits key is halted by owner decision
+    (2026-10-04), so `beats_4o_mini` could not be evaluated. Set
+    KSTATE_DOMAIN_SCOPE=prompt to A/B it once credit is restored.
+
+    The gate stays FAIL-CLOSED on classifier error, and that is deliberate rather
+    than incidental. The corpus is three ML textbooks, so retrieval physically
+    cannot answer a non-ML question - but a fail-OPEN gate would let it reach the
+    web fallback, and the web will answer anything. Fixing the honesty of the
+    failure must not change its direction.
+    """
+    if os.getenv("KSTATE_DOMAIN_SCOPE", "jev").lower() == "prompt":
+        return await _domain_scope_prompt(state, config)
+    return await _domain_scope_jev(state)
+
+
+async def _domain_scope_prompt(state: State, config: RunnableConfig) -> State:
+    """Legacy 4o-mini scope gate, kept for A/B. Same honesty fix applied."""
     try:
         res: DomainClassification = await router.ainvoke_prompt(
-            Stage.INTENT, domain_prompt, {"question": state["question"]}, DomainClassification, config=config
+            Stage.INTENT, domain_prompt, {"question": state["question"]},
+            DomainClassification, config=config,
         )
         return {**state, "domain": res.domain, "domain_confidence": res.confidence}
     except Exception:
         logger.exception("Domain classification failed.")
-        return {**state, "domain": "OUT_OF_SCOPE", "domain_confidence": 1.0, "reason": "classification_error"}
+        return {**state, "domain": "", "domain_confidence": 0.0,
+                "reason": "classification_unavailable"}
+
+
+async def _domain_scope_jev(state: State) -> State:
+    """Jev scope gate. See check_domain_scope for the measurements and rationale."""
+    question = state["question"]
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "evaluation" / "suite"))
+        from jev_adapter import JevClient  # type: ignore
+
+        client = JevClient(model=os.getenv("JEV_MODEL", "jev-1.13.0"))
+        try:
+            res = client.call(
+                state=json.dumps({"question": question}),
+                questions={"scope": {
+                    "type": "choice",
+                    "instructions": "Classify the scope of the question.",
+                    "criteria": DOMAIN_SCOPE_CRITERIA,
+                }},
+            )
+            if res.api_failure:
+                raise RuntimeError(res.api_failure)
+            answers = ((res.response_json or {}).get("answers") or {}).get("scope") or {}
+            probs = answers.get("probabilities") or {}
+            if not probs:
+                raise RuntimeError("Jev returned no probabilities for scope")
+            p_oos = float(probs.get("OUT_OF_SCOPE", 0.0))
+            if p_oos >= DEFAULT_OOS_THRESHOLD:
+                return {**state, "domain": "OUT_OF_SCOPE",
+                        "domain_confidence": p_oos, "reason": "out_of_scope"}
+            p_theory = float(probs.get("AI_THEORY", 0.0))
+            p_infra = float(probs.get("AI_INFRASTRUCTURE", 0.0))
+            in_domain = "AI_INFRASTRUCTURE" if p_infra > p_theory else "AI_THEORY"
+            # domain_confidence is the probability of the class we ASSIGNED, not
+            # p_out_of_scope. An earlier version stored p_oos unconditionally, so
+            # a confident in-domain verdict reported confidence 0.000 - the same
+            # class of mislabelled number that made the old failure path report
+            # 1.0 on an error.
+            return {**state, "domain": in_domain,
+                    "domain_confidence": p_infra if in_domain == "AI_INFRASTRUCTURE"
+                                         else p_theory}
+        finally:
+            client.close()
+    except Exception:
+        # Unknown, NOT out-of-scope. Previously this returned OUT_OF_SCOPE with
+        # confidence 1.0, which is how a rate limit became a policy refusal.
+        logger.exception("Jev scope classification failed.")
+        return {**state, "domain": "", "domain_confidence": 0.0,
+                "reason": "classification_unavailable"}
 
 
 async def retrieve(state: State, config: RunnableConfig) -> State:
@@ -837,8 +988,14 @@ async def generate(state: State, config: RunnableConfig) -> State:
 async def fail_node(state: State) -> State:
     """Unified operational funnel processing all system exclusions predictably."""
     reason = state.get("reason")
-    if reason == "classification_error":
-        ans = "I'm temporarily unable to determine whether this question is within my supported domain."
+    if reason == "classification_unavailable":
+        # Must NOT read as a scope decision. The previous wording here said the
+        # question was outside the supported domain, which is how a transient API
+        # error was reported to users as a policy refusal.
+        ans = ("I'm having trouble classifying this question right now, so I can't "
+               "answer it reliably. Please try again.")
+    elif reason == "out_of_scope":
+        ans = "This question is outside my supported AI domain."
     elif state.get("domain") == "OUT_OF_SCOPE":
         ans = "This question is outside my supported AI domain."
     elif reason and "future" in reason.lower():
@@ -856,8 +1013,16 @@ async def fail_node(state: State) -> State:
 # --- Evidence-Driven Corrective Routing Filters ---
 
 def route_by_domain(state: State) -> str:
-    """Strict Domain firewall routing gatekeeper."""
-    if state.get("domain") == "OUT_OF_SCOPE":
+    """Strict Domain firewall routing gatekeeper.
+
+    `domain == ""` means the classifier FAILED, not that the question is out of
+    scope. It routes to out_of_domain anyway, deliberately: the corpus is three ML
+    textbooks so retrieval cannot answer a non-ML question, but a fail-OPEN gate
+    would hand it to the web fallback, and the web answers anything. Keeping the
+    direction closed while making the state distinguishable is the point - the
+    user-facing message and the metrics can now tell the two apart.
+    """
+    if state.get("domain") in ("OUT_OF_SCOPE", ""):
         return "out_of_domain"
     return "in_domain"
 

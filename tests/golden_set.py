@@ -472,12 +472,18 @@ def _classify_failure(
 
     # Empty or explicit fallback answers mean the FINAL stage failed
     # (typically rate limits) regardless of what the verdict claims.
+    # "temporarily unable to determine" was the old scope-classifier outage
+    # wording; it implied a scope judgement we never made, so fail_node now says
+    # "trouble classifying". Both are listed so a mixed history still scores, and
+    # "outside my supported ai domain" stays because it is still the genuine
+    # out-of-scope refusal text.
     generation_fallbacks = (
         "generation error fallback",
         "no matching context was found",
         "unable to resolve this request",
         "outside my supported ai domain",
         "temporarily unable to determine",
+        "trouble classifying",
     )
     if not norm.strip() or any(f in norm for f in generation_fallbacks):
         return "generation"

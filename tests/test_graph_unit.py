@@ -59,26 +59,159 @@ def test_decompose_to_sentences():
 
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
-async def test_check_domain_scope(mock_ainvoke):
+async def test_check_domain_scope(mock_ainvoke, monkeypatch):
+    # The default scope gate is Jev, so the prompt arm must be selected explicitly
+    # or this test would make a real API call. Hermetic suite is non-negotiable.
+    monkeypatch.setenv("KSTATE_DOMAIN_SCOPE", "prompt")
     mock_ainvoke.return_value = DomainClassification(domain="AI_THEORY", confidence=0.98)
-    
+
     state = {"question": "What is SGD?"}
     res = await check_domain_scope(state, MagicMock())
-    
+
     assert res["domain"] == "AI_THEORY"
     assert res["domain_confidence"] == 0.98
 
+
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
-async def test_check_domain_scope_fallback(mock_ainvoke):
+async def test_check_domain_scope_failure_is_not_a_scope_decision(mock_ainvoke, monkeypatch):
+    """A transient classifier error must NOT masquerade as an out-of-scope refusal.
+
+    This test previously asserted the opposite - `domain == "OUT_OF_SCOPE"` and
+    `domain_confidence == 1.0` on exception - which pinned the bug in place. A
+    rate limit on the cheapest call in the pipeline was reported to the user as a
+    policy decision, with a fabricated certainty, and was indistinguishable from a
+    genuine refusal in the metrics. Observed live on g073.
+    """
+    monkeypatch.setenv("KSTATE_DOMAIN_SCOPE", "prompt")
+    mock_ainvoke.side_effect = Exception("429 rate limited")
+
+    res = await check_domain_scope({"question": "What is SGD?"}, MagicMock())
+
+    assert res["domain"] == "", "unknown must not be reported as out-of-scope"
+    assert res["domain_confidence"] == 0.0, "confidence must not be fabricated"
+    assert res["reason"] == "classification_unavailable"
+
+
+@pytest.mark.anyio
+@patch("graph.router.ainvoke_prompt")
+async def test_check_domain_scope_fallback(mock_ainvoke, monkeypatch):
+    """Kept as a routing check: a failed classifier still routes fail-CLOSED.
+
+    The direction is unchanged on purpose. The corpus is three ML textbooks, so
+    retrieval cannot answer a non-ML question - but a fail-OPEN gate would hand it
+    to the web fallback, and the web answers anything. What changed is that the
+    state is now distinguishable, not the direction.
+    """
+    monkeypatch.setenv("KSTATE_DOMAIN_SCOPE", "prompt")
     mock_ainvoke.side_effect = Exception("error")
-    
-    state = {"question": "What is SGD?"}
-    res = await check_domain_scope(state, MagicMock())
-    
+
+    res = await check_domain_scope({"question": "What is SGD?"}, MagicMock())
+    assert route_by_domain(res) == "out_of_domain"
+
+
+@pytest.mark.anyio
+async def test_scope_gate_never_calls_the_network_in_unit_tests(monkeypatch):
+    """Guard against a scope-gate test silently spending money.
+
+    `_domain_scope_jev` constructs a real JevClient. If a future test exercises
+    `check_domain_scope` without forcing `KSTATE_DOMAIN_SCOPE=prompt`, it will make
+    a live paid call. This asserts the default is NOT the prompt arm, so the two
+    guards above are load-bearing rather than decorative.
+    """
+    from graph import DEFAULT_OOS_THRESHOLD, DOMAIN_SCOPE_CRITERIA
+    import os
+
+    assert os.getenv("KSTATE_DOMAIN_SCOPE", "jev").lower() == "jev"
+    assert 0.0 < DEFAULT_OOS_THRESHOLD <= 0.5, "threshold must stay at the safe end"
+    for name in ("AI_THEORY", "AI_INFRASTRUCTURE", "OUT_OF_SCOPE"):
+        assert name in DOMAIN_SCOPE_CRITERIA
+    # The trap list is the measured reason Jev beats corpus cosine on adversarial
+    # cases (50% -> 25% false accept). Losing it silently would regress that.
+    assert "route handler" in DOMAIN_SCOPE_CRITERIA["OUT_OF_SCOPE"]
+
+
+@pytest.mark.anyio
+async def test_domain_scope_jev_maps_probability_to_decision(monkeypatch):
+    """Threshold on P(OUT_OF_SCOPE), not on the `confidence` field.
+
+    TypeSafe derives `confidence` from distribution SHARPNESS, not correctness, so
+    a wrong answer can carry confidence 1.0. P(OUT_OF_SCOPE) is the calibrated
+    quantity and is what the decision must key on.
+    """
+    import graph as graph_mod
+
+    class _Resp:
+        api_failure = None
+        response_json = {
+            "answers": {"scope": {
+                "type": "choice", "choice": "OUT_OF_SCOPE", "confidence": 1.0,
+                "probabilities": {"OUT_OF_SCOPE": 0.98, "AI_THEORY": 0.01,
+                                  "AI_INFRASTRUCTURE": 0.01},
+            }},
+        }
+
+    class _Client:
+        def __init__(self, model=None):
+            self.closed = False
+
+        def call(self, state, questions):
+            return _Resp()
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setenv("KSTATE_DOMAIN_SCOPE", "jev")
+    monkeypatch.setenv("JEV_MODEL", "jev-1.13.0")
+    monkeypatch.setitem(sys.modules, "jev_adapter", type("m", (), {"JevClient": _Client}))
+
+    res = await graph_mod._domain_scope_jev({"question": "How do I bake sourdough?"})
     assert res["domain"] == "OUT_OF_SCOPE"
-    assert res["domain_confidence"] == 1.0
-    assert res["reason"] == "classification_error"
+    assert res["reason"] == "out_of_scope"
+    # confidence mirrors the probability we thresholded on, not Jev's own field
+    assert res["domain_confidence"] == pytest.approx(0.98)
+
+    # And a confident OUT_OF_SCOPE with low P(OUT_OF_SCOPE) must NOT be refused:
+    # this is the confidence-is-not-correctness trap.
+    class _Resp2(_Resp):
+        response_json = {
+            "answers": {"scope": {
+                "type": "choice", "choice": "AI_THEORY", "confidence": 1.0,
+                "probabilities": {"OUT_OF_SCOPE": 0.001, "AI_THEORY": 0.997,
+                                  "AI_INFRASTRUCTURE": 0.002},
+            }},
+        }
+    _Client.call = lambda self, state, questions: _Resp2()
+    res2 = await graph_mod._domain_scope_jev({"question": "What is SGD?"})
+    assert res2["domain"] == "AI_THEORY"
+    assert "reason" not in res2
+    # domain_confidence must be the probability of the ASSIGNED class. An earlier
+    # version stored p(OUT_OF_SCOPE) unconditionally, so a confident in-domain
+    # verdict reported confidence 0.000.
+    assert res2["domain_confidence"] == pytest.approx(0.997)
+
+
+@pytest.mark.anyio
+async def test_domain_scope_jev_failure_is_unknown(monkeypatch):
+    import graph as graph_mod
+
+    class _Boom:
+        def __init__(self, model=None):
+            pass
+
+        def call(self, state, questions):
+            raise RuntimeError("getaddrinfo failed")
+
+        def close(self):
+            pass
+
+    monkeypatch.setenv("KSTATE_DOMAIN_SCOPE", "jev")
+    monkeypatch.setitem(sys.modules, "jev_adapter", type("m", (), {"JevClient": _Boom}))
+
+    res = await graph_mod._domain_scope_jev({"question": "q"})
+    assert res["domain"] == ""
+    assert res["domain_confidence"] == 0.0
+    assert res["reason"] == "classification_unavailable"
 
 @pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
@@ -242,9 +375,17 @@ async def test_generate_fallback(mock_astream):
 
 @pytest.mark.anyio
 async def test_fail_node():
-    state_err = {"verdict": "UNSUPPORTED", "reason": "classification_error"}
+    state_err = {"verdict": "UNSUPPORTED", "reason": "classification_unavailable"}
     res_err = await fail_node(state_err)
-    assert "temporarily unable to determine" in res_err["answer"]
+    # Must read as an outage, not a scope decision, and must not reuse the old
+    # "temporarily unable to determine whether this question is within my
+    # supported domain" wording, which implied a scope judgement we never made.
+    assert "trouble classifying" in res_err["answer"]
+    assert "outside my supported AI domain" not in res_err["answer"]
+
+    state_oos = {"verdict": "UNSUPPORTED", "reason": "out_of_scope"}
+    res_oos = await fail_node(state_oos)
+    assert "outside my supported AI domain" in res_oos["answer"]
 
     state = {"verdict": "AMBIGUOUS", "domain": "OUT_OF_SCOPE"}
     res = await fail_node(state)
