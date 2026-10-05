@@ -1,7 +1,9 @@
 import asyncio
 import logging
+import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional, Tuple
 
 import aiosqlite
@@ -52,6 +54,15 @@ _WEB_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) K-StateRAG/1
 _page_semaphore = asyncio.Semaphore(3)
 _search_cache: Dict[str, Tuple[float, List[Document]]] = {}
 
+# Dedicated executor for blocking web search, deliberately NOT the default one.
+# See _ddg_text: a hung DDGS search cannot be cancelled, so it must not be able to
+# occupy a slot that retrieval.py's hybrid_search depends on. Kept small so the
+# blast radius of a leak is 2 threads rather than the whole pool.
+_web_search_executor = ThreadPoolExecutor(
+    max_workers=max(1, int(os.getenv("KSTATE_WEB_SEARCH_WORKERS", "2"))),
+    thread_name_prefix="websearch",
+)
+
 
 def _cache_key(query: str, timelimit: str = "") -> str:
     """Cache key MUST include timelimit.
@@ -85,8 +96,28 @@ def _cache_set(query: str, docs: List[Document], timelimit: str = "") -> None:
 
 
 async def _ddg_text(query: str, max_results: int, timelimit: str, backend: str) -> List[dict]:
+    """Run a blocking DDGS search with a timeout that actually bounds the work.
+
+    DDGS is synchronous, so it must run in a thread - but `asyncio.wait_for`
+    cancels the AWAITABLE, not the thread. A hung search therefore used to consume
+    a slot in the SHARED default executor permanently. That pool is bounded
+    (min(32, cpu+4), which is 8 on a 4-core box) and retrieval.py calls
+    `asyncio.to_thread(hybrid_retriever.hybrid_search, q)` on EVERY query, so
+    enough hung searches - DDGS retries and backs off against a rate-limited
+    endpoint, so hangs are normal - would deadlock the whole RAG path behind a
+    "timed out" web search. Proven, not theorised:
+    evaluation/suite/web_timeout_design_probe.py exhausts the pool with 8 hangs
+    and shows a trivial to_thread call then timing out.
+
+    Two changes, both needed:
+      1. Give DDGS its own `timeout` so the blocking op is bounded at the source
+         instead of merely being abandoned.
+      2. Isolate the thread in a dedicated executor, so a leak can never reach
+         the shared pool that retrieval runs on. `wait_for` is kept only as an
+         outer bound.
+    """
     def _run() -> List[dict]:
-        with DDGS() as ddgs:
+        with DDGS(timeout=config.web_timeout_s) as ddgs:
             return list(
                 ddgs.text(
                     query,
@@ -95,9 +126,20 @@ async def _ddg_text(query: str, max_results: int, timelimit: str, backend: str) 
                     timelimit=timelimit or None,
                     max_results=max_results,
                     backend=backend,
+                    timeout=config.web_timeout_s,
                 )
             )
-    return await asyncio.wait_for(asyncio.to_thread(_run), timeout=config.web_timeout_s)
+
+    loop = asyncio.get_running_loop()
+    fut = loop.run_in_executor(_web_search_executor, _run)
+    try:
+        return await asyncio.wait_for(asyncio.shield(fut), timeout=config.web_timeout_s + 1)
+    except asyncio.TimeoutError:
+        # The thread cannot be killed. Abandon the future; at most
+        # `_web_search_executor.max_workers` slots can ever be held, and they are
+        # not the shared pool's slots.
+        fut.cancel()
+        raise
 
 
 _QUERY_STOPWORDS = frozenset(
