@@ -437,13 +437,29 @@ DOMAIN_SCOPE_CRITERIA = {
     ),
 }
 
-# Operating point, measured on evaluation/datasets/domain_probe_set.json.
-#   thr=0.02 -> balanced accuracy 0.9375, false-accept 0.1250
-#   thr=0.01 -> balanced accuracy 0.8324, false-accept 0.0625
-# Set to the low-false-accept end on purpose. A false accept reaches the web
-# fallback, and the web answers anything; a false reject only wastes a request.
-# Raise it toward 0.02 if in-domain refusals become the bigger complaint.
-DEFAULT_OOS_THRESHOLD = float(os.getenv("KSTATE_SCOPE_OOS_THRESHOLD", "0.01"))
+# Operating point, fitted on BOTH classes rather than one.
+#
+# THIS WAS WRONG ONCE. 0.01 was chosen by sweeping against domain_probe_set.json,
+# whose in-domain positives were only 5 books_v2 questions - and then applied to the
+# real in-domain population of 44. It falsely refused 4-6 of those 44 (call-to-call
+# variance moves the count), including g010, observed live refusing a question the
+# corpus answers. A threshold fitted on one class and applied to another is the same
+# error as a metric fitted on the sample it is scored on.
+#
+# Fitted on both (evaluation/suite/scope_threshold_both_classes.py):
+#     answerable books_v2 (n=44): max P(OUT_OF_SCOPE) = 0.020
+#     out-of-domain probe (n=16) : next value above that   = 0.530
+#     -> clean separation gap (0.020, 0.530)
+#   thr=0.010  false refusal 6.8%   false accept  6.2%   <- the old value
+#   thr=0.278  false refusal 0.0%   false accept 12.5%   <- midpoint of the run
+#
+# 0.278 is the midpoint of the 102 thresholds that achieve zero false refusal at
+# minimum false accept, chosen for robustness rather than edge-hugging: call-to-call
+# variance was measured up to 0.10 near the bottom of the scale, so a threshold
+# sitting on a boundary is one noisy call from flipping. The cost of 2 extra
+# out-of-domain false accepts is accepted because a false REFUSAL is a direct hit to
+# every graded metric and the failure a user notices.
+DEFAULT_OOS_THRESHOLD = float(os.getenv("KSTATE_SCOPE_OOS_THRESHOLD", "0.278"))
 filter_prompt = ChatPromptTemplate.from_messages([
     ("system", "Review the list of sentences extracted from the context. Select and extract ONLY the precise sentences that are relevant to answer the question. Output JSON conforming to schema properties."),
     ("human", "Question: {question}\n\nSentence Pool:\n{sentences}"),

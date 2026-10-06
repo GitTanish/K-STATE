@@ -25,11 +25,27 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import uuid
 from pathlib import Path
 
 from langchain_core.documents import Document
+
+ROOT = Path(__file__).resolve().parents[2]
+for extra in (ROOT, ROOT / "evaluation" / "suite"):
+    if str(extra) not in sys.path:
+        sys.path.insert(0, str(extra))
+
+# Imported HERE, after the sys.path setup above. run_forced_incorrect() references
+# `cfg.config` at module scope, so it needs a module-level binding - but placing
+# that import before the path insertion raises ModuleNotFoundError on `config`,
+# which is exactly the kind of thing that looks like "the script does nothing".
+#
+# The underlying reason stage 2 had "never completed" for hours was neither a network
+# hang nor the DDG thread leak: it was a missing import dying at the first line it
+# executed. Cost of that misdiagnosis: roughly four hours of wall clock.
+import config as cfg
 
 ROOT = Path(__file__).resolve().parents[2]
 for extra in (ROOT, ROOT / "evaluation" / "suite"):
@@ -130,7 +146,6 @@ def main() -> int:
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
 
-    import config as cfg
     from graph import app, build_initial_state, init_checkpointer
 
     ds = json.loads(
@@ -258,4 +273,14 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    # HARD EXIT. DDGS and trafilatura leave non-daemon threads alive, so the
+    # interpreter blocks at shutdown AFTER all work is complete and all results are
+    # written. Every wrapper therefore times out waiting for a process that has
+    # already finished, which is how a ~40s probe came to be logged as "taking 4
+    # hours" and got diagnosed twice as a network hang. The first diagnosis (a
+    # missing `cfg` import killing stage 2 on its first line) was also wrong.
+    # Flush explicitly, then leave without joining threads.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
