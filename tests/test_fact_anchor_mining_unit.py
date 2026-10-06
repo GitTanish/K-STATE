@@ -65,6 +65,65 @@ def test_score_chunk_keeps_legacy_priority_and_drops_weak_chunks():
     assert on_page["priority"] == 1
 
 
+def test_fact_anchor_page_contract_is_zero_based_and_holds_against_the_corpus():
+    """The implicit 0-based contract in enrich_chunk_ids_v2.py:96.
+
+    That line compares `doc.metadata["page"]` to `anchor["page"]` and raises on
+    mismatch, with NO direct test coverage - a defect recorded as D8 in
+    PROBLEM_LOG.md. It is a contract between two artifacts (books_v2 anchors and
+    chunks.pkl) that nothing pins, so a page-base change could silently turn every
+    anchor into a mismatch, or worse, a base change on one side only would still
+    "work" for the subset that happens to agree.
+
+    Pins two things:
+      1. the base is 0-based - a chunk stamped pp.444-448 carries page 443
+      2. every real books_v2 fact-anchor agrees with the chunk it points at
+    """
+    import json
+    import pickle
+    import re as _re
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    chunks_pkl = root / "chunks.pkl"
+    books_p = root / "evaluation" / "datasets" / "books_v2.json"
+    if not chunks_pkl.exists() or not books_p.exists():
+        pytest.skip("corpus or dataset not present")
+
+    with chunks_pkl.open("rb") as fh:
+        chunks = pickle.load(fh)
+    ds = json.loads(books_p.read_text(encoding="utf-8-sig"))
+
+    hdr = _re.compile(r"\|\s*pp\.(\d+)-(\d+)\s*\]")
+    n_checked = 0
+    for c in chunks:
+        m = hdr.search(c.page_content.split("\n", 1)[0])
+        if not m:
+            continue
+        assert c.metadata["page"] == int(m.group(1)) - 1, (
+            "page must be 0-based: printed %s -> index %s, got %s"
+            % (m.group(1), int(m.group(1)) - 1, c.metadata["page"]))
+        assert c.metadata["page_end"] == int(m.group(2)) - 1, (
+            "page_end must be 0-based too: printed %s -> index %s, got %s"
+            % (m.group(2), int(m.group(2)) - 1, c.metadata["page_end"]))
+        n_checked += 1
+    assert n_checked > 5000, "expected the full corpus to carry pp.A-B headers"
+
+    for q in ds["questions"]:
+        for group in q.get("fact_anchors") or []:
+            for a in group.get("anchors") or []:
+                pos = a.get("chunk_position")
+                if not isinstance(pos, int) or not (0 <= pos < len(chunks)):
+                    pytest.skip("anchor position out of range; corpus re-baked")
+                doc = chunks[pos]
+                # The exact comparison enrich_chunk_ids_v2.py:96 performs.
+                assert doc.metadata.get("page") == a.get("page"), (
+                    "%s: anchor page contract violated at position %s "
+                    "(chunk=%s anchor=%s). If this fires after a page-base change, "
+                    "the anchors and the corpus are on different bases."
+                    % (q["id"], pos, doc.metadata.get("page"), a.get("page")))
+
+
 @pytest.mark.parametrize("statement", [
     "L(q,theta) is a lower bound on ln p(X|theta)",
     "hard 1-of-K assignments r_nk",
