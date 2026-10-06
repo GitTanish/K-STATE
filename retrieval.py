@@ -102,9 +102,17 @@ def _chunk_markdown_pages(pdf_path: str, pages: List[Tuple[int, str]]) -> List[D
                 f"{piece}"
             )
             content = content.encode("utf-8", errors="ignore").decode("utf-8", "ignore")
+            # BOTH page keys are 0-based. `page_end` used to be stored as the raw
+            # 1-based `p_end` while `page` was converted, so the two disagreed by one
+            # and every chunk overstated its span by a page. Measured on the shipped
+            # index: 0 of 6,721 chunks had page == page_end, which is impossible for a
+            # single-page section, and the 525 chunks documented as single-page all
+            # claimed a two-page span. For a section printed pp.444-448 the correct
+            # 0-based range is 443..447, not 443..448. AUDIT_REPORT.md 3,
+            # EVALUATION.md 8.13 item 4.
             out.append(Document(
                 page_content=content,
-                metadata={"source": pdf_path, "page": p_start - 1, "page_end": p_end},
+                metadata={"source": pdf_path, "page": p_start - 1, "page_end": p_end - 1},
             ))
     return out
 

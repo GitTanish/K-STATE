@@ -115,49 +115,84 @@ Genuinely pinned, with locations: `final_prompt_style == "enumerate"`
 
 ---
 
-## 3. The one real open defect
+## 3. Mixed page bases — FIXED 2026-10-04
 
-### Mixed page bases inside a single metadata dict
+### Was: two conventions in one metadata dict
 
-`retrieval.py:107` writes `"page": p_start - 1` (0-based) **and**
-`"page_end": p_end` (1-based) — **two conventions in one dict**.
+`retrieval.py:107` wrote `"page": p_start - 1` (0-based) **and** `"page_end": p_end`
+(1-based). The evidence, from the pre-fix `chunks.pkl`:
 
-Evidence, from `chunks.pkl`:
+| Metric | Before | After |
+|---|---|---|
+| chunks where `page_end == page` (single-page) | **0** | **525** |
+| chunks where `page_end - page == 1` | 525 | 0 |
+| chunks where `page_end < page` (impossible) | 0 | 0 |
+| `pp.2-3` recorded as | page=1, page_end=3 → claims 3 pages | page=1, page_end=2 → 2 pages |
 
-| Metric | Value |
-|---|---|
-| chunks where `page_end - page == 1` | **525** |
-| chunks where `page_end - page == 0` | **0** |
+Zero chunks could have `page == page_end`, which is impossible for a single-page
+section. **Every chunk overstated its span by exactly one page.** The 525 that
+yielded delta exactly 1 were precisely the `pp.A-A` single-page chunks, and the
+corrected corpus now yields 525 chunks with `page == page_end` — an independent
+confirmation from a count this fix never referenced.
 
-If both fields shared a base, single-page chunks would yield delta 0. Instead 525
-chunks yield delta exactly 1 — only consistent with mixed bases. The 525 are
-precisely the `pp.A-A` single-page chunks.
+### The validator could not see it
 
-**Status update (2026-10-03).** The *blindness* is fixed — `88a89cf` split the
-`page_end <= page` guard into three single-base checks, and it now reports
-`page_error_count: 0` honestly. The *defect* is unchanged and still open.
+`verify_phase1_index.py` guarded with `page_end <= page`. Because the keys disagreed
+by one, that condition was **unsatisfiable for valid data**, so it never fired and
+the validator passed a corpus carrying the very defect it was meant to catch. The
+guard is now `page_end < page` in a single base, which can fire.
 
-**Still locked in by a passing test.**
-`tests/test_retrieval_unit.py:289-297`, named `test_pymupdf_page_number_is_one_based`,
-asserts in one body:
+### The test locked it in
 
-```python
-assert docs[0].metadata["page"] == 6      # 0-based
-assert docs[0].metadata["page_end"] == 7   # 1-based, same chunk
-assert "pp.7-7" in docs[0].page_content
-```
+`tests/test_retrieval_unit.py` asserted `page == 6` (correct, 0-based) **and**
+`page_end == 7` (the defect) in the same test body. Half of that test was pinning the
+bug. Now `page_end == 6`, plus a new invariant test that a section printed pp.7-9 is
+0-based 6..8 with span 2.
 
-Any re-bake that normalises `page_end` breaks lines 296 and 306.
+### Cost: none of the predicted cost
 
-**Fix shape (needs sign-off):** normalise both to 1-based at line 107 and update
-`test_retrieval_unit.py:296,306`, or keep both 0-based. Either way
-`enrich_chunk_ids_v2.py:96` (`doc.metadata["page"] != anchor["page"]`) is an
-*implicit* 0-based contract with no test coverage, and
-`neighbour_stitch_probe.py:51` / `promote_fact_anchors.py:144` inherit whatever
-is chosen. Re-baking would require re-mining anchors and re-validating all 140.
+This section previously predicted: *"Re-baking would require re-mining anchors and
+re-validating all 140."* **That was wrong, and the reason is worth recording.**
+`page_end` appears only in chunk metadata — never in `page_content`, never in
+`get_doc_hash` (which hashes `source | page | page_content`), and never in an anchor
+record (anchors store `page` and `chunk_position`). So the fix is **metadata-only**:
+
+| Artifact | Action | Why |
+|---|---|---|
+| `chunks.pkl` | rewritten | carries the corrected integer |
+| `faiss_index/index.pkl` | docstore metadata patched in place, 6,721/6,721 | the docstore holds metadata **copies**; leaving them stale would make the validator report a mismatch on a correct corpus |
+| `faiss_index/index.faiss` | **untouched** | vectors depend only on `page_content`, unchanged |
+| `bm25_index.pkl` | **untouched** | tokenises `page_content` only |
+| 140 anchors / `books_v2.json` / `fact_manifest.json` | **untouched** | store `page` and `chunk_position`, neither of which moved |
+
+Verified after promotion: chunk count 6,721; `page_content` sequence byte-identical;
+`page` unchanged everywhere; production docstore consistent with `chunks.pkl` across
+all 6,721 positions with 0 metadata and 0 content mismatches; 284 tests pass;
+retrieval unaffected.
+
+Preconditions were *proved before* promotion rather than assumed
+(`evaluation/suite/page_base_rebake_check.py`), and backups were written to
+`chunks.pkl.pre_pagebase` and `faiss_index/index.pkl.pre_pagebase` since these
+artifacts are gitignored.
+
+### The frozen alt corpus
+
+`chunks_alt.pkl` is the D-030 bake-off artifact and is deliberately **not** rebuilt,
+so its `page_end` values are still pre-fix. It has 0 single-page sections against
+production's 525. `verify_phase1_index.py` now *detects* this condition rather than
+reporting 73 out-of-range findings as if they were a code defect, and scopes its page
+checks accordingly. `body_geometry_identical` is still `true`, which is the point of
+that comparison.
+
+### Inherited contracts, unchanged
+
+`enrich_chunk_ids_v2.py:96` (`doc.metadata["page"] != anchor["page"]`) remains an
+implicit 0-based contract with no direct test coverage. `neighbour_stitch_probe.py:51`
+and `promote_fact_anchors.py:144` inherit the same convention. Keeping `page`
+0-based means none of them needed to change — which is why that option was chosen
+over normalising both keys to 1-based.
 
 ---
-
 ## 4. Verified clean
 
 **Knowledge base.** 6,721 chunks / 6,721 FAISS vectors (d=384) / 6,721 BM25 docs.

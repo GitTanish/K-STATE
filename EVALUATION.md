@@ -147,7 +147,7 @@ choosing to refuse is not a gate.
 | Dataset | `evaluation/datasets/books_v2.json` â€” 50 cases, **44 answerable / 6 unanswerable** |
 | Facts / anchors | 123 facts, **140 anchors** (127 positive, 13 negative-probe), **0 pending** |
 | Label set sha256 | `f101a7f7cb8d3cddaa023d4fcb62a2387b2f275ee324271d27f431c206e939c3` |
-| Index | 6,721 chunks; FAISS + BM25; one-based `pymupdf4m` page metadata |
+| Index | 6,721 chunks; FAISS + BM25; `pymupdf4llm` page metadata, both keys 0-based since 2026-10-04 |
 | Model | `aicredits:openai/gpt-4o-mini`, `--pace 0`, web disabled, stage cache disabled |
 | Judge | Jev `jev-latest`, arm-blind, one call per case, **separate provider** |
 | Tests | `pytest -q`, no ignores: **247 passed, 1 skipped** |
@@ -1114,15 +1114,27 @@ separators=["\n\n","\n",". "," "])` applied per section. Every piece is stamped
    sections have a `pp` span that varies across their chunks, so metadata carries
    a section-wide page range. **92.2% of chunks (6,196) span more than one page**
    and only the 525 single-page chunks have a precise page. This means the
-   mixed page/page_end base (§3 of `AUDIT_REPORT.md`) affects **every chunk**,
-   not a 525-chunk edge case — the page numbers attached to a chunk are a coarse
-   section span, and any citation derived from them is coarse too.
+   page-base defect affected **every chunk**, not a 525-chunk edge case — the page
+   numbers attached to a chunk are a coarse section span, and any citation derived
+   from them is coarse too.
+   **RESOLVED 2026-10-04: the mixed base is fixed, and it was a one-page error in
+   every chunk.** `page` was already 0-based; `page_end` was left 1-based, so a
+   section printed pp.444-448 was recorded as 443..448 and **overstated its span by
+   exactly one page**. Proof it was a bug and not a convention: **0 of 6,721 chunks
+   had `page == page_end`**, which is impossible for a single-page section, and the
+   525 chunks yielding delta exactly 1 were precisely the `pp.A-A` ones. Both keys
+   are 0-based now and exactly 525 chunks have `page == page_end` — a number the fix
+   never referenced, so it is independent confirmation. The cost was **metadata-only
+   and zero**: `page_end` appears in no `page_content`, in no `get_doc_hash` (which
+   hashes `source | page | page_content`), and in no anchor record, so there was no
+   re-embed, no BM25 rebuild and **no anchor re-mine**. See `AUDIT_REPORT.md` §3.
 
 **Verdict:** the heading-first design is sound and the golden-set numbers support
 it. The soft spots are zero overlap across section boundaries, duplicated header
 text in every chunk, 401 tiny fragments, and page metadata inherited from
-sections rather than measured per chunk. Items 3 and 4 change the cap decision in
-§8.11 and raise the priority of the page-base fix.
+sections rather than measured per chunk. **Item 4, the mixed page base, is now
+fixed** (§8.13 item 4 and `AUDIT_REPORT.md` §3) at zero cost — no re-embed, no
+anchor re-mine. Items 3 and 4 changed the cap decision in §8.11.
 
 > **CORRECTION 2026-10-04 (§8.16-8.17).** This section originally concluded that the
 > remaining loss "looks like an intrinsic limit" of 6,721 chunks over three

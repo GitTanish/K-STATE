@@ -293,8 +293,38 @@ def test_pymupdf_page_number_is_one_based(tmp_path):
         docs = build_chunks_pymupdf_md(str(tmp_path))
     assert len(docs) == 1
     assert docs[0].metadata["page"] == 6
-    assert docs[0].metadata["page_end"] == 7
+    # `page_end` used to be asserted as 7 here, which PINNED THE DEFECT: `page` was
+    # converted to 0-based while `page_end` was left 1-based, so a section printed on
+    # a single page claimed a two-page span. Both keys are 0-based now, so a
+    # single-page section has page_end == page.
+    assert docs[0].metadata["page_end"] == 6
+    assert docs[0].metadata["page_end"] == docs[0].metadata["page"]
     assert "pp.7-7" in docs[0].page_content
+
+
+def test_pymupdf_page_span_is_inclusive_and_zero_based(tmp_path):
+    """A section printed pp.7-9 is 0-based pages 6..8 - a span of 3, not 4.
+
+    This is the invariant that caught the mixed base: before the fix the span was
+    computed as page_end - page and every chunk overstated it by one page.
+    """
+    (tmp_path / "book1.pdf").write_bytes(b"pdf")
+    text = "# A\n" + ("body a " * 40)
+    # Body text must exist on EACH page: the sectioner advances cur_start/cur_end
+    # only on lines it actually sees, so empty pages do not extend the span. One
+    # heading only - a second heading would start a NEW section, and docs[0] would
+    # then correctly be a single-page section.
+    pages = [{"metadata": {"page_number": 7}, "text": text},
+             {"metadata": {"page_number": 8}, "text": "continued body on page eight " * 5},
+             {"metadata": {"page_number": 9}, "text": "continued body on page nine " * 5}]
+    with patch("pymupdf4llm.to_markdown", return_value=pages):
+        docs = build_chunks_pymupdf_md(str(tmp_path))
+    assert docs, "expected at least one chunk"
+    for d in docs:
+        pg, pe = d.metadata["page"], d.metadata["page_end"]
+        assert pg == 6, "printed page 7 is 0-based index 6"
+        assert pe == 8, "printed page 9 is 0-based index 8"
+        assert pe - pg == 2, "pp.7-9 spans 3 pages, so the 0-based span is 2"
 
 
 def test_pymupdf_legacy_page_key_is_supported(tmp_path):
@@ -303,7 +333,7 @@ def test_pymupdf_legacy_page_key_is_supported(tmp_path):
     with patch("pymupdf4llm.to_markdown", return_value=[{"metadata": {"page": 9}, "text": text}]):
         docs = build_chunks_pymupdf_md(str(tmp_path))
     assert docs[0].metadata["page"] == 8
-    assert docs[0].metadata["page_end"] == 9
+    assert docs[0].metadata["page_end"] == 8
 
 
 def test_pymupdf_missing_page_metadata_fails_closed(tmp_path):

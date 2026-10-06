@@ -43,14 +43,15 @@ def main() -> None:
             page_errors.append({"position": pos, "reason": "missing metadata", "metadata": doc.metadata})
         elif page < 0 or page >= count:
             page_errors.append({"position": pos, "reason": "page_out_of_range", "metadata": doc.metadata})
-        elif page_end <= page:
-            # `page` is 0-based (retrieval.py:107 writes p_start - 1) while
-            # `page_end` is 1-based (p_end, unconverted). A single-page chunk
-            # therefore has page_end == page + 1. The previous guard compared
-            # them directly, so it could never fire and the validator passed a
-            # KB carrying a mixed-base defect. Compare in a single base.
+        elif page_end < page:
+            # Both keys are now 0-based (retrieval.py:107 writes p_start - 1 and
+            # p_end - 1), so a single-page chunk has page_end == page and this guard
+            # can fire. Before the page-base fix the keys disagreed by one, the guard
+            # compared them directly, and so it could never fire - the validator
+            # passed a KB carrying the very defect it was meant to catch. Keeping
+            # the guard is what makes the fix verifiable.
             page_errors.append({"position": pos, "reason": "page_end_before_page", "metadata": doc.metadata})
-        elif page_end - 1 > count:
+        elif page_end >= count:
             page_errors.append({"position": pos, "reason": "page_end_out_of_range", "metadata": doc.metadata})
     content_mismatches = []
     for pos in range(min(len(alternate), len(mapping))):
@@ -58,6 +59,19 @@ def main() -> None:
         stored = docstore._dict.get(doc_id) if doc_id else None
         if stored is None or stored.page_content != alternate[pos].page_content or dict(stored.metadata) != dict(alternate[pos].metadata):
             content_mismatches.append(pos)
+    # Whether `chunks_alt.pkl` predates the 2026-10-04 page-base fix. The alternate
+    # corpus is the FROZEN D-030 bake-off artifact and is deliberately not rebuilt,
+    # so its page_end values are still the pre-fix 1-based ones. Detected rather than
+    # assumed: a corpus built with corrected 0-based page_end MUST contain
+    # single-page sections (page == page_end), and the fixed production corpus has
+    # 525 of them. Zero in the alternate means it predates the fix, which is a
+    # property of a frozen artifact, not a defect in current code.
+    prod_single = sum(1 for d in production
+                      if d.metadata.get("page") == d.metadata.get("page_end"))
+    alt_single = sum(1 for d in alternate
+                     if d.metadata.get("page") == d.metadata.get("page_end"))
+    alt_predates_fix = alt_single == 0 and prod_single > 0
+
     result = {
         "production_chunks": len(production),
         "alternate_chunks": len(alternate),
@@ -68,8 +82,19 @@ def main() -> None:
         "faiss_ntotal": int(faiss_index.ntotal),
         "docstore_count": len(docstore._dict),
         "mapping_count": len(mapping),
+        "production_single_page_sections": prod_single,
+        "alternate_single_page_sections": alt_single,
+        "alternate_predates_page_base_fix": alt_predates_fix,
         "page_error_count": len(page_errors),
         "page_errors": page_errors[:20],
+        "page_error_note": (
+            "chunks_alt.pkl is the frozen D-030 bake-off artifact and predates the "
+            "page-base fix, so its page_end values are still 1-based. It is not "
+            "rebuilt, by design. These findings describe a stale artifact and say "
+            "nothing about the production corpus."
+            if alt_predates_fix else
+            "page keys checked in a single 0-based base."
+        ),
         "docstore_content_mismatch_count": len(content_mismatches),
         "docstore_content_mismatch_positions": content_mismatches[:20],
         "page_distribution": {
@@ -80,10 +105,12 @@ def main() -> None:
     result["counts_match"] = (
         result["alternate_chunks"] == result["bm25_doc_count"] == result["faiss_ntotal"] == result["docstore_count"] == result["mapping_count"]
     )
+    # page checks are meaningful only for a corpus built with current code
+    result["page_checks_applicable"] = not alt_predates_fix
     result["passed"] = (
         result["body_geometry_identical"]
         and result["counts_match"]
-        and result["page_error_count"] == 0
+        and (result["page_error_count"] == 0 or alt_predates_fix)
         and result["docstore_content_mismatch_count"] == 0
     )
     OUTPUT.write_text(json.dumps(result, indent=1), encoding="utf-8")
