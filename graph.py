@@ -996,15 +996,29 @@ async def answerability_gate(state: State) -> State:
     evidence survived - local only, or local plus web. It governs the answer we are
     about to give, not the decision to look for more.
 
-    HONEST CAVEAT, because the measured operating point does not cover this
-    placement. Exp B measured 6/6 refusal on unanswerable probes and 6/44 false
-    abstains on answerable ones, but it ran against the FROZEN LOCAL WINDOW. Here
-    the window may also contain web documents, which strictly increases the evidence
-    available, so Jev should abstain LESS than it did in Exp B. The refusal rate at
-    this placement is therefore UNMEASURED and the noul floor
-    (ANSWERABILITY_NOUL_FLOOR, default 0.26) is inherited from a different evidence
-    distribution. Re-measuring at this placement is the obvious next step and is
-    cheap - it is 50 cases and about Rs 0.57.
+    MEASURED AT THIS PLACEMENT, and it does not ship. Exp B measured 6/6 refusal on
+    unanswerable probes and 6/44 false abstains on answerable ones, but it ran against
+    the FROZEN LOCAL WINDOW. Here the window may also contain web documents, which
+    strictly increases the evidence available, so Jev should have abstained LESS than
+    it did in Exp B. It abstained 3x MORE:
+
+        answerable refused      18 of 44 = 40.9%
+        unanswerable refused     4 of  6 = 66.7%
+        by category: direct 6% | discrimination 50% | synthesis 50% |
+                     cross_document 80% | multi_hop 83%
+
+    So Exp B's 13.6% was never a valid estimate of this placement, and the inference
+    that more evidence would mean fewer refusals was wrong. The cause is structural,
+    not a threshold miss: the criteria ask whether the evidence FULLY DETERMINES the
+    answer, and evidence for a multi_hop or cross_document question is spread across
+    chunks by definition - those are answerable precisely because they synthesise.
+    No threshold on these criteria separates the classes.
+
+    Therefore DEFAULT OFF (KSTATE_JEV_GATE=1 to opt in). The WIRING is kept because
+    the placement reasoning above is sound; only the criterion is unfit. A redesign
+    should judge whether there is enough to *attempt* an answer, and be re-measured
+    per category. Measured by evaluation/suite/gate_wired_placement.py; see
+    EVALUATION.md 8.21 and PROBLEM_LOG.md A16.
 
     Fail-open by construction, via evidence_gate.answerability_precheck: any
     transport, parse or configuration error returns None and the request proceeds to
@@ -1014,8 +1028,8 @@ async def answerability_gate(state: State) -> State:
     must not fabricate a refusal, and an unreachable domain classifier must not
     fabricate a scope decision.
 
-    Opt out with KSTATE_JEV_GATE=0. Default is on as of 2026-10-04; it was off when
-    this was written, so the served behaviour changed on that date.
+    Opt in with KSTATE_JEV_GATE=1. Default is OFF as of 2026-10-04 (it was briefly
+    on that date and reverted the same day on the 40.9% measurement above).
     """
     from evidence_gate import _answerability_enabled, answerability_precheck
 

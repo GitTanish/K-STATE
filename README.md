@@ -17,8 +17,8 @@ K-STATE is built on LangGraph and FastAPI to implement the Corrective RAG (CRAG)
 
 ## Key Architectural Features
 
-* **Decoupled Domain Gatekeeping**: Uses a 3-tier taxonomy (`AI_THEORY`, `AI_INFRASTRUCTURE`, `OUT_OF_SCOPE`) to reject non-technical queries at the gate before consuming expensive LLM/compute resources.
-* **Corrective RAG Pipeline**: Evaluates the relevance of retrieved chunks. If the retrieval is ambiguous, it autonomously rewrites the query and executes a targeted DuckDuckGo web search. If retrieval is incorrect, it refuses unhinged fallback generation and fails closed.
+* **Decoupled Domain Gatekeeping**: A Jev typed classifier scores `P(OUT_OF_SCOPE)` and refuses above a threshold (`0.278` by default). It judges the **subject matter** of the question, not the audience. Fails **closed** on classifier error — an unreachable classifier must never fabricate a scope decision.
+* **Corrective RAG Pipeline**: Evaluates the relevance of retrieved chunks. If the retrieval is ambiguous, it autonomously rewrites the query and executes a targeted DuckDuckGo web search. If retrieval is incorrect, local evidence is **discarded entirely** and the answer comes from web results only under a separate prompt — it does not mix judged-wrong local text into the answer.
 * **Fully Asynchronous Runtime**: Every stage—from vector lookups to third-party API invocations—is non-blocking. High-concurrency throughput is maintained via `asyncio`.
 * **Resilient Model Routing**: Features a thread-safe `ModelRouter` with:
   - **Key Rotation**: Automatic failover across multi-provider API keys.
@@ -36,14 +36,14 @@ K-STATE is built on LangGraph and FastAPI to implement the Corrective RAG (CRAG)
 The diagram below maps out exactly how requests flow from the initial gatekeeper down to unified generation or failure states:
 
 ```
-                   START
+START
                      │
              [check_domain_scope]
                      │
               route_by_domain()
                      ├──► (OUT_OF_SCOPE) ──► [fail] ──► END (Clean refusal)
                      │
-         (AI_THEORY / AI_INFRASTRUCTURE)
+           (IN_SCOPE: AI/ML subject matter)
                      │
                      ▼
                  [retrieve] (Hybrid local indexing & query-type classification)
@@ -62,9 +62,12 @@ The diagram below maps out exactly how requests flow from the initial gatekeeper
                      ▼                    │            │
               [rewrite_query]             │            │
                      │                    │            │
-               [web_search]               │            │
+                [web_search]               │            │
                      │                    │            │
                      └────────────────────┘            │
+                                          │            │
+                                          ▼            │
+                                   [answerability_gate] │  (off by default)
                                           │            │
                                           ▼            │
                                       [generate] ──────┴──► END (Unified resolution)
@@ -72,16 +75,18 @@ The diagram below maps out exactly how requests flow from the initial gatekeeper
 
 ### Flow Execution Breakdown
 
-1. **The Domain Firewall (`check_domain_scope` $\rightarrow$ `route_by_domain`)**  
-   The incoming question is immediately evaluated on a conceptual level. If the query falls out of scope, the graph short-circuits instantly to `fail` returning `verdict = "UNSUPPORTED"`.
+1. **The Domain Firewall (`check_domain_scope` → `route_by_domain`)**  
+   The incoming question is scored for out-of-scope probability by a Jev typed classifier before any retrieval or generation spend. Above `KSTATE_SCOPE_OOS_THRESHOLD` (default `0.278`) the graph short-circuits to `fail` with `verdict = "UNSUPPORTED"`. Set `KSTATE_DOMAIN_SCOPE=prompt` to A/B the older 4o-mini prompt classifier against it. On a 57-positive / 14-negative curated set this threshold gives **0% false refusal and 0% false accept** with ~4.6× headroom (`EVALUATION.md` §8.18, §8.22).
 2. **Local Hybrid Ingestion (`retrieve`)**  
    Valid AI queries trigger parallelized dense (`FAISS`) and sparse (`BM25`) local lookups. Complex questions are flagged here for the agentic decomposition loop downstream.
-3. **Evidence Assessment Matrix (`eval_each_doc` $\rightarrow$ `route_by_evaluation_verdict`)**  
+3. **Evidence Assessment Matrix (`eval_each_doc` → `route_by_evaluation_verdict`)**  
    Retrieved chunks are scored as a collective batch.
    - **High Density (`CORRECT`):** Bypasses the web entirely, filtering out noise in `refine` before generating.
    - **Partial Density (`AMBIGUOUS`):** Identifies gaps in local documentation, rewrites the query, and fires a targeted DuckDuckGo web search.
-   - **Zero Density (`INCORRECT`):** Triggers `rewrite_query` $\rightarrow$ `web_search` as a primary fallback mechanism to recover answers from live web context.
-4. **Unified Output Processing (`generate` / `fail`)**  
+   - **Zero Density (`INCORRECT`):** Triggers `rewrite_query` → `web_search`, discarding local evidence and answering from web context only.
+4. **Answerability Pre-check (`answerability_gate`)** — **off by default**
+   Wired between `refine` and `generate` so it judges the evidence actually about to be used, and never overrides the web rescue. Opt in with `KSTATE_JEV_GATE=1`. **It is off because it failed its own measurement**: at this placement it refused **40.9% of answerable cases** (83% of multi-hop). The wiring is retained because the placement is correct; the criterion is not. See `EVALUATION.md` §8.21 and `PROBLEM_LOG.md` A16.
+5. **Unified Output Processing (`generate` / `fail`)**  
    Every structural end-state funnels through a specific formatting node before hitting `END`, passing `thread_id` session identifiers across all API endpoints for state persistence.
 
 ---
@@ -96,7 +101,8 @@ the experiments behind each default.
 
 Dense retrieval finds semantic meaning; BM25 finds exact keyword matches. Results are merged using **Reciprocal Rank Fusion (RRF)**:
 $$RRF(d) = \sum_{m \in M} \frac{1}{k + r_m(d)}$$
-This preserves relative rankings without needing manual weight tuning.
+
+Fusion weights **were** tuned, against a published 4:1 dense:sparse prior that turns out to be **wrong for this corpus** — the measured optimum is 0.5/0.5, and the arms are close enough that 0.3 is a defensible secondary choice. The measured differences are small and n is limited, so this is reported as "0.5 is the optimum" and not as "4:1 is catastrophic" (`EVALUATION.md` §8.20).
 
 Verified properties of the shipped index:
 
@@ -118,11 +124,19 @@ Two correctness details that are easy to get wrong and are load-bearing here:
   caller can reintroduce the padding. Measured blast radius on the 50-question
   benchmark: **0 cases** — it is a robustness fix for low-overlap queries, not an
   eval-drift fix.
-- **Fusion is not the current bottleneck.** Decomposing the RRF margin for gold
-  anchors that lose the graded window found **0 of 4** had a dense rank inside
-  the window (mean dense rank 28.7). So the residual misses are dense-leg misses:
-  reweighting the legs or changing `rrf_k` cannot recover them. A stronger
-  embedding model is the only untried retrieval lever (`EVALUATION.md` §8.14).
+- **Fusion is not the current bottleneck, and neither is the embedding model.** Two
+  independent lines of evidence point past both:
+  - Decomposing the RRF margin for gold anchors that lose the graded window found
+    **0 of 4** had a dense rank inside the window (mean dense rank 28.7). The
+    residual misses are dense-leg misses, so reweighting the legs or changing
+    `rrf_k` cannot recover them (`EVALUATION.md` §8.14).
+  - What actually dominates is **multi-anchor co-occurrence**: of the questions with
+    two or more required anchors, **86% fail to have all their anchors retrieved
+    together**. Chunk geometry, overlap, fusion weighting, and parent-child expansion
+    were each measured and none moved it (§8.16–§8.17, §8.20).
+
+  Owner decision: the embedder stays `BAAI/bge-small-en-v1.5`. Swapping it is not on
+  the roadmap.
 
 ### 2. Multi-Turn Agentic Search Loop
 For complex questions K-State evaluates the context, identifies gaps, rewrites queries to search for missing information, and refines the accumulated context over multiple turns:
@@ -201,13 +215,24 @@ NVIDIA_NIM_BASE_URL=https://integrate.api.nvidia.com/v1
 MORPH_API_BASE_URL=https://api.morphllm.com/v1
 
 # Optional per-stage model overrides (provider:model format)
-STAGE_INTENT_MODEL=groq:qwen/qwen3.6-27b
-STAGE_QUERY_REWRITE_MODEL=groq:qwen/qwen3.6-27b
-STAGE_DOC_GRADING_MODEL=groq:qwen/qwen3.6-27b
-STAGE_REFINEMENT_MODEL=groq:qwen/qwen3.6-27b
-STAGE_FINAL_MODEL=groq:qwen/qwen3.6-27b
+STAGE_INTENT_MODEL=aicredits:openai/gpt-4o-mini
+STAGE_QUERY_REWRITE_MODEL=aicredits:openai/gpt-4o-mini
+STAGE_DOC_GRADING_MODEL=aicredits:openai/gpt-4o-mini
+STAGE_REFINEMENT_MODEL=aicredits:openai/gpt-4o-mini
+STAGE_FINAL_MODEL=aicredits:openai/gpt-4o-mini
 ```
-All stages default to `groq:qwen/qwen3.6-27b` with reasoning hidden (`reasoning_format="hidden"`). Qwen models get reasoning stripped; `gpt-oss` models automatically receive `reasoning_effort="low"`.
+All stages default to **`aicredits:openai/gpt-4o-mini`**. The earlier
+`groq:qwen/qwen3.6-27b` / `qwen3.8-27b` defaults were replaced on 2026-09-27: the
+whole evaluation had silently been running on one model, so per-stage overrides
+could not be distinguished from the default, and the Groq key was expired.
+
+Behaviour flags:
+```bash
+KSTATE_REFINE=1                    # sentence refinement (off: drops 20.2% of facts)
+KSTATE_DOMAIN_SCOPE=jev            # jev | prompt  (domain classifier)
+KSTATE_SCOPE_OOS_THRESHOLD=0.278   # refit on BOTH classes; do not reuse a one-class value
+KSTATE_JEV_GATE=1                  # answerability pre-check (off: measured 40.9% false refusal)
+```
 
 ### 3. Running the Engine
 - **Start the Production Server**:
@@ -305,7 +330,7 @@ Settings are declared in [config.py](config.py):
 
 Run the whole suite with no flags:
 ```bash
-pytest -q          # 247 passed, 1 skipped
+pytest -q          # 295 passed, 1 skipped
 ```
 
 `test_mistral_api.py` skips when `MISTRAL_API_KEY` is absent or rejected. It
@@ -326,11 +351,28 @@ retrieval/safety harness: current results, frozen provenance, reproduction
 commands with INR costs, the measurement rules the numbers depend on, ranked open
 items, and known traps.
 
-Headline state: 50-case golden set (44 answerable / 6 unanswerable), 123 facts,
-140 adjudicated anchors, 0 pending. Safety is solved — 6/6 unanswerable probes
-refused with no false refusals. Retrieval is strong (fact R@10 0.973) but answer
-correctness is insensitive to it (0.70–0.75 across every retrieval arm), and
-smaller than the blind judge's 0.079 repeat noise.
+Headline state (frozen baseline): 50-case golden set (44 answerable / 6
+unanswerable), 123 facts, 140 adjudicated anchors, 0 pending.
+
+| Measure | Value |
+|---|---|
+| Full-fact coverage | **0.5682** |
+| Macro coverage | **0.7652** |
+| CRAG answerable-only | **0.6932** |
+| Contradiction rate | **0.0000** |
+| Judge agreement | 0.9545 |
+
+Safety is settled and retrieval is **not** the bottleneck: 86% of multi-anchor
+questions fail to have all required anchors retrieved together, and answer
+correctness has been insensitive to every retrieval arm measured (0.70–0.75). The
+one open question that matters is whether retrieval metrics predict answer quality
+**at all** here — never computed, and both halves of it are already on disk
+(`PROBLEM_LOG.md` D1b).
+
+Do not read the old "6/6 unanswerable probes refused with no false refusals" line as
+a current safety claim: it came from the *answerability gate*, which at its wired
+placement refused **40.9% of answerable cases** and is therefore **off by default**
+(`EVALUATION.md` §8.21).
 
 End-to-end CRAG flow integration suite:
 ```bash
@@ -469,8 +511,27 @@ Programmatic hypothesis checks run on every invocation: `H1` BM25 holds within 2
 
 - Every answerable case anchors to a verbatim prose span (60–250 chars) located by direct page reading of the relevant textbook (`book1` Bishop, `book2` Goodfellow, `book3` Géron), with the computed paper index recorded.
 - Every unanswerable case's probe phrase is verified absent from the whole corpus, plus a related-but-insufficient passage is recorded so the negative label is testable.
-- The generator re-verifies **every** case against the raw PDFs before the dataset is written; a guarded validator (`evaluation/validate_dataset_v2.py`) re-checks structure, span presence, and probe-absence offline. The historical D-044 figures were 43/43 answerable spans and 7/7 absent probes; after the approved g083 reclassification, the current dataset is 44 answerable and 6 unanswerable and must be re-benchmarked.
+- The generator re-verifies **every** case against the raw PDFs before the dataset is written; a guarded validator (`evaluation/validate_dataset_v2.py`) re-checks structure, span presence, and probe-absence offline. Current dataset is **44 answerable and 6 unanswerable**; anchor mining is complete with 0 pending anchors.
 - Cases span six categories — direct retrieval, conceptual synthesis, cross-document, retrieval discrimination, multi-hop, and unanswerable — controlling for the exact failure modes CRAG is designed to route.
+
+Anchor-level retrieval over the 110 answerable facts (140 anchors), hybrid RRF, graded window of 12:
+
+| Outcome | Count |
+|---|---|
+| All anchors in top-12 | **82 / 110** |
+| Partial | 4 |
+| **Absent entirely** | **24** |
+
+Of those 24 absences, **11 are ranking** failures (anchor recovered deeper in the
+candidate pool) and **14 are recall** failures — the retriever never saw them at any
+depth. The distinction matters because only the second class is fixable by better
+ranking.
+
+Multi-anchor questions are the real failure mode: **86%** of questions requiring two
+or more anchors do not get all of them retrieved together, and 12 of the 14 multi-hop
+anchor failures are **cross-section** misses (each anchor individually present, but
+never co-present in one window). This is why single-anchor metrics overstate the
+system: an anchor metric that ignores co-occurrence reports these as successes.
 
 Offline retrieval scoring over the 43 answerable cases (hybrid RRF, k=10, zero LLM calls — `evaluation/suite/retrieval_metrics_v2.py`):
 
@@ -486,9 +547,11 @@ Offline retrieval scoring over the 43 answerable cases (hybrid RRF, k=10, zero L
 | **Chunk-grounded Recall@10** | **78.0% (32/41)** |
 | **Chunk-grounded MRR@10** | **0.504** |
 
-Reading it honestly: the same-book rows answer "did the right book surface" — they do **not** claim the exact evidence chunk was retrieved. Gold-hash lookup `chunk-grounded` rows (dataset stores gold chunk IDs/positions via `evaluation/suite/enrich_chunk_ids_v2.py`) answer the question CRAG actually routes on: *did the retriever return the chunk carrying the gold evidence*. The historical table above predates Phase 1; the current enriched index has 43/44 answerable anchors matched after g076 repair and g083 reclassification (g004 remains unmatched). Strong-hit and chunk-grounded metrics must be recomputed after the current adjudication before being compared with the new baseline. No case is silently dropped: unmatched cases remain listed with a recorded reason.
+Reading it honestly: the same-book rows answer "did the right book surface" — they do **not** claim the exact evidence chunk was retrieved. Gold-hash lookup `chunk-grounded` rows (dataset stores gold chunk IDs/positions via `evaluation/suite/enrich_chunk_ids_v2.py`) answer the question CRAG actually routes on: *did the retriever return the chunk carrying the gold evidence*. Anchor mining is complete and frozen; **superseded for ranking decisions by the anchor table above**, which covers all 110 answerable facts rather than a 41-case subset. No case is silently dropped: unmatched cases remain listed with a recorded reason.
 
-The 11 no-anchor cases were case-investigated (k=60 depth + section-tag + evidence-word overlap) and the retrieval evaluation is **frozen** at this configuration per the 2026-09-18 owner directive until the evaluator-benchmark rerun. Findings + freeze declaration: `evaluation/datasets/analysis_v2.md` §I and `evaluation/results/retrieval_investigation_2026-09-18.md`. Dominant failure mode is exact-chunk ranking (gold section recovered in top-10 for 7/9 matched cases), not topical retrieval failure; the one confirmed cross-document gap is g059 (Géron book3 never surfaces).
+The evaluation is **frozen** at this configuration per the 2026-09-18 owner directive. Findings + freeze declaration: `evaluation/datasets/analysis_v2.md` §I and `evaluation/results/retrieval_investigation_2026-09-18.md`. Dominant failure mode is exact-chunk ranking (gold section recovered in top-10 for 7/9 matched cases), not topical retrieval failure; the one confirmed cross-document gap is g059 (Géron book3 never surfaces).
+
+**Documents to read alongside this one:** [`EVALUATION.md`](EVALUATION.md) is the canonical experiment log, and [`PROBLEM_LOG.md`](PROBLEM_LOG.md) records production defects, my own harness errors, refuted hypotheses, and open items — including the ones this README deliberately does not present as solved.
 
 ### Runner UI
 The interactive query runner is served at `/ui` once the production server is up — same origin as the API, so no CORS surface. It sends authenticated POST requests through the same `/query/stream` endpoint and renders verdicts, stage transitions, and token streaming in real time. The three pipeline sliders (`upper_th`, `lower_th`, `max_turns`) are sent per request and override the server config for that call only; `max_turns` can tighten the agentic ceiling but never raise it above `config.max_agentic_turns`.

@@ -25,7 +25,7 @@ Last updated 2026-10-04. Suite at time of writing: **284 passed**.
 
 ---
 
-## A. Production defects — all FIXED
+## A. Production defects — all FIXED or REVERTED
 
 ### A1. `web_page_chars` was dead config
 **Symptom.** `config.web_page_chars = 1500` was passed into `_fetch_page_text`,
@@ -190,6 +190,131 @@ while passing a corpus carrying the defect it existed to catch.
 **Fix.** `225efd4`. `page_end == 6`, plus a new invariant test that pp.7-9 is
 0-based 6..8 with span 2.
 
+### A16. The answerability gate refused 40.9% of answerable questions
+**Symptom.** Shipping the Jev answerability gate was expected to add refusals, not
+remove half the answerable set.
+**Root cause.** A criterion measuring something orthogonal to the dataset's labels.
+The gate asks *"can the question be answered using ONLY this evidence"*. The
+evidence for a `multi_hop` or `cross_document` question is spread across chunks **by
+definition** — those are answerable precisely because they synthesise. So the gate
+correctly reports "not fully determined" on questions the dataset calls answerable,
+and the generator would have produced a partial-but-useful answer instead.
+
+**Measured at the wired placement**, all 50 `books_v2` cases
+(`evaluation/suite/gate_wired_placement.py`):
+
+| quantity | value |
+|---|---|
+| answerable refused | **18 of 44 = 40.9%** |
+| unanswerable refused | 4 of 6 = 66.7% |
+
+| category | refused |
+|---|---|
+| direct_retrieval | 1/17 = 6% |
+| retrieval_discrimination | 4/8 = 50% |
+| conceptual_synthesis | 4/8 = 50% |
+| cross_document | 4/5 = 80% |
+| multi_hop | 5/6 = 83% |
+
+**Why it looked shippable.** Exp B measured 6/44 = 13.6% on the **frozen local
+window**. The wired gate judges the final evidence set — local only for CORRECT,
+local **plus web** for AMBIGUOUS/INCORRECT. Strictly more evidence, so the rate
+should have been *lower*. It was 3× worse. The 13.6% number described a different
+configuration, and shipping on it would have been shipping on a number that did not
+apply.
+
+**Worse than the refusal rate.** The artifact records
+`refusals_that_silenced_web_rescue = 2` — two refusals landed where the web fallback
+had already produced corrective evidence. The gate did not merely withhold an answer,
+it discarded evidence that had already rescued the case. Its cost is therefore not
+bounded by the 40.9% figure.
+
+**Not a threshold problem.** The refusal rate is monotone in how much the answer
+spans chunks, which is the corpus's own taxonomy. No threshold on these criteria
+separates the classes; loosening them moves the line without fixing the mismatch.
+
+**Resolution.** `KSTATE_JEV_GATE` default back to `"0"`. The **wiring is kept** —
+placement between `refine` and `generate` is correct and is asserted by
+`test_answerability_gate_is_wired_between_refine_and_generate`. A redesign would
+need to judge "is there enough here to *attempt* an answer" rather than "does this
+window fully determine it", measured per category.
+**Verified by.** The 50-case run above; two existing tests have now caught the
+default changing twice, in both directions.
+
+### A17. The scope-gate threshold was fitted on one class and applied to another
+**Symptom.** `KSTATE_SCOPE_OOS_THRESHOLD=0.01` refused 4–6 of the 44 answerable
+questions, including `g010`, observed live refusing a question the corpus answers.
+**Root cause.** 0.01 came from sweeping `domain_probe_set.json`, whose in-domain
+positives were only **5** `books_v2` questions, then applied to the real in-domain
+population of **44**. The error is identical in shape to a metric fitted on the
+sample it is scored on (§8.19), wearing different clothes.
+**Fix.** `7db2184`. Refitted on both classes. After the relabelling and criteria fix
+below: 57 positives max `P(OUT_OF_SCOPE)=0.060` (`d022`), 14 negatives min `0.790`
+(`d020`), gap 13×, `thr=0.278` giving **0% false refusal and 0% false accept** with
+~4.6× headroom to the nearest positive and ~2.8× to the nearest negative. 0.278 is
+the midpoint of the run of thresholds achieving both zeros, not an edge. Measured
+call-to-call variance is up to 0.10, so neither margin can be crossed by noise.
+**Verified by.** `evaluation/suite/scope_threshold_both_classes.py`, with the
+authoritative final figures in
+`evaluation/results/scope_recheck_2026-10-04.json` (57 pos / 14 neg, 71 live
+requests). Note the earlier `scope_threshold_both_classes_2026-10-04.json` artifact
+carries the **pre-relabel** population (44 pos / 16 neg, chosen 0.288) and must not be
+cited for the final numbers.
+**Mechanism, precisely.** `g010` scored exactly `p_out=0.010`; against the old
+`thr=0.01` that is `>= 0.01`, so it was refused. It looked like a knife-edge but was
+never a modelling failure — just a threshold fitted on 5 positives applied to 44.
+
+### A18. The scope criteria had a gap, and two of my own labels were wrong
+**Symptom.** After the both-class refit cleared every false refusal, **12.5% false
+accept** remained, from two probes scoring near zero: `d022` ("apply a transformer to
+a pandas time series to denoise it", `p_out=0.0100`) and `d025` ("explain the attention
+mechanism to my five-year-old nephew", `p_out=0.0000`).
+
+**Two causes, both real.**
+1. **The criteria had a gap.** They never stated that the gate classifies **subject
+   matter**, and one entry actively pushed the wrong way: the `OUT_OF_SCOPE` list
+   named *"a time-series transform"* as a trap, which invites accepting *"apply a
+   transformer to a pandas time series"* — a different thing. Audience framing had no
+   guidance at all and fell through.
+2. **Both labels were mine and both were wrong.** `d022` and `d025` are labelled
+   out-of-domain but are ML subject matter. I had conflated *"sounds like software"*
+   with *"not machine learning"*.
+
+**Fix (`af73063`).** One sentence added — classify the subject, not the audience and
+not the practicality — plus both phrasings listed explicitly as IN_SCOPE. Both cases
+moved out→in, **retained** as hard positives, with the reasoning written into the
+dataset rather than the entries quietly deleted.
+
+**Confound.** The recheck artifact records the relabel and the criteria change side by
+side, so the final 0%/0% **cannot be attributed** between them. Both were needed.
+
+**Correction to an earlier draft of this entry.** It claimed both cases moved from
+~0.01 to ≥0.79 on the criteria change. That is false: in the final recheck
+`d022=0.060` and `d025=0.000`, still near zero, and *correctly* so — they are in-domain
+positives now, so a low score is the right answer and the false accepts are gone
+because they are no longer negatives. The `0.790` floor is `d020`, the weakest true
+negative. An earlier draft of this entry also said the false refusal was ~4-6 of 44
+"including g010"; g010 is a books_v2 case and was observed refusing **live**, at
+`p_out=0.010` against the old `thr=0.01` — a knife-edge, not a modelling failure.
+The opposite reading — that the gate should refuse practical/pedagogical phrasings —
+is defensible but is a different gate, to be argued for explicitly.
+
+### A19. The web smoke probe never took four hours
+**Symptom.** Logged as a multi-hour hang across several sessions, and diagnosed as a
+network hang each time. Both diagnoses were wrong.
+**Root cause — two independent faults.** (a) Stage 2 died on its **first executed
+line** with `NameError: cfg is not defined`, because `run_forced_incorrect()`
+references `cfg` at module scope while the import was local to `main()`; the fix
+then had to be placed *after* the `sys.path` insertion or `config` is unimportable.
+(b) Even after passing, the process **never exits** — DDGS and trafilatura leave
+non-daemon threads alive, so the interpreter blocks at shutdown with all work done
+and all results written. Every wrapper therefore timed out waiting on a process that
+had already finished.
+**Fix.** Module-level import placed after `sys.path`; hard exit (`flush`, then
+`os._exit`). **45.6 s, measured.**
+**Verified by.** The smoke now reports PASS with `fails: []` and terminates: both
+unanswerable probes refused, answerable control answered, no local evidence leaking
+into either forced-INCORRECT context, page cap held.
 ---
 
 ## B. Errors I made in my own harnesses — all FIXED
@@ -346,7 +471,9 @@ without knowing chunk-geometry research exists.
 
 | # | Item | Why it is open |
 |---|---|---|
-| **D1** | **F2 / Jev answerability gate not shipped** | Measured 6/6 refusal on all 50 cases at ₹0.57, but opt-in via `KSTATE_JEV_GATE=1` and **default off**. If the 6/6 refusal result is assumed live in the served system, it is not. |
+| **D1** | **Answerability gate needs redesign, not tuning** | Wired and measured (A16): **40.9% of answerable cases refused**, 83% of multi_hop. Off by default. A redesign must judge "is there enough to *attempt* an answer" and be re-measured **per category**. This is the largest open design question in the system. |
+| **D1b** | **Retrieval metric ↔ answer quality correlation has never been computed** | §8.5 *asserts* anchor recall does not predict answers. Three independent sources agree in principle (eRAG, UDCG, arXiv 2608.26379), but it is untested **here**. Both halves are already on disk — 44 per-case `fact_coverage` rows from `atomic_ctx20_corrective_full_2026-09-26.json`, and per-case retrieval metrics computable locally for ₹0. This number decides whether *any* retrieval work is worth doing, including the `neighbour1` lead. |
+| **D1c** | **All relevance labels are binary** | nDCG needs grades. Ours could be graded: anchor alone answers the question = 3, supports one hop = 2, tangential = 1. Given position bias (*Lost in the Middle*), *which* anchor is on top may matter more than whether it is present — and we cannot currently measure that. |
 | **D2** | **Embedding model swap** | The only untried retrieval lever after §8.14, §8.16 and §8.20 closed fusion, geometry and weighting. Deferred as core infrastructure — owner's call, and the call was to defer. |
 | **D3** | **Web path unverified end-to-end** | `web_path_smoke.py` stage 1 passes **vacuously** (B10). Stage 2 exists but has not completed a run. The `INCORRECT` merge fix is unit-tested, not smoke-tested. |
 | **D4** | **g073 doc-grading verdict** | "Answer is in the books but the retriever misses it → does it route to the web?" is verified on both sides — retrieval puts 1 of 3 gold anchors in the window (ranks 42, 7, None), and given `INCORRECT` the route fires with no local leak — but the **grading verdict in the middle** needs `DOC_GRADING`, which resolves to the halted aicredits provider. |

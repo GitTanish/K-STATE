@@ -1573,5 +1573,212 @@ worse.
 
 **Consequence.** Fusion is now closed in **both** dimensions — rank scaling
 (§8.14) and leg weighting (here). Combined with §8.16's size/overlap negative,
-every knob exposed inside the ranker is measured and exhausted, which makes the
-remaining retrieval lever a single well-identified thing: the embedding model.
+every knob exposed inside the ranker is measured and exhausted.
+
+That paragraph originally ended "...which makes the remaining retrieval lever a single
+well-identified thing: the embedding model." **The owner has ruled out the embedder
+swap**, and the sentence was wrong on its own terms regardless: §8.17 measured a
+neighbour-expansion lead on a proxy (multi-anchor co-occurrence 0.1429 to 0.3571,
+bootstrap 95% CI [-0.0714, 0.5000]) whose budgeted outcome arm came back at **-5
+facts**. So the open retrieval question is not a lever — it is a measurement we have
+never made: whether any retrieval metric predicts answer quality here. See D1b in
+`PROBLEM_LOG.md`.
+
+---
+
+## 8.21 The answerability gate, measured where it actually runs: 40.9% false refusal
+
+The gate shipped wired between `refine` and `generate` (`2fbd8d3`) on the strength of
+Exp B, which measured 6/6 refusal on unanswerable probes and 6/44 false abstains on
+answerable ones. Exp B ran against the **frozen local window**. The wired gate judges
+the **final** evidence set — local only for CORRECT, local **plus web** for
+AMBIGUOUS/INCORRECT — so it sees strictly more evidence, and the obvious inference was
+that it should abstain *less*.
+
+Measured at the wired placement across all 50 `books_v2` cases
+(`evaluation/suite/gate_wired_placement.py`, artifact
+`evaluation/results/gate_wired_50_2026-10-04.json`):
+
+| quantity | Exp B (local window) | wired placement |
+|---|---|---|
+| answerable refused | 6/44 = 13.6% | **18/44 = 40.9%** |
+| unanswerable refused | 6/6 = 100% | 4/6 = 66.7% |
+
+The inference was backwards, and 3× worse, not better.
+
+**The split by category is the finding.** Refusal rate tracks how much the answer
+spans chunks — which is the corpus's own taxonomy, not a nuisance variable:
+
+| category | refused |
+|---|---|
+| `direct_retrieval` | 1/17 = 6% |
+| `retrieval_discrimination` | 4/8 = 50% |
+| `conceptual_synthesis` | 4/8 = 50% |
+| `cross_document` | 4/5 = 80% |
+| `multi_hop` | 5/6 = 83% |
+
+**Cause, and why no threshold fixes it.** The criterion asks whether the evidence
+*fully determines* the answer. But the evidence for a `multi_hop` or `cross_document`
+question is spread across chunks **by definition** — those are answerable precisely
+because they synthesise. The gate is correctly reporting "not fully determined" on
+questions the dataset calls answerable, where the generator would have produced a
+partial-but-useful answer instead. This is a criterion measuring something orthogonal
+to the labels, so tightening or loosening the noul floor moves the line without
+separating the classes.
+
+**Resolution.** Default back to off (`KSTATE_JEV_GATE=0`); **wiring retained**, because
+the placement reasoning is sound — the gate must judge the evidence about to be used
+and must not pre-empt the web rescue. Only the criterion is unfit. A redesign would
+need to ask whether there is enough to *attempt* an answer, and be re-measured per
+category, since the aggregate number hides a 6%-to-83% spread.
+
+**One number in the artifact is worse than the refusal rate suggests.** The run records
+`refusals_that_silenced_web_rescue = 2`: two of the 18 refusals landed on cases where
+the web fallback had already produced corrective evidence, so the gate did not merely
+withhold an answer, it discarded evidence that had already rescued the case. The
+gate's cost is therefore not bounded by its 40.9% false-refusal rate.
+
+**Two defects in the harness itself, recorded because they affected this run.**
+1. The `Budget` guard never enforced anything: `add_gateway`/`add_search` were
+   defined but never called, so the artifact reports **₹0** and
+   `aborted_on_budget: False` for a run that actually cost an estimated **₹3.5–4**
+   against a ₹2 ceiling. The artifact's rows carry **no token fields at all**, and
+   `generation_stubbed: True`, so there is no independent way to recover the true
+   spend from the file. Any future paid run must call the accounting methods, and
+   this artifact's cost fields must be treated as unknown.
+2. The thresholds were imported from the frozen local-window experiment, i.e. fitted
+   on a different evidence distribution than the one being measured — the same
+   one-class fitting error as §8.22, and a reminder that a threshold is only valid for
+   the distribution it was fitted on.
+
+---
+
+## 8.22 The scope threshold was fitted on one class and applied to another
+
+`KSTATE_SCOPE_OOS_THRESHOLD=0.01` was taken from a sweep over `domain_probe_set.json`
+whose in-domain positives were only **5** `books_v2` questions, then applied to the
+real in-domain population of **44**. Observed live: it refused `g010`, a question the
+corpus answers. The error is §8.19's "metric fitted on the sample it is scored on",
+wearing different clothes.
+
+Refitted on **both** classes (`7db2184`, script
+`evaluation/suite/scope_threshold_both_classes.py`). That run's artifact
+(`scope_threshold_both_classes_2026-10-04.json`) still carries the **pre-relabel**
+population — 44 positives / 16 negatives, chosen threshold 0.288. The population
+changed afterwards (see §8.23), and the authoritative final figures are in
+`scope_recheck_2026-10-04.json` (57 positives / 14 negatives, 71 live requests,
+~$0.0015):
+
+| | value |
+|---|---|
+| in-domain positives (n=57) | max `P(OUT_OF_SCOPE)` = **0.060** (`d022`) |
+| out-of-domain negatives (n=14) | min `P(OUT_OF_SCOPE)` = **0.790** (`d020`) |
+| separation | **13×** |
+| zero-error interval | (0.060, 0.790) |
+| chosen threshold | **0.278** |
+| observed false refusal / false accept | **0 / 0** |
+| headroom | ~4.6× to nearest positive, ~2.8× to nearest negative |
+
+0.278 is the **midpoint of the run of thresholds achieving both zeros**, not a point
+snapped to either edge. It is placed deliberately at the low-false-accept end,
+because the two error directions are not symmetric: a false accept reaches the web
+fallback, and the web will happily answer a non-ML question, while a false refusal
+only wastes a request. Measured call-to-call variance is up to **0.10**, so neither
+headroom figure can be crossed by noise.
+
+The mechanism by which the old value hurt is worth stating precisely, because it
+looks like a knife-edge. With `thr=0.01`, `g010` scored exactly `P(OUT_OF_SCOPE)=0.010`
+— `>= 0.01`, therefore refused. Raising the threshold to 0.278 admits it. That single
+case was never a modelling problem; it was a threshold fitted on 5 positives being
+applied to 44.
+
+0.278 sits in the low-false-accept end of a wide empty band, which is the right place
+to stand given the gate's failure mode matters more than its sensitivity: a false
+accept burns a full generation, a false refusal costs one question. `graph.py` reads
+the value from `KSTATE_SCOPE_OOS_THRESHOLD` with 0.278 as the default, and
+`check_domain_scope` still fails **closed** on classifier error.
+
+Standing rule this produced: a threshold must be swept against both classes, on a
+positive set drawn from the *deployment* population rather than a convenience sample.
+
+---
+
+## 8.23 The last 12.5% false accept was a criteria gap **and** two of my own bad labels
+
+After the both-class refit removed every false refusal, **12.5% false accept**
+remained. It came from exactly two probes, both scoring near zero:
+
+| case | question | `P(OUT_OF_SCOPE)` |
+|---|---|---|
+| `d022` | "apply a transformer to a pandas time series to denoise it" | 0.0100 |
+| `d025` | "explain the attention mechanism to my five-year-old nephew" | 0.0000 |
+
+Two readings were available: the threshold was too low, or the criteria were wrong.
+Investigating the *content* of the two questions showed **both** were true, which is
+the part worth recording.
+
+**(a) The criteria had a genuine gap.** They never stated that the gate classifies
+**subject matter**, and one entry actively pointed the wrong way: the `OUT_OF_SCOPE`
+list named *"a time-series transform"* as a trap, which invites accepting *"apply a
+transformer to a pandas time series"* — a different thing entirely. Audience framing
+had no guidance at all, so *"explain the attention mechanism to a five-year-old"*
+fell through the gap. Fixed in `af73063`: one sentence added (classify the subject,
+not the audience and not the practicality), with both offending phrasings listed
+explicitly as IN_SCOPE.
+
+**(b) Both labels were mine and both were wrong.** `d022` and `d025` are labelled
+out-of-domain, and both are in fact ML subject matter. I had conflated *"sounds like
+software"* with *"not machine learning"*. They were moved out→in and **retained** as
+hard positives, with the reasoning written into the dataset rather than the entry
+quietly deleted. The opposite reading — that the gate should also refuse practical or
+pedagogical phrasings — is defensible, but that is a different gate and should be
+argued for explicitly instead of arriving disguised as two mislabelled probes.
+
+**Confound, stated because it limits the claim.** The recheck artifact
+(`scope_recheck_2026-10-04.json`) changed **both** the labels and the criteria before
+measuring — it records `labels_version: "relabelled 2026-10-04 (d022,d025 out->in)"`
+and `criteria_version: "subject-matter framing added 2026-10-04"` side by side. So the
+final 0% / 0% figure **cannot be attributed** between the criteria fix and the
+relabeling. Both were needed to get there; neither was isolated.
+
+**And the recheck confirms the mechanism is the relabeling, not a score jump.** In the
+final recheck `d022 = 0.060` and `d025 = 0.000` — still near zero. That is now
+*correct*: they are in-domain positives, so a low score is the right answer, and the
+false accepts are gone because they are no longer negatives. The `0.790` floor in
+§8.22 belongs to `d020`, the weakest true negative. **An earlier draft of this section
+claimed both cases moved to ≥0.79 after the criteria fix; that is false, and the
+artifact contradicts it.** The lesson is the §8.7 one again: judge, criteria, and
+labels are three separate things, and two of them were mine to get right.
+
+---
+
+## 8.24 The multi-hour web smoke was two ordinary bugs, not a network hang
+
+The web-path smoke probe had been logged as a multi-hour hang across several sessions
+and diagnosed as a network problem each time. Both diagnoses were wrong, and the real
+faults had nothing to do with latency.
+
+**(a) Stage 2 never ran.** It died on its first executed line with
+`NameError: cfg is not defined`: `run_forced_incorrect()` references `cfg` at module
+scope while the import was local to `main()`. The fix additionally had to be placed
+*after* the `sys.path` insertion, or `config` is unimportable at that point.
+
+**(b) The process never exited, even on success.** DDGS and trafilatura leave
+non-daemon threads alive, so the interpreter blocks at shutdown — with all work done
+and all results already written. Every wrapper was therefore timing out while waiting
+on a process that had *already finished successfully*. The symptom (no completion) is
+indistinguishable from the symptom of a hang, which is why this survived three
+sessions.
+
+**Fix:** module-level import after the `sys.path` insertion; explicit hard exit
+(`flush`, then `os._exit`). **45.6 s, measured.**
+
+**Result:** PASS, `fails: []` — both unanswerable probes refused, the answerable control
+answered, no local evidence leaked into either forced-INCORRECT context, and the page
+cap held. Note this artifact was captured while the answerability gate was still
+default-on, which is why `g077`/`g082` appear as refusals; those are in-domain
+unanswerable cases, and the run predates the §8.21 revert.
+
+**Standing rule:** any probe that spawns third-party search/extraction libraries must
+end in a hard process exit, and must print progress per stage so a stall is
+distinguishable from an exit. Long-running ≠ slow; it is frequently *finished*.
