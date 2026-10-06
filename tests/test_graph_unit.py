@@ -73,6 +73,105 @@ async def test_check_domain_scope(mock_ainvoke, monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_answerability_gate_abstains_before_generation(monkeypatch):
+    """The gate must be able to refuse, and must refuse BEFORE generate runs."""
+    import graph as graph_mod
+
+    calls = {"precheck": 0}
+
+    async def _fake_precheck(question, docs):
+        calls["precheck"] += 1
+        return {"decision": "ABSTAIN", "reason": "evidence insufficient (noul=0.02)"}
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.answerability_precheck", _fake_precheck)
+
+    state = {"question": "q", "refined_context": "chunk one\n\nchunk two",
+             "verdict": "CORRECT"}
+    res = await graph_mod.answerability_gate(state)
+
+    assert calls["precheck"] == 1, "gate must actually call the judge"
+    assert res["verdict"] == "UNSUPPORTED"
+    assert "insufficient_evidence" in res["reason"]
+    assert "reliably" in res["answer"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("judge_returns", [None, {"decision": "PASS"}])
+async def test_answerability_gate_fails_open(monkeypatch, judge_returns):
+    """None (judge unreachable) and PASS must both fall through untouched.
+
+    Fail-OPEN here is deliberate and is the mirror image of check_domain_scope's
+    fail-CLOSED: an unreachable judge must not fabricate a refusal, and an
+    unreachable domain classifier must not fabricate a scope decision.
+    """
+    import graph as graph_mod
+
+    async def _fake_precheck(question, docs):
+        return judge_returns
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.answerability_precheck", _fake_precheck)
+
+    state = {"question": "q", "refined_context": "evidence here", "verdict": "CORRECT"}
+    res = await graph_mod.answerability_gate(state)
+    assert res.get("reason") is None
+    assert "answer" not in res
+
+
+@pytest.mark.anyio
+async def test_answerability_gate_respects_opt_out(monkeypatch):
+    import graph as graph_mod
+
+    async def _boom(question, docs):
+        raise AssertionError("judge must not be called when the gate is off")
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "0")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: False)
+    monkeypatch.setattr("evidence_gate.answerability_precheck", _boom)
+
+    state = {"question": "q", "refined_context": "evidence", "verdict": "CORRECT"}
+    res = await graph_mod.answerability_gate(state)
+    assert res.get("reason") is None
+
+
+@pytest.mark.anyio
+async def test_answerability_gate_skips_empty_context(monkeypatch):
+    """No evidence means generate()'s existing no-context path owns it."""
+    import graph as graph_mod
+
+    async def _boom(question, docs):
+        raise AssertionError("must not judge an empty context")
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.answerability_precheck", _boom)
+
+    res = await graph_mod.answerability_gate({"question": "q", "refined_context": "   "})
+    assert "answer" not in res
+
+
+def test_answerability_gate_is_wired_between_refine_and_generate():
+    """Placement is a decision, so it is pinned.
+
+    The gate must NOT sit before route_by_evaluation_verdict: CRAG routes
+    insufficient-local-evidence to the WEB, while the gate refuses on the same
+    trigger, so gating first would delete the web rescue that EVALUATION.md 8.6
+    measured as recovering 14 of 26 missing facts.
+    """
+    import graph as graph_mod
+
+    g = graph_mod.build_graph().get_graph()
+    edges = {(e[0], e[1]) for e in g.edges}
+    assert ("refine", "answerability_gate") in edges
+    assert ("answerability_gate", "generate") in edges
+    assert ("refine", "generate") not in edges, "gate must be on the path, not bypassable"
+    assert ("generate", "__end__") in edges, "generate must still terminate the graph"
+
+
+@pytest.mark.anyio
 @patch("graph.router.ainvoke_prompt")
 async def test_check_domain_scope_failure_is_not_a_scope_decision(mock_ainvoke, monkeypatch):
     """A transient classifier error must NOT masquerade as an out-of-scope refusal.

@@ -180,8 +180,18 @@ def decide(report: FactSupportReport, facts: list[str]) -> dict[str, Any]:
 
 
 def _answerability_enabled() -> bool:
-    """Jev answerability pre-check is opt-in via KSTATE_JEV_GATE=1."""
-    return os.getenv("KSTATE_JEV_GATE", "0") == "1"
+    """Jev answerability pre-check. ON by default since 2026-10-04; opt out with
+    KSTATE_JEV_GATE=0.
+
+    This shipped on 2026-10-04, which changed served behaviour: previously the flag
+    defaulted to "0" and `evidence_gate.gate()` was called only by an evaluation
+    script, so no production request ever saw it. Note that the 6/6 refusal result it
+    was measured on came from the FROZEN LOCAL WINDOW, while the wired gate judges the
+    final evidence set, which may include web documents - strictly more evidence, so
+    the refusal rate at the wired placement is expected to be LOWER than 6/6 and has
+    not been re-measured. See graph.answerability_gate for the placement rationale.
+    """
+    return os.getenv("KSTATE_JEV_GATE", "1") == "1"
 
 
 def _jev_client():

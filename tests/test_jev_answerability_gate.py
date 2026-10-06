@@ -49,10 +49,21 @@ def _docs():
     return [Document(page_content="[book1 | section: **X** | pp.1-2]\nevidence")]
 
 
-# --- the pre-check is opt-in -------------------------------------------------
+# --- default flipped ON 2026-10-04, opt OUT ---------------------------------
+#
+# This test previously asserted the gate was OFF by default, which was the correct
+# contract while the gate was measured but unwired. It is now wired into the request
+# path between `refine` and `generate`, so the default flipped to on and the opt-out
+# direction reversed. Flipping a default SHOULD break the test that pinned it - that
+# is the test doing its job, not a regression to be silenced.
 
-def test_jev_gate_is_off_by_default(monkeypatch):
+def test_jev_gate_is_on_by_default(monkeypatch):
     monkeypatch.delenv("KSTATE_JEV_GATE", raising=False)
+    assert evidence_gate._answerability_enabled() is True
+
+
+def test_jev_gate_can_be_opted_out(monkeypatch):
+    monkeypatch.setenv("KSTATE_JEV_GATE", "0")
     assert evidence_gate._answerability_enabled() is False
 
 

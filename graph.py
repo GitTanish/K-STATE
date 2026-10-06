@@ -949,6 +949,69 @@ async def refine(state: State, config: RunnableConfig) -> State:
     return {**state, "refined_context": refined or "\n".join(strips).strip()[: settings.max_refined_chars]}
 
 
+async def answerability_gate(state: State) -> State:
+    """Jev answerability pre-check on the FINAL evidence set.
+
+    PLACEMENT IS THE WHOLE DECISION, and it is forced by a conflict between two
+    mechanisms that both fire on "local evidence is insufficient":
+
+      * CRAG routing says the answer is not here, so go SEARCH THE WEB.
+      * The F2 answerability gate says the evidence is insufficient, so REFUSE.
+
+    Wiring this before `route_by_evaluation_verdict` would refuse instead of
+    searching, deleting the web rescue that EVALUATION.md 8.6 measured as
+    recovering 14 of 26 missing facts. So the gate runs AFTER routing, on whatever
+    evidence survived - local only, or local plus web. It governs the answer we are
+    about to give, not the decision to look for more.
+
+    HONEST CAVEAT, because the measured operating point does not cover this
+    placement. Exp B measured 6/6 refusal on unanswerable probes and 6/44 false
+    abstains on answerable ones, but it ran against the FROZEN LOCAL WINDOW. Here
+    the window may also contain web documents, which strictly increases the evidence
+    available, so Jev should abstain LESS than it did in Exp B. The refusal rate at
+    this placement is therefore UNMEASURED and the noul floor
+    (ANSWERABILITY_NOUL_FLOOR, default 0.26) is inherited from a different evidence
+    distribution. Re-measuring at this placement is the obvious next step and is
+    cheap - it is 50 cases and about Rs 0.57.
+
+    Fail-open by construction, via evidence_gate.answerability_precheck: any
+    transport, parse or configuration error returns None and the request proceeds to
+    generation. A gate that silently stops refusing because its judge was
+    unreachable would be worse than no gate, and the same reasoning that keeps
+    check_domain_scope fail-CLOSED keeps this one fail-OPEN: an unreachable judge
+    must not fabricate a refusal, and an unreachable domain classifier must not
+    fabricate a scope decision.
+
+    Opt out with KSTATE_JEV_GATE=0. Default is on as of 2026-10-04; it was off when
+    this was written, so the served behaviour changed on that date.
+    """
+    from evidence_gate import _answerability_enabled, answerability_precheck
+
+    if not _answerability_enabled():
+        return state
+
+    question = state.get("question", "")
+    refined = state.get("refined_context", "") or ""
+    if not refined.strip():
+        return state  # nothing to judge; generate() already handles the empty case
+
+    # Judge the evidence the answer will actually be written from, split back into
+    # document-sized units so the judge sees the same shape it saw in Exp B.
+    docs = [Document(page_content=part, metadata={"source": "refined"})
+            for part in refined.split("\n\n") if part.strip()]
+
+    verdict = await answerability_precheck(question, docs)
+    if not verdict or verdict.get("decision") != "ABSTAIN":
+        return state
+
+    logger.info("Answerability gate abstained: %s", verdict.get("reason"))
+    return {**state,
+            "verdict": "UNSUPPORTED",
+            "reason": f"insufficient_evidence: {verdict.get('reason', '')[:180]}",
+            "answer": ("I don't have enough supporting evidence in the sources to "
+                       "answer that reliably.")}
+
+
 async def generate(state: State, config: RunnableConfig) -> State:
     from config import config as settings
 
@@ -1081,6 +1144,7 @@ def build_graph():
     g.add_node("rewrite_query", rewrite_query_node)
     g.add_node("web_search", web_search)
     g.add_node("refine", refine)
+    g.add_node("answerability_gate", answerability_gate)
     g.add_node("generate", generate)
     g.add_node("fail", fail_node)
 
@@ -1134,9 +1198,13 @@ def build_graph():
     # 5. Data Extraction Extension Pathways
     g.add_edge("rewrite_query", "web_search")
     g.add_edge("web_search", "refine")
-    g.add_edge("refine", "generate")
+    # The gate sits BETWEEN refine and generate, not before CRAG routing: it judges
+    # the final evidence set (local, or local plus web) and therefore governs the
+    # answer we are about to give, while leaving the web rescue free to run first.
+    g.add_edge("refine", "answerability_gate")
     
     # 5. Safe System Enclosures Funneling through Unified Outputs
+    g.add_edge("answerability_gate", "generate")
     g.add_edge("generate", END)
     g.add_edge("fail", END)
 
