@@ -234,7 +234,7 @@ def bake_chunks(pdf_path: str, pages, chunk_size: int, chunk_overlap: int,
             content = content.encode("utf-8", errors="ignore").decode("utf-8", "ignore")
             out.append(Document(
                 page_content=content,
-                metadata={"source": pdf_path, "page": p_start - 1, "page_end": p_end},
+                metadata={"source": pdf_path, "page": p_start - 1, "page_end": p_end - 1},
             ))
         prev_tail = _norm(body)[-carry:].strip() if carry else ""
     return out
