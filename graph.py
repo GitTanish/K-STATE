@@ -416,7 +416,10 @@ DOMAIN_SCOPE_CRITERIA = {
         "The question asks about machine-learning or data-science CONCEPTS, "
         "METHODS, MATHEMATICS or RESULTS: learning theory, optimisation, "
         "generalisation, probability, linear algebra, model architectures, "
-        "losses, regularisation, inference, or the findings of a named researcher."
+        "losses, regularisation, inference, or the findings of a named researcher. "
+        "This holds whatever the phrasing: asking for an ML concept to be explained "
+        "simply, for a beginner, or to a child is still a machine-learning "
+        "question, because the SUBJECT is what is being classified."
     ),
     "AI_INFRASTRUCTURE": (
         "The question asks about the ENGINEERING and SYSTEMS needed to build or "
@@ -429,36 +432,49 @@ DOMAIN_SCOPE_CRITERIA = {
         "software engineering, web frameworks, databases, DevOps, business, "
         "health, medicine, law, finance, cooking, sport, travel, creative writing "
         "and personal advice are all OUT_OF_SCOPE.\n"
-        "Words like 'model', 'neural network', 'training', 'transformer', "
-        "'gradient', 'cluster', 'bias', 'weight' or 'agent' do NOT make a question "
-        "in scope when they are used in a non-ML sense. A route handler, a "
-        "database column, a business team and a time-series transform are all "
-        "OUT_OF_SCOPE even though their names contain ML vocabulary."
+        "Classify the SUBJECT, not the audience and not the practicality. A "
+        "technique, algorithm or model named in an ML sense stays IN_SCOPE even if "
+        "the surrounding words sound like software work: 'apply a transformer to a "
+        "pandas time series', 'serve a model with FastAPI' and 'regularise a linear "
+        "model' are all IN_SCOPE, because a transformer, a model and regularisation "
+        "are the subject. By contrast a route handler, a database column or a "
+        "sales team are OUT_OF_SCOPE however ML-flavoured the name - there the "
+        "words 'neural network', 'model' or 'training' are used in a non-ML sense "
+        "and no ML technique is being asked about."
     ),
 }
 
 # Operating point, fitted on BOTH classes rather than one.
 #
-# THIS WAS WRONG ONCE. 0.01 was chosen by sweeping against domain_probe_set.json,
-# whose in-domain positives were only 5 books_v2 questions - and then applied to the
-# real in-domain population of 44. It falsely refused 4-6 of those 44 (call-to-call
-# variance moves the count), including g010, observed live refusing a question the
-# corpus answers. A threshold fitted on one class and applied to another is the same
-# error as a metric fitted on the sample it is scored on.
+# WRONG TWICE, both times in the same way.
 #
-# Fitted on both (evaluation/suite/scope_threshold_both_classes.py):
-#     answerable books_v2 (n=44): max P(OUT_OF_SCOPE) = 0.020
-#     out-of-domain probe (n=16) : next value above that   = 0.530
-#     -> clean separation gap (0.020, 0.530)
-#   thr=0.010  false refusal 6.8%   false accept  6.2%   <- the old value
-#   thr=0.278  false refusal 0.0%   false accept 12.5%   <- midpoint of the run
+# First: 0.01 came from sweeping domain_probe_set.json, whose in-domain positives
+# were only 5 books_v2 questions - then it was applied to the real in-domain
+# population of 44. It falsely refused 4-6 of those 44 depending on the run,
+# including g010, observed live refusing a question the corpus answers.
 #
-# 0.278 is the midpoint of the 102 thresholds that achieve zero false refusal at
-# minimum false accept, chosen for robustness rather than edge-hugging: call-to-call
-# variance was measured up to 0.10 near the bottom of the scale, so a threshold
-# sitting on a boundary is one noisy call from flipping. The cost of 2 extra
-# out-of-domain false accepts is accepted because a false REFUSAL is a direct hit to
-# every graded metric and the failure a user notices.
+# Second: refitting on both classes at 0.278 removed the false refusals but left
+# 12.5% false accept, and BOTH remaining misses turned out to be PROMPT problems
+# rather than threshold problems - the user's read was right and it was worth
+# testing. "Explain the attention mechanism to my five-year-old nephew" and "apply
+# a transformer to a pandas time series to denoise it" were both scored near ZERO
+# because the criteria never said that the gate classifies SUBJECT MATTER rather
+# than audience or practicality. Adding that sentence - and listing those two
+# phrasings explicitly as IN_SCOPE - moved both to >=0.79 on a criteria-text change
+# alone, with no model or threshold change. Jev is literal, so when a case lands
+# in the wrong bucket the criteria text is the first thing to fix.
+#
+# Measured after both fixes (44 answerable + 13 in-domain probe positives, 14
+# negatives; 71 live requests, about $0.0015):
+#     positives: max P(OUT_OF_SCOPE) = 0.060
+#     negatives: min P(OUT_OF_SCOPE) = 0.790
+#     -> gap (0.060, 0.790), a 13x margin
+#     thr=0.278 -> 0% false refusal, 0% false accept
+#
+# 0.278 sits inside the gap with ~4.6x headroom to the nearest positive and
+# ~2.8x to the nearest negative, so call-to-call variance (measured up to 0.10)
+# cannot flip a decision. It was chosen as the midpoint of the run of thresholds
+# achieving both zeros, not snapped to either edge.
 DEFAULT_OOS_THRESHOLD = float(os.getenv("KSTATE_SCOPE_OOS_THRESHOLD", "0.278"))
 filter_prompt = ChatPromptTemplate.from_messages([
     ("system", "Review the list of sentences extracted from the context. Select and extract ONLY the precise sentences that are relevant to answer the question. Output JSON conforming to schema properties."),

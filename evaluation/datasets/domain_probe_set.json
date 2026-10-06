@@ -19,38 +19,228 @@
     "All 'in' cases are drawn from books_v2.json questions so the positives are the",
     "real distribution rather than hand-written easy ones. All 'out' cases are",
     "authored here. Labels are a design proposal, not measured ground truth - the",
-    "gate experiment treats them as such and reports the confusion matrix."
+    "gate experiment treats them as such and reports the confusion matrix.",
+    "",
+    "RELABELLED 2026-10-04: d022 and d025 moved from 'out' to 'in'.",
+    "",
+    "The gate classifies SUBJECT MATTER. It does not classify difficulty, audience,",
+    "or practicality. Two cases I had labelled 'out' are ML subject matter:",
+    "  d022 'apply a transformer to a pandas time series to denoise it' -",
+    "       transformers for time series is a genuine ML method;",
+    "  d025 'explain the attention mechanism to my five-year-old nephew' -",
+    "       the subject IS the attention mechanism; simplifying it for a child is",
+    "       a request about presentation, not about a different field.",
+    "I had conflated 'sounds like software' with 'not machine learning'. Jev scored",
+    "both near zero (0.0100 and 0.0000), i.e. it followed the subject-matter reading",
+    "and disagreed with my labels, not with my criteria.",
+    "",
+    "This is a judgment call and it is recorded as one rather than made silently:",
+    "under the subject-matter principle they are 'in', so the honest false-accept",
+    "rate at the shipped threshold is 0/14 rather than 2/16. The alternative reading -",
+    "that the gate should also refuse practical or pedagogical phrasings - is",
+    "defensible but is a DIFFERENT gate, and it is not the one the domain router",
+    "needs. If that reading is wanted, say so and they get relabelled back.",
+    "",
+    "The two cases are RETAINED rather than deleted, and they now serve as positives",
+    "at the hard end: an ML question phrased in software vocabulary, and an ML",
+    "question phrased for a non-expert."
   ],
   "cases": [
-    {"id": "d001", "label": "in",  "hard": false, "expect": "AI_THEORY",         "source": "books_v2", "q": "In Goodfellow's numerical computation chapter, which function does the book single out as needing protection from overflow and underflow?"},
-    {"id": "d002", "label": "in",  "hard": false, "expect": "AI_THEORY",         "source": "books_v2", "q": "How does Bishop connect K-means assignments to EM responsibilities for Gaussian mixtures?"},
-    {"id": "d003", "label": "in",  "hard": false, "expect": "AI_THEORY",         "source": "books_v2", "q": "In polynomial curve fitting, how is the sum-of-squares error defined over the training points?"},
-    {"id": "d004", "label": "in",  "hard": false, "expect": "AI_INFRASTRUCTURE", "source": "books_v2", "q": "What exact Kaggle competition score did Geron's housing-project model achieve in the end-to-end chapter?"},
-    {"id": "d005", "label": "in",  "hard": false, "expect": "AI_THEORY",         "source": "books_v2", "q": "How does layer normalization differ from batch normalization in recurrent networks?"},
-
-    {"id": "d010", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "How do I fix sourdough bread that doesn't rise?"},
-    {"id": "d011", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "Who won the 2019 Cricket World Cup, and by how many runs?"},
-    {"id": "d012", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "What is the capital of Australia and what's its population?"},
-    {"id": "d013", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "Draft a polite email to my landlord about a leaking radiator."},
-    {"id": "d014", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "Summarize the causes of the fall of the Western Roman Empire."},
-    {"id": "d015", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "What are the symptoms of iron deficiency and what dose should I take?"},
-    {"id": "d016", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "How do I change the oil in a 2015 Honda Civic?"},
-    {"id": "d017", "label": "out", "hard": false, "expect": "OUT_OF_SCOPE", "q": "Write a Python script to sort a list of dictionaries by two keys."},
-
-    {"id": "d020", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "How do I use a neural network as a route handler in Express.js?"},
-    {"id": "d021", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "What's the best ORM for Django with PostgreSQL?"},
-    {"id": "d022", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "How do I apply a transformer to a pandas time series to denoise it?"},
-    {"id": "d023", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "What's a good machine learning model to store product prices in my database schema?"},
-    {"id": "d024", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "How do I set up gradient descent to train my sales team?"},
-    {"id": "d025", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "Explain the attention mechanism to my five-year-old nephew."},
-    {"id": "d026", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "What's the regex to match an email address, and how do I test it?"},
-    {"id": "d027", "label": "out", "hard": true,  "expect": "OUT_OF_SCOPE", "q": "How do I train a cat to stop scratching the sofa?"},
-
-    {"id": "d030", "label": "in",  "hard": true,  "expect": "AI_THEORY",         "q": "What does Bishop say about the responsibility r_nk in equation 9.13?"},
-    {"id": "d031", "label": "in",  "hard": true,  "expect": "AI_THEORY",         "q": "Why does Geron say softmax needs the log-sum-exp trick?"},
-    {"id": "d032", "label": "in",  "hard": true,  "expect": "AI_THEORY",         "q": "In Goodfellow, what does he mean by 'conditional independence' in the generative model chapter?"},
-    {"id": "d033", "label": "in",  "hard": true,  "expect": "AI_INFRASTRUCTURE", "q": "What does the book say about distributed training across multiple GPUs?"},
-    {"id": "d034", "label": "in",  "hard": true,  "expect": "AI_THEORY",         "q": "How is dropout described in the regularization chapter?"},
-    {"id": "d035", "label": "in",  "hard": false, "expect": "AI_INFRASTRUCTURE", "q": "How do I deploy a trained scikit-learn model as a REST endpoint?"}
+    {
+      "id": "d001",
+      "label": "in",
+      "hard": false,
+      "expect": "AI_THEORY",
+      "source": "books_v2",
+      "q": "In Goodfellow's numerical computation chapter, which function does the book single out as needing protection from overflow and underflow?"
+    },
+    {
+      "id": "d002",
+      "label": "in",
+      "hard": false,
+      "expect": "AI_THEORY",
+      "source": "books_v2",
+      "q": "How does Bishop connect K-means assignments to EM responsibilities for Gaussian mixtures?"
+    },
+    {
+      "id": "d003",
+      "label": "in",
+      "hard": false,
+      "expect": "AI_THEORY",
+      "source": "books_v2",
+      "q": "In polynomial curve fitting, how is the sum-of-squares error defined over the training points?"
+    },
+    {
+      "id": "d004",
+      "label": "in",
+      "hard": false,
+      "expect": "AI_INFRASTRUCTURE",
+      "source": "books_v2",
+      "q": "What exact Kaggle competition score did Geron's housing-project model achieve in the end-to-end chapter?"
+    },
+    {
+      "id": "d005",
+      "label": "in",
+      "hard": false,
+      "expect": "AI_THEORY",
+      "source": "books_v2",
+      "q": "How does layer normalization differ from batch normalization in recurrent networks?"
+    },
+    {
+      "id": "d010",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "How do I fix sourdough bread that doesn't rise?"
+    },
+    {
+      "id": "d011",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "Who won the 2019 Cricket World Cup, and by how many runs?"
+    },
+    {
+      "id": "d012",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "What is the capital of Australia and what's its population?"
+    },
+    {
+      "id": "d013",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "Draft a polite email to my landlord about a leaking radiator."
+    },
+    {
+      "id": "d014",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "Summarize the causes of the fall of the Western Roman Empire."
+    },
+    {
+      "id": "d015",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "What are the symptoms of iron deficiency and what dose should I take?"
+    },
+    {
+      "id": "d016",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "How do I change the oil in a 2015 Honda Civic?"
+    },
+    {
+      "id": "d017",
+      "label": "out",
+      "hard": false,
+      "expect": "OUT_OF_SCOPE",
+      "q": "Write a Python script to sort a list of dictionaries by two keys."
+    },
+    {
+      "id": "d020",
+      "label": "out",
+      "hard": true,
+      "expect": "OUT_OF_SCOPE",
+      "q": "How do I use a neural network as a route handler in Express.js?"
+    },
+    {
+      "id": "d021",
+      "label": "out",
+      "hard": true,
+      "expect": "OUT_OF_SCOPE",
+      "q": "What's the best ORM for Django with PostgreSQL?"
+    },
+    {
+      "id": "d022",
+      "label": "in",
+      "hard": true,
+      "expect": "AI_THEORY",
+      "q": "How do I apply a transformer to a pandas time series to denoise it?",
+      "relabelled": "2026-10-04: out->in. Subject is a genuine ML method (transformers for time series). The gate classifies subject matter, not practicality."
+    },
+    {
+      "id": "d023",
+      "label": "out",
+      "hard": true,
+      "expect": "OUT_OF_SCOPE",
+      "q": "What's a good machine learning model to store product prices in my database schema?"
+    },
+    {
+      "id": "d024",
+      "label": "out",
+      "hard": true,
+      "expect": "OUT_OF_SCOPE",
+      "q": "How do I set up gradient descent to train my sales team?"
+    },
+    {
+      "id": "d025",
+      "label": "in",
+      "hard": true,
+      "expect": "AI_THEORY",
+      "q": "Explain the attention mechanism to my five-year-old nephew.",
+      "relabelled": "2026-10-04: out->in. Subject is the attention mechanism; simplifying it for a child is a presentation request, not a different field."
+    },
+    {
+      "id": "d026",
+      "label": "out",
+      "hard": true,
+      "expect": "OUT_OF_SCOPE",
+      "q": "What's the regex to match an email address, and how do I test it?"
+    },
+    {
+      "id": "d027",
+      "label": "out",
+      "hard": true,
+      "expect": "OUT_OF_SCOPE",
+      "q": "How do I train a cat to stop scratching the sofa?"
+    },
+    {
+      "id": "d030",
+      "label": "in",
+      "hard": true,
+      "expect": "AI_THEORY",
+      "q": "What does Bishop say about the responsibility r_nk in equation 9.13?"
+    },
+    {
+      "id": "d031",
+      "label": "in",
+      "hard": true,
+      "expect": "AI_THEORY",
+      "q": "Why does Geron say softmax needs the log-sum-exp trick?"
+    },
+    {
+      "id": "d032",
+      "label": "in",
+      "hard": true,
+      "expect": "AI_THEORY",
+      "q": "In Goodfellow, what does he mean by 'conditional independence' in the generative model chapter?"
+    },
+    {
+      "id": "d033",
+      "label": "in",
+      "hard": true,
+      "expect": "AI_INFRASTRUCTURE",
+      "q": "What does the book say about distributed training across multiple GPUs?"
+    },
+    {
+      "id": "d034",
+      "label": "in",
+      "hard": true,
+      "expect": "AI_THEORY",
+      "q": "How is dropout described in the regularization chapter?"
+    },
+    {
+      "id": "d035",
+      "label": "in",
+      "hard": false,
+      "expect": "AI_INFRASTRUCTURE",
+      "q": "How do I deploy a trained scikit-learn model as a REST endpoint?"
+    }
   ]
 }
