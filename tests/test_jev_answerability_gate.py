@@ -57,14 +57,18 @@ def _docs():
 # direction reversed. Flipping a default SHOULD break the test that pinned it - that
 # is the test doing its job, not a regression to be silenced.
 
-def test_jev_gate_is_on_by_default(monkeypatch):
+def test_jev_gate_is_off_by_default(monkeypatch):
+    # Flipped ON on 2026-10-04, then flipped BACK OFF the same day after measuring
+    # 40.9% false refusal (18 of 44 answerable) at the wired placement - 83% of
+    # multi_hop and 80% of cross_document cases refused. See the docstring on
+    # _answerability_enabled. Both flips broke this test, which is the test working.
     monkeypatch.delenv("KSTATE_JEV_GATE", raising=False)
-    assert evidence_gate._answerability_enabled() is True
-
-
-def test_jev_gate_can_be_opted_out(monkeypatch):
-    monkeypatch.setenv("KSTATE_JEV_GATE", "0")
     assert evidence_gate._answerability_enabled() is False
+
+
+def test_jev_gate_can_be_opted_in(monkeypatch):
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    assert evidence_gate._answerability_enabled() is True
 
 
 def test_jev_gate_enabled_by_env(monkeypatch):

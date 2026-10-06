@@ -180,18 +180,41 @@ def decide(report: FactSupportReport, facts: list[str]) -> dict[str, Any]:
 
 
 def _answerability_enabled() -> bool:
-    """Jev answerability pre-check. ON by default since 2026-10-04; opt out with
-    KSTATE_JEV_GATE=0.
+    """Jev answerability pre-check. OFF by default, opt IN with KSTATE_JEV_GATE=1.
 
-    This shipped on 2026-10-04, which changed served behaviour: previously the flag
-    defaulted to "0" and `evidence_gate.gate()` was called only by an evaluation
-    script, so no production request ever saw it. Note that the 6/6 refusal result it
-    was measured on came from the FROZEN LOCAL WINDOW, while the wired gate judges the
-    final evidence set, which may include web documents - strictly more evidence, so
-    the refusal rate at the wired placement is expected to be LOWER than 6/6 and has
-    not been re-measured. See graph.answerability_gate for the placement rationale.
+    SHIPPED ON 2026-10-04, MEASURED, AND TURNED BACK OFF THE SAME DAY.
+
+    Wiring it between `refine` and `generate` was correct and the wiring is kept.
+    The DEFAULT is the problem. Measured over all 50 books_v2 cases at the wired
+    placement (evaluation/suite/gate_wired_placement.py):
+
+        18 of 44 answerable cases REFUSED  -> 40.9% false refusal
+         4 of  6 unanswerable cases refused -> 66.7% true refusal
+
+    Exp B had measured 6/44 (13.6%) on the FROZEN LOCAL WINDOW, which is why the
+    gate looked safe to ship. At the wired placement it refuses almost everything
+    except direct retrieval:
+
+        direct_retrieval          1/17 =  6%
+        retrieval_discrimination  4/8  = 50%
+        conceptual_synthesis      4/8  = 50%
+        cross_document            4/5  = 80%
+        multi_hop                 5/6  = 83%
+
+    That is not a threshold that needs tuning. The gate asks "can the question be
+    answered using ONLY this evidence", and the evidence for a multi_hop or
+    cross_document question is spread across chunks BY DEFINITION - those are
+    answerable precisely because they synthesise. The criterion is measuring
+    something orthogonal to what `answerability: answerable` means in this dataset,
+    so no threshold on the current criteria separates the two classes; loosening
+    them would move the line without fixing the mismatch.
+
+    A redesign would have to judge "is there enough here to ATTEMPT an answer"
+    rather than "does this window fully determine it", and would have to be
+    re-measured per category. That is a real piece of work with a real budget, so
+    the honest state today is: wired, measured, found wrong, OFF.
     """
-    return os.getenv("KSTATE_JEV_GATE", "1") == "1"
+    return os.getenv("KSTATE_JEV_GATE", "0") == "1"
 
 
 def _jev_client():
