@@ -1,5 +1,8 @@
 import os
+import pickle
+import re
 import sys
+from pathlib import Path
 from unittest.mock import patch, MagicMock, AsyncMock
 import pytest
 import asyncio
@@ -325,6 +328,87 @@ def test_pymupdf_page_span_is_inclusive_and_zero_based(tmp_path):
         assert pg == 6, "printed page 7 is 0-based index 6"
         assert pe == 8, "printed page 9 is 0-based index 8"
         assert pe - pg == 2, "pp.7-9 spans 3 pages, so the 0-based span is 2"
+
+
+# --- citation rendering -------------------------------------------------
+#
+# The page-base fix changed the field that feeds every citation a user could ever
+# see, and nothing in the suite covered that path: retrieval was provably
+# bit-identical after the fix, which means the suite would have been equally green
+# with the bug present. These tests pin the rendering invariant directly.
+#
+# The invariant: the page range STAMPED IN THE CHUNK HEADER (`pp.A-B`, which is
+# what a human cites) must equal the page metadata CONVERTED TO PRINTED PAGES.
+# Consumers convert with `metadata['page'] + 1` (evaluation/metrics.py:14,
+# benchmark_retrieval.py:101, retriever_ablation.py, retrieval_metrics*.py), so a
+# one-base error anywhere makes a citation point at the wrong page while retrieval
+# looks perfectly healthy.
+
+_HEADER_PAGES = re.compile(r"\|\s*pp\.(\d+)-(\d+)\s*\]")
+
+
+def printed_page_range(doc) -> tuple:
+    """What a citation would show, derived the way every consumer derives it."""
+    return doc.metadata.get("page", -1) + 1, doc.metadata.get("page_end", -1) + 1
+
+
+def test_citation_page_matches_the_stamped_header(tmp_path):
+    """Single-page section: header pp.7-7 must render as page 7, not 6 or 8."""
+    (tmp_path / "book1.pdf").write_bytes(b"pdf")
+    text = "# Section\n" + ("body " * 40)
+    with patch("pymupdf4llm.to_markdown", return_value=[{"metadata": {"page_number": 7}, "text": text}]):
+        docs = build_chunks_pymupdf_md(str(tmp_path))
+    assert docs
+    for d in docs:
+        m = _HEADER_PAGES.search(d.page_content.split("\n", 1)[0])
+        assert m, "chunk must carry a pp.A-B header for a citation to resolve"
+        want = (int(m.group(1)), int(m.group(2)))
+        assert printed_page_range(d) == want, (
+            "citation would show %s but the chunk is stamped pp.%d-%d"
+            % (printed_page_range(d), want[0], want[1]))
+
+
+def test_citation_page_matches_header_for_multipage_section(tmp_path):
+    (tmp_path / "book1.pdf").write_bytes(b"pdf")
+    text = "# A\n" + ("body a " * 40)
+    pages = [{"metadata": {"page_number": 7}, "text": text},
+             {"metadata": {"page_number": 8}, "text": "body on eight " * 10},
+             {"metadata": {"page_number": 9}, "text": "body on nine " * 10}]
+    with patch("pymupdf4llm.to_markdown", return_value=pages):
+        docs = build_chunks_pymupdf_md(str(tmp_path))
+    assert docs
+    for d in docs:
+        m = _HEADER_PAGES.search(d.page_content.split("\n", 1)[0])
+        assert m
+        assert printed_page_range(d) == (int(m.group(1)), int(m.group(2)))
+
+
+def test_citation_invariant_holds_across_the_shipped_corpus():
+    """Integration check against chunks.pkl, if the artifact is present.
+
+    This is the assertion that the earlier suite could not make. It reads the real
+    corpus rather than a fixture, so it would have caught the mixed base on every
+    chunk instead of leaving it to a manual audit.
+    """
+    p = Path(__file__).resolve().parent.parent / "chunks.pkl"
+    if not p.exists():
+        pytest.skip("chunks.pkl not built; run the ingest pipeline first")
+    with p.open("rb") as fh:
+        chunks = pickle.load(fh)
+    assert chunks, "corpus is empty"
+
+    bad = []
+    for i, d in enumerate(chunks):
+        m = _HEADER_PAGES.search(d.page_content.split("\n", 1)[0])
+        if not m:
+            continue
+        want = (int(m.group(1)), int(m.group(2)))
+        got = printed_page_range(d)
+        if got != want:
+            bad.append({"pos": i, "rendered": got, "stamped": want})
+    assert not bad, (
+        "%d of %d chunks would render a citation pointing at the wrong page, e.g. %s"
+        % (len(bad), len(chunks), bad[:3]))
 
 
 def test_pymupdf_legacy_page_key_is_supported(tmp_path):
