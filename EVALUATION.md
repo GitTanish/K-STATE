@@ -302,6 +302,12 @@ answer side.
    alternative reader models all scored 0/4 on absence. Additive stage, so the
    0.2 baseline stays comparable. Investigate g055 first (the single grader-side
    miss).
+   **UPDATE (§8.18): the scope gate is no longer 4o-mini.** It runs on Jev
+   (`KSTATE_DOMAIN_SCOPE=jev`), which beats deterministic corpus similarity
+   (0.9375 vs 0.8750 balanced) and halves false-accept on adversarial
+   ML-vocabulary questions (0.25 vs 0.50). The old path lied on failure; fixed in
+   `0447787`. 4o-mini is retained behind `=prompt` but **remains unmeasured**
+   because the aicredits key is halted by owner decision.
 2. **Retrieval is now the largest remaining loss: 13 of 44 answerable cases have
    evidence outside the graded window.** Five of Exp B's six false abstains are
    this, not gate error. Only ~2 of 13 dropped-anchor facts are reachable by
@@ -314,6 +320,18 @@ answer side.
    inside the window (mean dense rank 28.7), so fusion weighting cannot rescue
    them — the dense leg misses first. Per-leg weights and `rrf_k` are refuted
    as levers; a stronger embedding model is the only untried one.
+   **UPDATE (§8.16-8.17): the retrieval loss is now better characterised, and
+   neither size nor overlap is the lever.** Zero overlap reproduces at **68.7%**
+   and is **93.7% boundary-caused**, so `chunk_overlap` structurally cannot reach
+   it. Chunk size is *model*-dependent (arXiv 2505.21700) and we were tuning a
+   512-token encoder. 800 chars is strictly worse and breaks gold spans.
+   Parent-child +/-1 expansion lifts multi-anchor co-location 0.1429 -> 0.3571
+   within budget, but that is **n=14 with a 95% CI of [-0.071, +0.500] straddling
+   zero** (§8.19), on a proxy metric, and it contradicts Arm 2's fleet-scale -5 on
+   the outcome. Treat as a lead needing an outcome run, not a default.
+   **NEW (§8.16): dense:BM25 4:1 fusion weighting is untested.** We refuted
+   `rrf_k`, which is not the same lever; arXiv 2504.19754 and Anthropic's cookbook
+   both use 4:1 and we use unweighted 1:1.
 3. **Ship `no-refine` + `enumerate`. It is the best arm and the cheapest.**
    0.8352 macro and 0.6591 full coverage against the frozen reference's 0.7708
    and 0.4545, at INR 2.97 versus 3.86 (Â§8.9). Full coverage goes 45% â†’ 66% of
@@ -1105,6 +1123,270 @@ it. The soft spots are zero overlap across section boundaries, duplicated header
 text in every chunk, 401 tiny fragments, and page metadata inherited from
 sections rather than measured per chunk. Items 3 and 4 change the cap decision in
 §8.11 and raise the priority of the page-base fix.
+
+> **CORRECTION 2026-10-04 (§8.16-8.17).** This section originally concluded that the
+> remaining loss "looks like an intrinsic limit" of 6,721 chunks over three
+> textbooks. That was wrong, and wrong for an embarrassing reason: it was written
+> without knowing that chunk-geometry research exists. Two things were measured
+> afterwards that contradict it directly.
+>
+> 1. **The zero-overlap figure was never a fixed property - it was reproduced and
+>    decomposed.** 4,617 of 6,718 adjacent pairs (68.7%) share zero context, which
+>    independently reproduces the 67% asserted above. The decomposition is the new
+>    part: **1,195 of 1,275 section-boundary pairs (93.7%) share zero**, versus
+>    68.7% overall. So the problem is overwhelmingly boundary-caused, which is why
+>    `chunk_overlap` cannot reach it - `split_text` restarts per section.
+> 2. **Parent-child expansion does move multi-anchor co-location**, 0.1429 ->
+>    0.3571, when budget-capped at +/-1 chunk. That is the metric §8.11 identified
+>    as the dominant loss. Whether it converts to answer quality is still open and
+>    is contradicted by Arm 2 (§8.17).
+>
+> So: not an intrinsic limit, but not yet a fix either. The honest position is that
+> the *size/overlap* axis is exhausted (§8.16) and the *expansion* axis is a lead
+> awaiting an outcome measurement (§8.17).
+
+### 8.16 Chunk geometry: the size/overlap axis is exhausted
+
+Recorded 2026-10-04. Local only, Rs 0, no API spend.
+Script: `evaluation/suite/chunk_geometry_sweep.py`;
+result: `evaluation/results/chunk_geometry_sweep_2026-10-04.json`.
+
+**Why this was run at all.** `chunk_size=1000 / chunk_overlap=150` was never chosen.
+`git log -S` shows both arrived in one multi-feature commit (`501270b`, "qwen
+migration, calibrated evaluator, md ingestion cutover, persistence, token
+streaming") with no sweep, ablation or recorded rationale. The overlap is the tell:
+the legacy pypdf path used 1000/**200** (the LangChain tutorial default), and the
+pymupdf_md rewrite copied the 1000 and wrote 150 fresh. Two unrelated numbers from
+two sources. The only chunking evidence in the project (D-030, pymupdf_md vs pypdf)
+varied the backend with size held constant, so it says nothing about size.
+
+**Method, and the two controls that make it trustworthy.** Decision rules were
+written into the module docstring *before* any result was computed. A control
+asserts the experiment's parameterised sectioner reproduces production byte-for-byte
+at the baseline (`identical: True`, 6,721 = 6,721); the sweep aborts on mismatch, so
+a divergence cannot become a measured "result". A second gate re-mines gold anchors
+by literal substring in each new bake (deterministic, no LLM judge) and marks any arm
+below 90% resolution INVALID rather than scoring it.
+
+| arm | verdict | multi-anchor | anchor recall | window precision | chars | FN |
+|---|---|---|---|---|---|---|
+| baseline 1000/150 | BASELINE | 0.1429 | 0.6571 | 0.0623 | 9,745 | 37 |
+| size800/150 | **INVALID** (rule 4) | 0.1429 | 0.5500 | 0.0522 | 8,050 | 49 |
+| size1000/200 | TIE | 0.1429 | 0.6429 | 0.0610 | 9,798 | 39 |
+| carry200/1000/150 | **INVALID** (rule 4) | 0.0000 | 0.4214 | 0.0400 | 12,782 | 69 |
+
+Width scaling is clean and shows the precision/recall trade directly: 12 -> 20 -> 30
+moves anchor recall 0.657 -> 0.686 -> 0.721 while **window precision falls 0.062 ->
+0.039 -> 0.027**. The soft `doc_grade_char_budget` provably cannot fire at 12 or 20
+(worst case 13,548 and 22,580 against a 22,000 cap) but does at 30, which is why the
+width-30 arm is reported both budgeted and unbudgeted.
+
+**Three findings worth keeping.**
+
+1. **68.7% zero overlap, reproduced independently, and 93.7% of it at section
+   boundaries.** This is the strongest confirmation in this file that the boundary
+   problem is structural.
+2. **800 chars is strictly worse, and for a reason stronger than expected.** It is
+   INVALID because shrinking chunks broke gold spans: anchor resolution fell to
+   83.6%. It also *lost* recall (0.5500 vs 0.6571) and gained no precision. At a
+   pinned 12-slot window, smaller chunks mean less evidence, exactly as predicted.
+3. **Overlap is the weak axis, confirmed quantitatively.** 150 -> 200 moved
+   zero-overlap only 68.7% -> 63.5% and median overlap 53 -> 77 chars. `chunk_overlap`
+   buys far less than the config implies.
+
+**The carry arm took three attempts and the failures are the interesting part.**
+v1 prepended carried text *and* rebuilt the header, which rewrote the literal anchor
+spans (resolution 55.7%), duplicated the header, and inflated median chunk
+857 -> 1,106 - so it was never a single-variable test. v2 fixed the header and left
+the body alone but still placed the carry *between* header and body, and resolution
+stayed at 55.7%: **`anchor_text` in the manifest is `header + body` contiguous**, so
+anything inserted between them breaks the span. v3 appends the carry after the body
+and recovers full 97.1% resolution. Measured clean and **negative**: anchor recall
+0.6500 vs 0.6571 baseline for 13,144 vs 9,745 chars - strictly worse per token.
+
+Note the zero-overlap figure is *not* comparable across carry settings (68.7% ->
+95.3%): appending carry changes what "the end of chunk N" is, so the metric moves
+for a reason unrelated to the hypothesis. Carry is judged on anchor recall only.
+
+**Why the axis is the wrong one, from prior art** (found after the fact, which is the
+honest order - the sweep was designed before this was read):
+- arXiv 2505.21700 shows chunk size is **model-dependent**, not corpus-dependent:
+  Stella peaks at 512-1024 tokens, Snowflake at small sizes, *on the same datasets*.
+  We were tuning a 512-token encoder.
+- Anthropic's Contextual Retrieval reports top-20 retrieval failure 5.7% -> 2.9% by
+  prepending LLM-generated chunk context to both the embedding and the BM25 index.
+  That is the carry arm done correctly, and it touches BM25, which ours did not.
+- arXiv 2504.19754 finds fixed-window and semantic chunking "do not differ much, if
+  at all", and uses **dense:BM25 = 4:1** fusion weighting. Ours is unweighted 1:1
+  RRF - an untested lever that §8.14's refutation of `rrf_k` did not cover.
+
+Per the pre-registered rule: record the negative, do not escalate to a fifth attack.
+
+### 8.17 Parent-child expansion: a lead on a proxy, contradicted on the outcome
+
+Recorded 2026-10-04. Local only, Rs 0.
+Scripts: `evaluation/suite/parent_child_probe.py`,
+`evaluation/suite/parent_child_budgeted.py`;
+results: `evaluation/results/parent_child_budgeted_2026-10-04.json`.
+
+**The mechanism is aimed at our dominant loss.** 86% of multi-anchor facts fail, and a
+multi-anchor fact needs two passages *co-present*. Widening a window or resizing
+chunks co-locates them only by luck - and the tell is that §8.16 held multi-anchor
+co-occurrence at exactly 0.1429 across *every* arm. A metric that flat while you turn
+a knob is evidence the knob is wrong. Parent-child instead retrieves on small units
+and returns the larger parent, which is what Thread Transfer's benchmark reports as
+keeping small-chunk precision (76%) while recovering large-chunk answer quality (79%),
+versus 78/62 small-only and 61/71 large-only.
+
+**Unbounded section expansion looked like the biggest win of the day and was not.**
+It lifted multi-anchor 0.1429 -> 0.5000 - but at **13.62x amplification**, over budget
+on 49 of 50 questions (mean 128,840 chars against a 16,000 cap). A structural check
+explains why it was volume rather than co-location: **12 of the 14 multi-anchor facts
+span more than one section** (6 span >1 page and >1 section, 2 span >1 page within
+one section, 4 are nominally one page but cross a section, 2 sit inside one page). A
+section-level parent *cannot* co-locate them by construction. What expansion actually
+did was put more sections in the context so cross-section facts met by luck.
+
+**Budgeted, at a fixed 16,000 chars:**
+
+| granularity | multi | anchor R | window precision | chars | amplification |
+|---|---|---|---|---|---|
+| children@12 (control) | 0.1429 | 0.6571 | **0.1533** | 9,755 | 1.00x |
+| children@19 (control) | 0.1429 | 0.6857 | 0.1034 | 15,058 | 0.98x |
+| **neighbour1@12** | **0.3571** | **0.6929** | 0.0936 | 15,683 | 1.63x |
+| neighbour2@12 | 0.3571 | 0.6786 | 0.0888 | 15,827 | 1.65x |
+| para@12 | 0.1429 | 0.6571 | 0.1526 | 9,811 | 1.01x |
+| section@12 | 0.3571 | 0.6786 | 0.0878 | 15,800 | 1.64x |
+
+Rule 3 is the one that matters: expansion must beat *simply retrieving more chunks*
+in the same budget, because wider retrieval is already implemented and free. Two
+results worth noting. **Section expansion is dominated by +/-1 chunks** - identical
+multi-anchor, worse recall, worse precision - so the whole chapter is unnecessary.
+**`para@12` is a no-op** (6,708 paragraphs for 6,721 chunks, so paragraph is chunk).
+
+**This is a LEAD, not a finding, and §8.19 downgrades it.** Bootstrap over the 14
+multi-anchor facts (§8.19): observed delta **+0.2143, 95% CI [-0.0714, +0.5000]**,
+which straddles zero. P(delta > 0) = 0.875. It is also measured on anchor
+co-location, which §8.5 already showed does not predict answers - and Arm 2
+(`f28de47`) measured this same +/-1 mechanism on the *outcome* metric at fleet scale
+and recorded **-5 facts**. A 3.5x move on 14 Bernoulli trials plus a contradicting
+outcome measurement is a lead that wants an outcome run, not a shipped default.
+
+### 8.18 Scope gate: Jev replaces 4o-mini, and the old failure path was lying
+
+Recorded 2026-10-04. Dataset `evaluation/datasets/domain_probe_set.json`;
+bake-off `evaluation/suite/domain_gate_bakeoff.py`.
+
+**There was no negative class.** `books_v2` is 44 answerable + 6 unanswerable and
+*every one is in-domain*, and the only out-of-domain case in the repository was one
+hand-written sports question in `golden_set.py`. So **no domain classifier had ever
+been measured, including the one that shipped.** The new probe set is 27 cases: 11
+in-domain (drawn from books_v2, so the positives are the real distribution), 8
+clearly out, and **13 adversarial** - ML vocabulary in a non-ML context ("neural
+network as an Express route handler", "transformer on a pandas time series", "ML
+model to store prices in a DB schema"). Those are the cases that matter, because
+they are the ones that reach the web fallback.
+
+| arm | balanced accuracy | false accept | hard-case false accept | TP/FP/FN/TN |
+|---|---|---|---|---|
+| **Jev `jev-1.13.0`** | **0.9375** | **0.1250** | **0.25** | 11/0/2/14 |
+| deterministic corpus cosine | 0.8750 | 0.2500 | 0.50 | 11/0/4/12 |
+| 4o-mini prompt (previous) | - | - | - | **not measured** |
+
+Degenerate baselines for scale: always-refuse scores 0.704, always-admit 0.796.
+
+**Jev halves false-accept on exactly the adversarial cases** (0.50 -> 0.25). The
+deterministic gate's ceiling is structural: a lexical/corpus-similarity test cannot
+separate "neural network" as an ML term from "neural network" as a route handler.
+The `OUT_OF_SCOPE` criteria carry an explicit trap list for this reason, and it is
+load-bearing - a test pins it.
+
+**The operating point is a real trade, not a clean win.** The sweep found no
+threshold satisfying both bars: `thr=0.02` gives 0.9375 balanced at 12.5% false
+accept; `thr=0.01` gives 6.25% false accept at 0.8324 balanced. Default is **0.01**,
+the low-false-accept end, because a false accept reaches the web - which answers
+anything - while a false reject only wastes a request. Consistent with prior art
+(Arize, 23,325 judgments): at the default 0.5 cutoff Jev scored 7 points *worse*
+than Claude Opus 5; tuned, it tied.
+
+**4o-mini remains unmeasured** because the aicredits key is halted by owner decision,
+so "beats the previous arm" could not be evaluated and no winner is declared. Enable
+with `KSTATE_ALLOW_AICREDITS=1`.
+
+**Three production defects fixed alongside** (commit `0447787`): the gate returned
+`domain="OUT_OF_SCOPE"` with `domain_confidence=1.0` on *any* exception, so a
+transient 429 became a fabricated certainty and a user-visible policy refusal
+(observed live on g073); the route was hardcoded to `Stage.INTENT` so the bake-off
+could not run both arms; and `domain_confidence` stored P(OUT_OF_SCOPE) even for
+in-domain verdicts, reporting confidence 0.000 for a confident result. Unknown is now
+`domain=""` with reason `classification_unavailable`. **The gate remains fail-closed**
+- deliberately, since the corpus is three ML textbooks so retrieval cannot answer a
+non-ML question, but a fail-*open* gate would hand it to the web. Only the
+distinguishability changed, not the direction.
+
+### 8.19 Generalization audit: which of today's decisions transfer
+
+Recorded 2026-10-04. Script `evaluation/suite/generalization_check.py`;
+result `evaluation/results/generalization_check_2026-10-04.json`.
+
+Asked directly: are these decisions fitted to their own sample? Two were, and they
+split.
+
+**Scope-gate threshold - generalizes.** Split-half over 400 random splits:
+
+| quantity | value |
+|---|---|
+| full-sample optimum | thr=0.02, balanced accuracy 0.9375 |
+| splits re-selecting the same threshold | **90.2%** |
+| threshold range across splits | 0.01 - 0.02 |
+| mean optimism (fit - held out) | +0.0220 |
+| **honest held-out balanced accuracy** | **0.9155** |
+
+Call-to-call stability, three identical repeats of all 27 cases:
+
+| quantity | value |
+|---|---|
+| cases whose decision flipped | **1 of 27 (3.7%)** |
+| median probability spread | **0.0000** |
+| max probability spread | 0.1000 |
+
+The one unstable case is `d001` - an *in-domain* books_v2 question - sitting exactly
+on the boundary at p(OUT_OF_SCOPE) of 0.01, 0.01, 0.0 across repeats. **`thr=0.02`
+would make it deterministic** (all three clear it) at the cost of higher false-accept.
+That is the concrete trade behind the operating point, and the default currently sits
+on the flaky side of it.
+
+**Neighbour1@12 - does not generalize on n=14.** Bootstrap of the multi-anchor delta,
+20,000 resamples:
+
+| quantity | value |
+|---|---|
+| baseline -> neighbour1 | 2/14 -> 5/14 facts |
+| observed delta | +0.2143 |
+| **95% CI** | **[-0.0714, +0.5000]** |
+| P(delta > 0) | 0.875 |
+
+The interval straddles zero. The pre-registered +0.08 bar is roughly one fact on a
+14-fact sample, so the arm cannot be declared a win. **This retracts the WIN label in
+§8.17** and downgrades it to a lead.
+
+**The structural risk, stated plainly.** Roughly eight to ten experiments have now
+run against the same 110 answerable facts. Pre-registration protects each experiment
+individually; it does **not** protect across experiments. Every refutation spends
+degrees of freedom on one benchmark, and with enough sweeps something will look
+significant by chance. The five retrieval refutations (`rrf_k`, header stripping,
+cap 12->20, Jev rerank, the `score>0` filter) were all measured on the same 110
+facts. Nothing today holds out a split.
+
+**What this means for reading this file.** The durable output is the *defects* and
+the *structural mechanisms* - both are corpus-independent, and they would be bugs on
+any corpus. The *tuned numbers* are provisional and should not be inherited as
+settled: the scope threshold (n=27, self-authored labels), `neighbour1` (n=14), every
+chunk parameter (140 anchors, one corpus). Two specific warnings: the domain probe
+set's labels are mine and its in-domain positives are books_v2's own questions, so
+"in-domain" currently means "the distribution we have been optimising against"; and
+`para@12`, `size800/150` and the carry arms are INVALID-or-no-op, which means the
+negative results are partly about *my implementations* as much as the hypotheses.
 
 ### 8.14 Fusion weighting refuted: the dense leg is the binding constraint
 
