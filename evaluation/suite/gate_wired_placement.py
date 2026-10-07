@@ -70,21 +70,31 @@ USD_PER_MTOK_OUT = 0.60
 
 
 class Budget:
+    # Worst case per graph invocation, used as a PRE-CALL reservation. The gate
+    # script stubs generation, so the live cost is query-typing + doc grading + a
+    # Jev gate call: measured input/output per case is single-digit thousands.
+    # The reservation is deliberately ~10x that, because the point of a cap is to
+    # hold under a bad estimate, not to be tight.
+    RESERVE_IN = 12_000
+    RESERVE_OUT = 2_000
+
     def __init__(self, inr: float):
         self.limit_inr = inr
         self.spent_inr = 0.0
         self.jev_in = 0
         self.gw_in = 0
         self.gw_out = 0
+        self.observed_inr = 0.0
+        self.reserved_inr = 0.0
         self.aborted = False
 
     def add_jev(self, input_tokens: int) -> None:
         self.jev_in += int(input_tokens or 0)
         self._check()
 
-    def add_gateway(self, usage: dict) -> None:
-        self.gw_in += int((usage or {}).get("input_tokens") or 0)
-        self.gw_out += int((usage or {}).get("output_tokens") or 0)
+    def add_gateway(self, input_tokens: int, output_tokens: int) -> None:
+        self.gw_in += int(input_tokens or 0)
+        self.gw_out += int(output_tokens or 0)
         self._check()
 
     def usd(self) -> float:
@@ -93,24 +103,51 @@ class Budget:
                 + self.gw_out / 1e6 * USD_PER_MTOK_OUT)
 
     def _check(self) -> None:
-        self.spent_inr = self.usd() * INR_PER_USD
+        self.observed_inr = self.usd() * INR_PER_USD
+        # Enforce on the RESERVATION, not the observation. The aicredits base URL
+        # can return responses with no usage_metadata, in which case observed usage
+        # is zero and a cap built on it never trips. The reservation is the bound.
+        self.spent_inr = max(self.observed_inr, self.reserved_inr)
         if self.spent_inr >= self.limit_inr:
             self.aborted = True
 
+    def would_exceed(self) -> bool:
+        """True if ONE more worst-case call would cross the cap. Checked pre-call."""
+        projected = (self.reserved_inr
+                     + (self.RESERVE_IN / 1e6 * USD_PER_MTOK_IN
+                        + self.RESERVE_OUT / 1e6 * USD_PER_MTOK_OUT) * INR_PER_USD)
+        return projected >= self.limit_inr
+
     def report(self) -> dict:
         return {"spent_inr": round(self.spent_inr, 4), "limit_inr": self.limit_inr,
+                "observed_inr": round(self.observed_inr, 4),
+                "reserved_inr": round(self.reserved_inr, 4),
                 "usd_estimate": round(self.usd(), 6),
                 "jev_input_tokens": self.jev_in,
                 "gateway_input_tokens": self.gw_in,
                 "gateway_output_tokens": self.gw_out,
+                "usage_reported_by_provider": bool(self.gw_in or self.gw_out or self.jev_in),
                 "aborted_on_budget": self.aborted}
 
 
 async def run_case(question: str, budget: Budget) -> dict:
-    """Drive one case through the real graph with generation stubbed."""
+    """Drive one case through the real graph with generation stubbed.
+
+    `budget` is actually charged here, from the router's process-lifetime
+    snapshot taken before and after the case. The first version accepted `budget`
+    as a parameter and never touched it, so the cap was decorative.
+    """
     import graph as graph_mod
     from retrieval import get_doc_hash
 
+    # Reserve worst case BEFORE the call, so a provider that reports no usage can
+    # still trip the cap.
+    budget.reserved_inr += ((Budget.RESERVE_IN / 1e6 * USD_PER_MTOK_IN
+                             + Budget.RESERVE_OUT / 1e6 * USD_PER_MTOK_OUT)
+                            * INR_PER_USD)
+    budget._check()
+
+    snap_before = dict(graph_mod.router.usage_snapshot())
     seen = {}
 
     # Instrument the gate: record what it decided and on what evidence, without
@@ -162,6 +199,21 @@ async def run_case(question: str, budget: Budget) -> dict:
     }
 
 
+def charge(budget: Budget, before: dict, after: dict) -> dict:
+    """Charge the budget from the router's usage-snapshot delta.
+
+    `ModelRouter.usage_snapshot()` is the only counter that actually increments
+    (state's prompt_tokens/completion_tokens are initialised but never maintained).
+    Snapshot per case, never process-wide, because these cases run serially.
+    """
+    d_in = int(after.get("prompt_tokens", 0)) - int(before.get("prompt_tokens", 0))
+    d_out = int(after.get("completion_tokens", 0)) - int(before.get("completion_tokens", 0))
+    d_total = int(after.get("total_tokens", 0)) - int(before.get("total_tokens", 0))
+    budget.add_gateway(d_in, d_out)
+    return {"measured_input_tokens": d_in, "measured_output_tokens": d_out,
+            "measured_total_tokens": d_total}
+
+
 async def main_async(args) -> int:
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
@@ -169,6 +221,10 @@ async def main_async(args) -> int:
     import config as cfg
 
     budget = Budget(args.budget_inr)
+
+    def router_usage_snapshot() -> dict:
+        from model_router import router
+        return dict(router.usage_snapshot())
     print("=" * 78)
     print("ANSWERABILITY GATE AT ITS WIRED PLACEMENT - all 50 books_v2 cases")
     print("=" * 78)
@@ -189,17 +245,30 @@ async def main_async(args) -> int:
         if budget.aborted:
             print("  ABORT: budget cap reached after %d cases" % (i - 1))
             break
+        if budget.would_exceed():
+            print("  ABORT before case %d: worst-case call would cross INR %.2f "
+                  "(reserved %.4f + 1 call)" % (i, budget.limit_inr, budget.reserved_inr))
+            budget.aborted = True
+            break
         before = budget.usd()
+        snap_before = dict(router_usage_snapshot())
         r = await run_case(q["question"], budget)
+        measured = charge(budget, snap_before, router_usage_snapshot())
+        r.update(measured)
         r.update({"case_id": q["id"], "answerability": q.get("answerability"),
                   "question": q["question"],
-                  "cost_inr": round((budget.usd() - before) * INR_PER_USD, 5)})
+                  "observed_cost_inr": round((budget.usd() - before) * INR_PER_USD, 5),
+                  "reserved_cost_inr": round(
+                      ((Budget.RESERVE_IN / 1e6 * USD_PER_MTOK_IN
+                        + Budget.RESERVE_OUT / 1e6 * USD_PER_MTOK_OUT) * INR_PER_USD), 5)})
         r["expected"] = "CORRECT" if q.get("answerability") == "answerable" else "UNSUPPORTED"
         rows.append(r)
-        print("  %2d/%d %s %-11s gate=%-11s web=%-2d %6.4f INR  (spent %.3f)"
+        print("  %2d/%d %s %-11s gate=%-11s web=%-2d obs=%6.4f res=%6.4f INR  "
+              "(enforced %.3f, in=%d out=%d)"
               % (i, len(ds["questions"]), q["id"], q.get("answerability"),
                  "REFUSED" if r["gate_refused"] else "passed",
-                 r["n_web_docs"], r["cost_inr"], budget.spent_inr))
+                 r["n_web_docs"], r["observed_cost_inr"], r["reserved_cost_inr"],
+                 budget.spent_inr, r["measured_input_tokens"], r["measured_output_tokens"]))
 
     print()
     print("=" * 78)
