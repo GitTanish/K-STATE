@@ -2454,7 +2454,7 @@
        "page": 131,
        "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
        "chunk_position": 2823,
-       "anchor_text": "averaged over all possible data generating distributions every classification algorithm has the same error rate",
+       "anchor_text": "averaged over all possible data generating distributions, every classification algorithm has the same error rate",
        "role": "positive"
       }
      ],
@@ -2565,7 +2565,7 @@
        "page": 147,
        "chunk_id": "038e89f6-423d-4792-94d6-902fd6f7fff7",
        "chunk_position": 5534,
-       "anchor_text": "a high bias model is most likely to underfit the training data",
+       "anchor_text": "A high-bias model is most likely to underfit the training data.",
        "role": "positive"
       }
      ],
@@ -3472,7 +3472,7 @@
        "page": 525,
        "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30",
        "chunk_position": 4190,
-       "anchor_text": "trained to predict the original uncorrupted data point",
+       "anchor_text": "trained to predict the original, uncorrupted data point as its output",
        "role": "positive"
       }
      ],
@@ -4674,7 +4674,7 @@
        "page": 462,
        "chunk_id": "8349d34b-1275-4be3-9cd7-5b149484ddac",
        "chunk_position": 3970,
-       "anchor_text": "train the new smaller model to match",
+       "anchor_text": "then train the new, smaller, model to match _f_ ( **_x_** ) on these points.",
        "role": "positive"
       }
      ],

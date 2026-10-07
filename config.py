@@ -5,9 +5,16 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Central Observability Configurations
-os.environ['LANGCHAIN_PROJECT'] = 'K-state'
+# Do NOT overwrite these with literals. This block previously forced
+# LANGCHAIN_PROJECT='K-state' AFTER load_dotenv(), so an operator's .env project
+# name was silently discarded on every run (traces split across 'K-state' and
+# whatever .env said) and the configured endpoint was never read at all.
+# Defaults only; .env wins.
+os.environ.setdefault('LANGCHAIN_PROJECT', 'K-state')
 os.environ['LANGCHAIN_TRACING_V2'] = os.getenv('LANGCHAIN_TRACING_V2', 'false')
 os.environ['LANGCHAIN_API_KEY'] = os.getenv('LANGCHAIN_API_KEY', '')
+# LangSmith SaaS is the default endpoint; self-hosted needs this set in .env.
+os.environ.setdefault('LANGCHAIN_ENDPOINT', os.getenv('LANGCHAIN_ENDPOINT', 'https://api.smith.langchain.com'))
 
 
 @dataclass

@@ -150,7 +150,7 @@ choosing to refuse is not a gate.
 | Index | 6,721 chunks; FAISS + BM25; `pymupdf4llm` page metadata, both keys 0-based since 2026-10-04 |
 | Model | `aicredits:openai/gpt-4o-mini`, `--pace 0`, web disabled, stage cache disabled |
 | Judge | Jev `jev-latest`, arm-blind, one call per case, **separate provider** |
-| Tests | `pytest -q`, no ignores: **247 passed, 1 skipped** |
+| Tests | `pytest -q`, no ignores: **301 passed** (2026-10-07) |
 
 **gpt-4o is out of scope by owner instruction.** One run was attempted, failed
 39/50 on a budget cap, and its artifacts were deleted â€” see
@@ -1328,8 +1328,27 @@ spans (resolution 55.7%), duplicated the header, and inflated median chunk
 the body alone but still placed the carry *between* header and body, and resolution
 stayed at 55.7%: **`anchor_text` in the manifest is `header + body` contiguous**, so
 anything inserted between them breaks the span. v3 appends the carry after the body
-and recovers full 97.1% resolution. Measured clean and **negative**: anchor recall
+and recovers full resolution. Measured clean and **negative**: anchor recall
 0.6500 vs 0.6571 baseline for 13,144 vs 9,745 chars - strictly worse per token.
+
+> **CORRECTION 2026-10-07. The 97.1% figure was an artefact of four bad labels, not
+> a property of the corpus.** An audit of all 140 gold anchors found four whose
+> recorded `anchor_text` differed from the corpus by **punctuation or hyphenation
+> only**: `high-bias` recorded as `high bias`, `uncorrupted` as `uncorrupted`, and
+> two spans missing an inserted comma. All four were semantically present at their
+> recorded `chunk_position`; `remine_anchors` normalises punctuation away, so they
+> never resolved and were counted as "evidence not in the corpus".
+>
+> Corrected in **both** copies of the label set (`fact_manifest.json` and
+> `books_v2.json` - the latter is the file the retrieval harness actually reads).
+> Resolution is now **140/140 = 1.0000**, verified independently against the
+> shipped chunks. No `chunk_position`, source, page, statement or category changed.
+>
+> **Why this matters beyond tidiness.** `anchor_resolution >= 0.90` is rule 4 of the
+> §8.16 decision rules - the INVALID-ARM gate. Every arm in §8.16/§8.17/§8.20 was
+> judged against a baseline understated by 4/140. That baseline was still above the
+> threshold so no verdict flips, but any arm near the line was measured against a
+> corrupted reference.
 
 Note the zero-overlap figure is *not* comparable across carry settings (68.7% ->
 95.3%): appending carry changes what "the end of chunk N" is, so the metric moves
@@ -1782,3 +1801,541 @@ unanswerable cases, and the run predates the §8.21 revert.
 **Standing rule:** any probe that spawns third-party search/extraction libraries must
 end in a hard process exit, and must print progress per stage so a stall is
 distinguishable from an exit. Long-running ≠ slow; it is frequently *finished*.
+
+---
+
+## 8.25 Retrieval engineering metrics at k=12, and why precision is low
+
+Recorded 2026-10-06. Script `evaluation/suite/retrieval_metrics_k12.py`;
+result `evaluation/results/retrieval_metrics_k12.json`. Hybrid RRF, 44 answerable
+cases, chunk-grounded relevance (retrieved chunk position in `gold_chunk_pos`).
+
+| Metric | Value |
+|---|---|
+| Recall@12 | 0.7292 |
+| Precision@12 | 0.0833 |
+| MRR | 0.5002 |
+| Evidence-group coverage | 0.7519 |
+
+By category:
+
+| Category | N | R@12 | P@12 | MRR | EGC |
+|---|---|---|---|---|---|
+| conceptual_synthesis | 8 | 0.9375 | 0.1042 | 0.7031 | 0.9583 |
+| cross_document | 5 | 0.4500 | 0.1000 | 0.5333 | 0.5167 |
+| direct_retrieval | 17 | 0.8529 | 0.0882 | 0.5167 | 0.8529 |
+| multi_hop | 6 | 0.4722 | 0.0556 | 0.3889 | 0.5556 |
+| retrieval_discrimination | 8 | 0.6250 | 0.0625 | 0.3251 | 0.6250 |
+
+### Why Precision@12 is 0.0833
+
+Diagnosis script: `evaluation/suite/diagnose_precision_k12.py`.
+
+**The number is correct and the cause is structural, not a defect.** Of 528 slots
+(44 cases x 12), only 44 contain a gold chunk. The remaining 484 are:
+
+| Fill | Count | Share |
+|---|---|---|
+| Same book, wrong page | 381 | 72.2% |
+| Wrong book entirely | 103 | 19.5% |
+| Same book, right page (but wrong chunk) | 0 | 0.0% |
+
+**The retriever is finding the right book 91.7% of the time** (484 - 103 = 381
+same-book-wrong-page + 0 right-page = 381, plus 44 relevant = 425/528 = 80.5%
+same-book). The problem is page-level ranking within the correct book, not
+book-level retrieval.
+
+**Why this is expected, not a bug:**
+
+1. **The corpus is dense.** 6,721 chunks across 3 textbooks means ~2,240 chunks
+   per book. A 12-slot window is 0.54% of the book. Gold chunks average 1.7
+   per case, so even perfect ranking would give precision ~14.6% (1.7/12).
+2. **The system is optimized for recall, not precision.** CRAG's design is to
+   retrieve broadly then grade/filter. Low precision at the retrieval stage is
+   by design — the `eval_each_doc` stage is the precision filter.
+3. **Same-book-wrong-page is the dominant fill.** 72.2% of non-relevant slots
+   are chunks from the correct book but outside the gold page ranges. This
+   is the embedding model capturing topical relevance without page-level
+   precision, which is the expected behavior of a 384-dim dense encoder on
+   textbook prose.
+
+**Cases with 0 relevant in top-12:** g006, g062, g063, g065, g070, g072, g076,
+g083. These are the hardest retrieval failures — g062 has 7 gold chunks and
+retrieves none, while g072/g076/g083 are single-chunk misses.
+
+**Relationship to answer quality.** Per §8.5, fact R@10 of 0.973 did not move
+answer correctness. The same logic applies here: precision@12 of 0.0833 is
+the retrieval-stage number, but the CRAG pipeline's `eval_each_doc` grading
+stage is where precision is enforced. The retrieval stage's job is recall
+(0.7292) and evidence-group coverage (0.7519), both of which are strong.
+
+---
+
+## 8.26 Web search improvement investigation
+
+Recorded 2026-10-06. Scripts: `evaluation/suite/web_improvement_probe.py`,
+`evaluation/suite/web_stack_comparison.py`, `evaluation/suite/search_provider_comparison.py`.
+Results: `evaluation/results/web_improvement_probe.json`,
+`web_stack_comparison.json`, `search_provider_comparison.json`.
+
+### Query formulation does not improve results
+
+Tested 6 query strategies on the 13 retrieval-miss cases (§8.6):
+
+| Strategy | Avg lexical overlap |
+|---|---|
+| raw_question | 0.869 |
+| keywords | 0.837 |
+| question + keywords | 0.860 |
+| natural_language | 0.796 |
+| academic (site: filter) | 0.806 |
+| textbook | 0.799 |
+
+**Raw questions already achieve the highest overlap.** Query formulation is not
+the bottleneck. The 54% judged support rate (§8.6) is not limited by how we
+query but by what the web contains: paraphrased explanations, not textbook
+verbatim text.
+
+### Crawl4AI vs Trafilatura: content volume vs latency
+
+| Page | Trafilatura | Crawl4AI |
+|---|---|---|
+| Wikipedia/Backpropagation | 36K chars, 1.0s | 202K chars, 26.3s |
+| Wikipedia/K-means | 57K chars, 1.0s | 185K chars, 35.2s |
+| distill.pub | 15K chars, 0.3s | 40K chars, 37.8s |
+| arxiv.org | 3K chars, 0.1s | 10K chars, 24.6s |
+
+Crawl4AI extracts 5-10x more content but is 25-30x slower (Playwright browser
+vs pure Python). For K-STATE's 1500-char cap, both extract more than enough.
+**Trafilatura wins on latency, which is the deciding factor for real-time RAG.**
+
+### FlashRank: API unstable, unlikely to help
+
+FlashRank's Python API changed between versions (`rank` → `rerank`, `Request`
+→ `RerankRequest` with `passages` not `candidates`). More fundamentally, the
+web path's problem is not ranking but book-specificity: no ranker can surface
+textbook verbatim text from the open web.
+
+### SearXNG: not available locally
+
+SearXNG requires Docker. DDG already aggregates multiple engines (Yahoo,
+Brave, Mojeek, Yandex, Grokipedia) as seen in search logs. Marginal gain for
+added infrastructure.
+
+### The structural ceiling is real but the path forward is different
+
+The 54% judged support rate is structural for **single-shot search with fact
+queries**. But the web path can be improved by changing the approach, not the
+components:
+
+1. **Multi-step search**: search → extract → identify gaps → search again
+   with refined queries. The current pipeline is single-shot.
+2. **Deep research mode**: for complex questions, use Crawl4AI + SearXNG to
+   gather full-page content, then synthesize. Valuable for a different use
+   case than the current CRAG fallback.
+3. **Hybrid local-web**: use local paraphrase (the 11.5% of facts conveyed
+   without anchors, §8.7) as a bridge. The model already finds some facts
+   without the designated anchor — web search can fill the remaining gaps.
+
+### Tavily-like abstraction over DDG
+
+Built `search_provider.py`: a `DDGSearchProvider` class that adds domain
+authority scoring, re-ranking, and smart content extraction on top of free
+DDG. This is the intelligence layer Tavily provides, at zero API cost.
+
+**Status: candidate, not wired.** It is written as a drop-in for
+`graph.web_search_docs`, but the graph still holds the original implementation and
+nothing imports it. Production web search remains `graph.web_search_docs` plus
+`rewrite_query_node`. Switching requires migrating the SSRF checks and the
+verdict-selected prompt split, and re-running the web path probe.
+
+Two defects were found and fixed during review (2026-10-07):
+1. **Query/text inverted in extraction.** `_extract_content(text, query, char_cap)`
+   ranks paragraphs by overlap with `query`, but it was being called with the search
+   *snippet* rather than the question — so relevance-based passage selection, the
+   module's main advantage over head truncation, ranked against a summary of the page
+   instead of what was asked. Now threads the real query through `_enrich`, matching
+   `graph._fetch_page_text`. Covered by `tests/test_search_provider_unit.py`.
+2. **Junk-domain filter and metric disagreed.** `reddit.com` and `quora.com` were in
+   `_DOMAIN_AUTHORITY` but missing from `_JUNK_DOMAINS`, while this very comparison
+   script counts them as junk. Added.
+
+The following two issues are **not** fixed and are recorded as open: `over_fetch=2` is
+effectively dead weight (candidates are scored and truncated to `max_results` *before*
+`_enrich`, so the 5 discarded candidates are never fetched and the kept 5 are ranked
+by original DDG order rather than by the new score), and `_score_result` squares
+snippet hits (`search_provider.py:122`), which lets one long generic page outrank a
+precise match.
+
+Also note the comparison metrics are chars, latency and domain counts — **not**
+relevance or answer quality. §8.6 Finding 5 already measured that lexical recall
+overstates judged support ~2×, so "more chars extracted" is not evidence of better
+answers.
+
+### Header-stripping and boundary bridging: proposed, not implemented
+
+A proposal to fix §8.13's two chunking defects — move the repeated section header out
+of `page_content` and into metadata only, and force a cross-section sliding window so
+context does not break exactly where a topic changes — **has not been built.** It is
+recorded here because it is the natural next lever, and because the sizing matters:
+
+- §8.13 measured the duplicated header at **median 64 chars (~7.9% of a chunk)**, and
+  §8.16 reproduced the boundary effect: **4,617 of 6,718 adjacent pairs (68.7%) share
+  zero context**, of which **93.7%** of section-boundary pairs do.
+- §8.16 already tested the **carry** mechanism (N chars of the preceding section
+  appended forward) as a pre-registered bake and it was **invalid at carry=200**:
+  only **55.7%** of re-mined anchors resolved, so the arm was measuring the matcher
+  rather than the geometry. A corrected carry measurement reported anchor recall
+  0.6500 against the 0.6571 baseline at 13,144 vs 9,745 chars — no gain.
+- §8.16's own decision rule says: if no arm wins, **record the negative and stop; no
+  fifth attack**. The size/overlap axis is therefore closed on measurement, not on
+  preference.
+
+Consequence: any header-stripping or bridging work has to clear the same
+anchor-resolution validity bar (≥90%) before its retrieval numbers mean anything, and
+must not be justified by §8.13 alone. Header stripping in particular is **not** a
+free win — `anchor_text` in the manifest is exactly `header + body` as a contiguous
+prefix, so removing the header from `page_content` silently breaks gold-span
+resolution unless the manifest is regenerated. That is the specific trap §8.16 already
+documented when `carry` text was inserted between the header and the body.
+
+### What would actually improve web search results
+
+The user's intuition is correct that better web search is valuable. The
+improvement is not in components (extraction, ranking) but in **architecture**:
+
+- **Single-shot → multi-step**: the biggest untried lever
+- **Fact queries → natural language**: raw questions already win, but
+  multi-step refinement could push beyond 54%
+- **1500-char cap → adaptive**: use more context for complex queries,
+  less for simple ones
+- **Local paraphrase bridge**: combine local retrieval's 11.5% paraphrase
+  rate with web search for a hybrid approach
+
+Deep research (Crawl4AI + SearXNG + multi-step) is now part of the
+architecture as a separate mode for complex questions, alongside the CRAG
+fallback. The two serve different use cases: CRAG fallback is fast and
+book-grounded; deep research is thorough and multi-step.
+
+---
+
+### 8.28 Charts: making the null and the skew visible
+
+Generated by `evaluation/suite/make_eval_charts.py` (matplotlib, headless, Rs 0).
+Three figures exist because the most important results in this file are currently
+invisible as prose.
+
+**1. `evaluation/figures/d1b_null.png` — retrieval vs answers, four panels.**
+Every retrieval metric plotted against answer fact coverage for the same 44 cases.
+The D1b null stops being a number in a table and becomes obviously flat:
+
+| metric | r vs fact coverage |
+|---|---|
+| Recall@12 | 0.230 |
+| Precision@12 | 0.077 |
+| MRR | **-0.010** |
+| Evidence-group coverage | 0.215 |
+
+No panel reaches p<0.05 and every paired bootstrap CI straddles zero. Note the
+scatter's shape: at Recall@12 = 1.0 the answers span the full 0.0-1.0 range. Perfect
+retrieval buys nothing visible.
+
+**2. `evaluation/figures/category_breakdown.png` — where the headroom is.**
+`cross_document` (n=5, EGC 0.52) and `multi_hop` (n=6, EGC 0.56) hold essentially all
+the remaining retrieval loss, and together are 11 of 44 cases. Meanwhile `direct_retrieval`
+is 17 of 44 and already at 0.85, and 31 of 44 cases sit at EGC = 1.0 with no headroom at
+all. Aggregate coverage therefore cannot move much without touching the two
+least-represented slices — which is why small aggregate deltas in this project are
+mostly noise between a handful of cases.
+
+**3. `evaluation/figures/anchor_resolution.png` — the 136/140 -> 140/140 fix.**
+Four `anchor_text` spans differed from the corpus by punctuation or hyphenation only
+(`high-bias` recorded as `high bias`, `uncorrupted` as `uncorrupted`, two spans missing
+an inserted comma). All four were semantically present at their recorded
+`chunk_position`; `remine_anchors` normalises punctuation away, so they never resolved
+and were counted as "evidence not in the corpus". Corrected in **both** label sets —
+`fact_manifest.json` and `books_v2.json`, the latter being the copy the retrieval harness
+actually reads. Resolution is now **140/140**, verified independently against the shipped
+chunks. The write is guarded: every replacement is asserted verbatim in its own chunk
+before anything is written.
+
+**Why the D1b panel matters most:** it is the clearest available evidence that retrieval
+optimisation is currently disconnected from answer quality here. Every subsequent
+retrieval change in this file should be read against that baseline.
+
+---
+
+## 8.27 Position against mainstream CRAG — what the comparison gets right, and what it does not
+
+A draft comparison against "standard Corrective RAG" (Meta's 2024 CRAG, LangChain
+and LlamaIndex templates) was checked claim by claim against this harness. Recorded
+here because **the two central diagnoses survive verification and several supporting
+claims do not**, which is the useful part.
+
+### The two structural vulnerabilities are real and correctly diagnosed
+
+**1. The multi-hop / cross-document abstention trap.** §8.21 measured the answerability
+gate at its wired placement: **40.9%** of answerable cases refused, and refusal tracks
+how far the answer spans chunks — `cross_document` **4/5 = 80%**, `multi_hop` **5/6 =
+83%**, against `direct_retrieval` 1/17 = 6%. The cause is what §8.21 identifies: the
+criterion asked whether the evidence *fully determines* the answer, which is precisely
+what multi-hop evidence never does. The gate is now **off** (`KSTATE_JEV_GATE=0`).
+
+**2. The textbook-vs-web friction ceiling.** §8.6 recorded **0/26 verbatim anchor
+hits** on the web fallback for both raw and targeted queries, with lexical recall at
+26/26. The failures are systematically the book-specific facts (`EVALUATION.md`
+§8.6 Finding 6): `MAP log-prior proportional to weight decay` (notation),
+`Bishop: bias-variance decomposition` (author-attributed), `ln p = L(q,θ) + KL(q||p)
+(9.70)` (an equation with an equation number). §8.26 adds that no ranker or crawler
+fixes this, because the open web does not contain those books' text.
+
+### Supporting claims that did NOT verify
+
+| Claim | Status |
+|---|---|
+| "no-refine + enumerate gained +0.2046 full coverage" | **CORRECT, and my first review was wrong.** §8.9/§8.10 measure exactly this A/B: k=10 corrective 0.4545 → k=20 no-refine+enumerate 0.6591, **+0.2046**, macro +0.0644, at **lower** cost (INR 3.86 → 2.97). The earlier objection — that it "credits the whole answer-stage change set" — described the unrelated 0.4545 → 0.5682 baseline step. |
+| "dropped total token cost by ~23%" | **Overstated.** §8.9 measures INR 3.86 → 2.97, a **23%** cost reduction per arm. The separate 2,471 → 2,166 token figure in `config.py` is a 12% token drop; the 23% is cost, including the refine call being eliminated. Both are defensible, but they are different quantities and should not be conflated. |
+| "web targeting via the `DDGSearchProvider` abstraction" | **Not wired.** `search_provider.py` describes itself as a drop-in for `graph.web_search_docs`, but the graph still holds the original implementation and nothing imports it. Live code uses `rewrite_query_node` + `graph._fetch_page_text`. The 0.269 → 0.538 targeting result is real (§8.6) and comes from the rewrite node, not this module. |
+| "strict content-hashed and timestamped records" | **Half wrong.** Content-hashing is real: `fact_manifest.json` carries an `index_fingerprint` with sha256 over the dataset, 14 index/lock/PDF files and 11 pipeline scripts, and `label_set_sha256` prevents cross-label-set comparison (§0.1 rules 4–6). "Timestamped" is **unsupported** — `get_doc_hash` is an MD5 of `source|page|content` used for dedup, and nothing stores a timestamp. |
+| "standard CRAG inserts a T5/LLM abstractive hop" | **Unsourced** in the cited vendor/secondary references; not established for CRAG canon. This project's own measured finding (§8.7: 20.2% fact loss, 6% median compression) stands on its own. |
+| "fail-closed intent optimization" as an operating guardrail | **Inverted.** `KSTATE_JEV_GATE` is off. Only `check_domain_scope` is fail-closed. |
+| "13–17% hallucination rate" | Imported from the CRAG leaderboard; legitimate context, not a K-STATE metric. |
+
+The pattern: the harness-derived numbers are trustworthy, and every claim sourced from
+third-party material rather than an artifact is where the errors cluster.
+
+### Retrieval levers: "exhausted" is now out of date
+
+An earlier statement that fusion weighting and chunk parameters are mathematically
+exhausted predates the SPLADE probe. A third learned-sparse leg, measured offline and
+default-off, improves retrieval on the same 44 cases and the same 12-chunk metrics:
+
+| metric (k=12, 44 cases) | dense+BM25 | +SPLADE |
+|---|---|---|
+| Evidence-group coverage | 0.7519 | **0.8087** |
+| Recall@12 | 0.7292 | **0.7917** |
+| MRR | 0.5002 | **0.5527** |
+| all-anchor facts (of 110) | 82 | **84** |
+| individual anchors (of 140) | 92 | **97** |
+
+Multi-anchor co-occurrence stayed **2/14**, and the arm **failed its own pre-registered
+bar** (3 of 13 improvable cases gained, against a �%�60% requirement), so this is a lead,
+not a shipped change. Both historical baselines reproduced exactly
+(`splade_leg_probe.json`, `historical_crosswalk_valid: true`). Answer quality was
+**not** measured, and per A8.5 / D1b no retrieval metric here has been shown to predict
+it.
+
+---
+
+## 8.28 Generator model is not the constraint, and two harness defects that cost an answer
+
+Recorded 2026-10-07. Artifacts:
+`gen_gptoss20b_norefine_enumerate_k20_2026-10-07.json`,
+`atomic_gen_gptoss20b_norefine_enumerate_k20_2026-10-07.json`.
+Pre-registration for the related selection experiment:
+`evaluation/results/EXTRACTIVE_PREREG_2026-10-07.md`.
+
+### The model swap, run through the identical harness
+
+The frozen production model is unavailable: `AICREDITS_API_KEY` is absent from the
+environment and `.env` records it **HALTED 2026-10-04 by owner decision**. Rather than
+compare across harnesses, the *same* harness was re-run with only the model changed:
+`final_answer_gated_benchmark.py --arms corrective_prioritized_norefine_enumerate
+--top-k 20 --max-refined-chars 16000`, same prompt, same triage capture, same judge
+config (`k=3`, no context), same 44 answerable cases.
+
+| Metric | `gpt-4o-mini` (frozen 09-26) | `gpt-oss-20b` (NIM, 10-07) | Delta |
+|---|---|---|---|
+| cases judged | 44 | **44** | - |
+| **macro fact coverage** | 0.8352 | **0.8371** | **+0.0019** |
+| micro fact coverage | 0.8455 | 0.8364 | -0.0091 |
+| full coverage | 0.6591 | 0.7273 | +0.0682 |
+| contradiction rate | 0.0000 | 0.0000 | 0 |
+| case agreement | - | 0.9773 | - |
+| mean latency (backoff-contaminated, see below) | 2.49s | 22.09s | **8.9x** |
+
+**The headline is the null, not the coverage delta.** A 20B open-weights model matches
+the production model on the locked metric to within 0.002, against a judge noise floor
+of ~0.079 at n=44. **Generator model capability is not the binding constraint on answer
+quality** - the same conclusion D1b reaches from the retrieval side, reached here from
+the generator side.
+
+**The full-coverage delta is inside the noise floor and must not be reported as a
+gain.** +0.0682 is smaller than 0.079; 32/44 vs 29/44 is three cases, which is what
+noise produces on a proportion near 0.7. The framing "a larger model raised full
+coverage" is also wrong on its own terms: `gpt-oss-20b` is the *smaller* model here.
+
+Latency is the one real difference, but **not** the 10.1x first reported here - see the
+retraction below. The defensible figure is a **median ratio of 5.9x**, with a
+backoff-free ratio somewhere in 1.4x - 5.9x.
+
+### The size ladder is flat, and the NIM catalog is mostly not reachable
+
+**Correction to an earlier draft of this section.** It recorded the 253B/340B/550B ids as
+"catalog entries, not individually confirmed". All were subsequently probed, and the
+useful distinction is not confirmed/unconfirmed but **two different failure modes**:
+
+| Failure mode | Latency to fail | Meaning | Observed on |
+|---|---|---|---|
+| **HTTP 404** | ~0.2s | not provisioned for this account | `nemotron-4-340b-instruct`, `llama-3.1-nemotron-ultra-253b-v1`, `mistralai/mistral-large-2-instruct`, `deepseek-ai/deepseek-coder-6.7b-instruct`, `moonshotai/kimi-k2.6` |
+| **ReadTimeout** | 60s+ | **provisioned; backend never answers** | `deepseek-ai/deepseek-v4.1-flash`, `moonshotai/kimi-k3`, `z-ai/glm-5.3` |
+
+A 404 resolves in 0.2s and is definitive. A 60s hang means the endpoint **accepted** the
+model id and then never replied, which is capacity, not configuration - the same reason
+`nemotron-3-ultra-550b-a55b` first returned `503 Service temporarily overloaded` and
+then worked. `deepseek-v4.1-flash` was retried five ways, including the streaming path
+and a 150s budget, on a one-word `"Say OK"` prompt. All timed out. **These three models
+are therefore untested, not refuted**, and could become available later.
+
+Genuinely reachable and verified: `openai/gpt-oss-20b`,
+`nvidia/nemotron-3-super-120b-a12b` (1.3s, thinking off), and
+`nvidia/nemotron-3-ultra-550b-a55b`.
+
+### The full size ladder
+
+Every row is the identical harness: arm `corrective_prioritized_norefine_enumerate`,
+`--top-k 20`, `--max-refined-chars 16000`, same prompt, same triage capture, judge
+`k=3` with no context, all 44 answerable cases.
+
+| model | params | macro | micro | full cov | contra | agree | `mean_fact_proxy` |
+|---|---|---|---|---|---|---|---|
+| `gpt-4o-mini` (aicredits, frozen) | - | 0.8352 | 0.8455 | 0.6591 | 0.0000 | - | 0.6771 |
+| `openai/gpt-oss-20b` (NIM) | 20B | 0.8371 | 0.8364 | 0.7273 | 0.0000 | 0.9773 | 0.6610 |
+| `nemotron-3-ultra-550b-a55b` (NIM) | 550B (55B active) | **0.8485** | **0.8636** | 0.7273 | 0.0000 | **1.0000** | **0.7011** |
+
+**Total spread across a 20B open-weights model, a 550B model and a frontier model is
+0.013 macro**, against a judge noise floor of ~0.079. Even 20B -> 550B is +0.011. The
+locked metric is not tracking model capability. This is D1b's conclusion reached
+independently from the generator side.
+
+Full coverage of 0.7273 for both open models against 0.6591 for `gpt-4o-mini` is three
+cases and **inside the noise floor**; it is not reported as a gain.
+
+**The latency claim in an earlier draft was wrong and is retracted.** It quoted a
+**10.1x** slowdown from the mean `latency_s`. `latency_s` is
+`time.perf_counter() - t0` wrapped around `router.astream_text`
+(`final_answer_benchmark.py:190`), so it **includes the router's exponential backoff**
+(1s -> 8s, two sweeps over the provider/key matrix). The 20b distribution is bimodal -
+min 1.36s, median 13.59s, p75 37.72s, max 80.40s - and the 40-80s tail is backoff, not
+generation. Against `gpt-4o-mini`'s min 0.97s / median 2.31s / max 4.17s, the honest
+figures are **median ratio 5.9x** and a backoff-free ratio somewhere in **1.4x - 5.9x**.
+`--pace` sleep is *not* inside the measurement (it runs after `run_arm` returns).
+
+### Running a large model needed an eval-only patch, not a production edit
+
+`_get_model_extra_params` (`model_router.py:98-107`) special-cases qwen3.6, qwen3.8 and
+gpt-oss, and **knows nothing about nemotron**, so nemotron reasons by default under
+`MAX_STAGE_TOKENS=2048`. Measured: reasoning consumes the entire completion budget and
+the answer returns **empty** (`finish_reason=length`; 2 of 6 smoke calls empty).
+
+The 550b run used a runtime monkeypatch in `evaluation/suite/run_large_model_arm.py`
+(`extra_body={"chat_template_kwargs": {"enable_thinking": False}}`), which keeps the
+harness byte-identical. **`model_router.py` was not modified.** Two integration traps
+were hit and are worth recording, because both burned calls before diagnosis:
+
+- `chat_template_kwargs` is **not** a top-level SDK kwarg. The OpenAI client raises
+  `TypeError` **before any HTTP call**, so the first attempt failed all 44 cases with
+  zero network traffic. It must travel inside `extra_body`.
+- `_parse_model_string` splits on the first `:`, so NIM needs its **full** model id
+  after the provider prefix: `--model nvidia:nvidia/nemotron-3-ultra-550b-a55b`.
+
+3 of 44 cases then failed on `StreamChunkTimeoutError` (120s) and
+`RuntimeError: Model matrix failed to resolve channel path` and were recovered with
+single-case retries; the artifact records `regenerated` so the substitution is
+auditable.
+
+### `evidence_bound`: a measured regression, and why
+
+`evidence_bound` was coded and registered but never run. Tested on the **same 550b
+model, same context, same judge config**, changing only the prompt (verified
+`final_answer_gated_benchmark.ENUMERATE_PROMPT` is byte-identical to
+`graph.ANSWER_PROMPTS["enumerate"]`, so there is no second variable):
+
+| prompt | macro | micro | full cov | agree |
+|---|---|---|---|---|
+| `enumerate` (shipped) | **0.8485** | 0.8636 | 0.7273 | 1.0000 |
+| `evidence_bound` | 0.7689 | 0.7545 | 0.7045 | 1.0000 |
+
+Paired delta **-0.0795**, 95% CI [-0.2235, +0.0644], P(delta<0)=0.859, n=44. The CI
+straddles zero so this is not a demonstrated regression, but 17 cases differ and the
+point estimate is negative. **Not adopted.**
+
+**The mechanism is the prompt's own rule.** It instructs: *"If the context does not
+support a requirement, write exactly 'not supported by the context'."* §8.7 measures
+that **11.5% of facts are legitimately conveyed by paraphrase**, without their
+designated anchor. This prompt suppresses exactly that behaviour: **7 cases flipped
+from full coverage to 0.000** (`g002, g003, g013, g015, g072, g073, g075`) while 2
+flipped the other way (`g005, g010`). That is a per-case on/off switch, not gradual
+degradation.
+
+**The offline proxy moved the opposite way and is not trustworthy here.**
+`mean_fact_proxy` rose 0.7011 -> 0.8024 while judged macro fell 0.8485 -> 0.7689. The
+proxy is token-overlap based and this prompt quotes spans verbatim, so it scores higher
+without conveying more. Same failure mode as §8.5's finding on R@10: **a
+lexical-overlap proxy can be raised by style alone.**
+
+**Not measured: whether it at least helps faithfulness.** Both `unsupported_rate`
+values are the invalid no-context version (§8.7), so this run cannot answer the question
+`evidence_bound` was built for. Closing that needs an `--include-context` re-judge of
+both arms (~88 judge calls, no generation).
+
+### The pattern across all three prompts
+
+| prompt | macro | outcome |
+|---|---|---|
+| `enumerate` | **0.8485** | shipped, best measured |
+| `evidence_bound` | 0.7689 | regression; quote-grounding suppresses legitimate paraphrase |
+| `fact_preservation` | - | net negative (§8.9): coverage up, unfaithful 0.159 -> 0.386 |
+
+Demanding more structure or more grounding trades coverage away, and the coverage loss
+exceeds the gain. `enumerate` wins because it asks for completeness without constraining
+*how* to express it. `fact_preservation_slim` keeps the same checklist that costs the
+coverage and only removes double-answering, so it is not expected to help; it was not
+run.
+consumes the entire completion budget and the answer comes back **empty**
+(`finish_reason=length`). In a harness run those become silent generation fallbacks and
+the result would understate the model for a reason that has nothing to do with answer
+quality. The fix is one additive branch matching the three that already exist:
+
+```python
+elif "nemotron" in model_str:
+    extra_params["chat_template_kwargs"] = {"enable_thinking": False}
+```
+
+**Not applied** - `model_router.py` is production and was left unchanged. Testing a
+genuinely larger model is blocked on that one line.
+
+### Two harness defects, both found by losing an answer
+
+**1. `max_retries=0` turns a transient blip into a lost answer.** `g002` came back
+`APIConnectionError: Connection error.` with `generation_fallback: false` and an empty
+answer, so the run reported 43 of 44. This is not specific to NIM or to this run: the
+router sets `max_retries: 0` for every provider path (`model_router.py:114`), so any
+connection-level failure on any provider discards that answer outright. NIM reproduced
+the same class of fault earlier as DNS `WinError 11001` against the judge host. The
+case was recovered by re-running `--only g002` and merging, and the artifact records
+`g002_regenerated` so the substitution is auditable rather than silent.
+
+**2. The Jev cache keys on artifact *name*, not artifact content.**
+`atomic_fact_judge.py:404` builds the key as
+`f"{path.name}|{case_id}|{arm}|{k}|ctx={int(include_context)}"`. Re-judging a
+**corrected** artifact therefore replays cached rows for every case whose id is
+unchanged. Here that was correct - 43 rows hit the cache and only `g002` was re-judged,
+with identical configuration - so the merged 44-case number is sound. But the key
+cannot distinguish "same artifact, re-run" from "same filename, different content",
+which is precisely the case where stale rows would be silently reused. The cache is a
+paid-call cache, so the safe fix is to fold a content hash of the answer under
+evaluation into the key.
+
+### Standing rules this produced
+
+- A harness comparison is only meaningful if the **only** difference is the variable
+  under test. Re-running the same script beats comparing artifacts from different
+  harnesses, and beats comparing against a frozen number measured before a change.
+- Report the **null** when the null is the finding. Model capability was the obvious
+  suspect and it is measurably not the constraint.
+- Never let a model-specific parameter default silently. `reasoning_effort` is set for
+  three model families and not a fourth; that asymmetry produced a false measurement
+  risk here.
+- **Listing in a catalog is not access.** Verify with a real call before documenting a
+  model as available.

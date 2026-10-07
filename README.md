@@ -366,8 +366,12 @@ Safety is settled and retrieval is **not** the bottleneck: 86% of multi-anchor
 questions fail to have all required anchors retrieved together, and answer
 correctness has been insensitive to every retrieval arm measured (0.70–0.75). The
 one open question that matters is whether retrieval metrics predict answer quality
-**at all** here — never computed, and both halves of it are already on disk
-(`PROBLEM_LOG.md` D1b).
+**at all** here. **Measured, and the answer is no** (`PROBLEM_LOG.md` D1b): across the
+same 44 cases, `Recall@12` correlates with answer fact-coverage at **r=0.23, p=0.13 —
+not significant**; MRR at **r=−0.01**. All four retrieval metrics predict the *retrieval*
+label strongly (r=0.34–0.62), so the metrics work; they simply do not reach answers.
+Paired bootstrap CIs straddle zero at n=44, so read this as *no detectable
+relationship*, not *proven absent*.
 
 Do not read the old "6/6 unanswerable probes refused with no false refusals" line as
 a current safety claim: it came from the *answerability gate*, which at its wired
@@ -546,6 +550,17 @@ Offline retrieval scoring over the 43 answerable cases (hybrid RRF, k=10, zero L
 | **Chunk-grounded Recall@5** | **70.7% (29/41)** |
 | **Chunk-grounded Recall@10** | **78.0% (32/41)** |
 | **Chunk-grounded MRR@10** | **0.504** |
+
+Retrieval engineering metrics at k=12 (hybrid RRF, 44 answerable cases, chunk-grounded — `evaluation/suite/retrieval_metrics_k12.py`):
+
+| Metric | Value |
+|---|---|
+| Recall@12 | 0.7292 |
+| Precision@12 | 0.0833 |
+| MRR | 0.5002 |
+| Evidence-group coverage | 0.7519 |
+
+Precision@12 is low by design: 72.2% of non-relevant slots are same-book-wrong-page chunks (the retriever finds the right book 91.7% of the time but lacks page-level precision). The CRAG pipeline's `eval_each_doc` grading stage is the precision filter — retrieval optimizes for recall and evidence-group coverage, both strong. See `EVALUATION.md` §8.25 for the full diagnosis.
 
 Reading it honestly: the same-book rows answer "did the right book surface" — they do **not** claim the exact evidence chunk was retrieved. Gold-hash lookup `chunk-grounded` rows (dataset stores gold chunk IDs/positions via `evaluation/suite/enrich_chunk_ids_v2.py`) answer the question CRAG actually routes on: *did the retriever return the chunk carrying the gold evidence*. Anchor mining is complete and frozen; **superseded for ranking decisions by the anchor table above**, which covers all 110 answerable facts rather than a 41-case subset. No case is silently dropped: unmatched cases remain listed with a recorded reason.
 

@@ -367,9 +367,13 @@ duplicated, median chunk inflated 857→1,106, so it was never a single-variable
 v2 fixed the header but still placed the carry *between* header and body, and
 resolution stayed 55.7%: **`anchor_text` in the manifest is `header + body`
 contiguous**, so anything inserted between them silently breaks it. v3 appends after
-the body and recovers 97.1%.
+the body and recovers full resolution.
 **Measured clean and negative:** anchor recall 0.6500 vs 0.6571 baseline for 13,144
 vs 9,745 chars — strictly worse per token.
+**Later correction (2026-10-07):** the 97.1% ceiling was never caused by carry — it
+was four labels whose `anchor_text` differed from the corpus by punctuation alone
+(`high-bias` vs `high bias`, `uncorrupted` vs `uncorrupted`, two missing commas).
+Fixed in both label sets; resolution is now **140/140**. See A20.
 **Lesson worth keeping:** a span that is contiguous in the data must stay contiguous
 in every derived artifact.
 
@@ -384,6 +388,42 @@ across widths.
 on flaky DNS. Measured after the fix: 64 documents embed in 0.1 s.
 **Fix.** `HF_HUB_OFFLINE=1` / `TRANSFORMERS_OFFLINE=1` set in the probe scripts. A
 low-CPU stall is a network symptom, not a slow algorithm.
+
+### A20. Four gold anchors never matched, and it was my labels — not the corpus
+**Symptom.** Anchor resolution sat at 136/140 = 0.9714 in every artifact, with four
+facts reported as having "no corpus evidence": g060-f01, g060-f04, g069-f02, g083-f01.
+Because §8.16 rule 4 uses resolution ≥0.90 as the INVALID-ARM gate, a permanently
+unresolvable baseline was baked into every geometry and fusion verdict.
+
+**Root cause — mine, and trivial.** All four `anchor_text` strings were present at
+their recorded `chunk_position` but differed by **punctuation or hyphenation**:
+`high-bias` written `high bias`, `uncorrupted` written `uncorrupted`, and two spans
+omitting an inserted comma. `remine_anchors` normalises punctuation away, so exact
+substring matching failed, its 0.75/0.5 prefix fallbacks also failed, and the facts
+were counted absent.
+
+**The reporting error was worse than the defect.** I first told the owner "two of
+these are genuine missing evidence" and then "zero defects". Both were wrong,
+produced by comparing fields that do not share units or cardinality: I checked
+`expected_book` (single-valued legacy) against multi-source cross-document facts,
+and compared `expected_page_ranges` (PRINTED pages) against chunk metadata (PDF
+pages, offset a consistent 16–22 pages of front matter). Four consecutive "findings"
+across three passes were artefacts of my own checks. Only the last — reading the
+actual chunk text — was right.
+
+**Fix.** Replaced the four spans with text copied verbatim from the chunk each
+already pointed at (`evaluation/suite/fix_anchor_punctuation.py` for the manifest,
+`fix_anchor_punctuation_dataset.py` for `books_v2.json`, which is the copy the
+retrieval harness actually reads). **Both files had to be fixed** — correcting only
+the manifest left the two disagreeing, which is worse than either being wrong alone.
+Resolution now **140/140 = 1.0000**, verified independently against shipped chunks.
+The write is guarded: every replacement is asserted verbatim in its own chunk before
+anything is written, and a backup is taken first. That guard aborted twice on my own
+bad guesses, including once where a console render had hidden a trailing `_` in
+`_f_ ( **_x**_ )`.
+**Verified by.** Re-deriving resolution from both datasets independently; 301 tests
+pass; frozen k=12 retrieval metrics unchanged to 4 decimals (0.7292 / 0.5002 / 0.7519),
+because that harness reads `chunk_position` and never reads `anchor_text` at all.
 
 ### B9. Vacuous pass #1 — 100% API failure scored as a real result
 Called a non-existent `JevClient.evaluate()`; all 27 requests raised; the scorer
@@ -472,7 +512,7 @@ without knowing chunk-geometry research exists.
 | # | Item | Why it is open |
 |---|---|---|
 | **D1** | **Answerability gate needs redesign, not tuning** | Wired and measured (A16): **40.9% of answerable cases refused**, 83% of multi_hop. Off by default. A redesign must judge "is there enough to *attempt* an answer" and be re-measured **per category**. This is the largest open design question in the system. |
-| **D1b** | **Retrieval metric ↔ answer quality correlation has never been computed** | §8.5 *asserts* anchor recall does not predict answers. Three independent sources agree in principle (eRAG, UDCG, arXiv 2608.26379), but it is untested **here**. Both halves are already on disk — 44 per-case `fact_coverage` rows from `atomic_ctx20_corrective_full_2026-09-26.json`, and per-case retrieval metrics computable locally for ₹0. This number decides whether *any* retrieval work is worth doing, including the `neighbour1` lead. |
+| **D1b** | **DONE — no retrieval metric predicts answer quality here** | Computed at ₹0 (`evaluation/suite/d1b_correlation.py`, `d1b_correlation.json`). n=44, Pearson + bootstrap. Best correlation `recall_at_12` vs `fact_coverage` **r=0.23, p=0.13 — not significant**; `precision_at_12` 0.08, `reciprocal_rank` **−0.01** (literally zero), evidence-group coverage 0.22. All four CIs straddle zero. Meanwhile all four predict the *retrieval* label strongly (r=0.34–0.62), which is the sanity check passing: the metrics measure retrieval, and retrieval does not carry answers. **Every CIs-wide caveat applies** — n=44 with a paired bootstrap gives ΔEGC [−0.011, +0.136], so this is "no detectable relationship", NOT "proven absent". Consequence: no retrieval-side change can be justified by an answer-quality claim until this moves. |
 | **D1c** | **All relevance labels are binary** | nDCG needs grades. Ours could be graded: anchor alone answers the question = 3, supports one hop = 2, tangential = 1. Given position bias (*Lost in the Middle*), *which* anchor is on top may matter more than whether it is present — and we cannot currently measure that. |
 | **D2** | **Embedding model swap** | The only untried retrieval lever after §8.14, §8.16 and §8.20 closed fusion, geometry and weighting. Deferred as core infrastructure — owner's call, and the call was to defer. |
 | **D3** | **Web path unverified end-to-end** | `web_path_smoke.py` stage 1 passes **vacuously** (B10). Stage 2 exists but has not completed a run. The `INCORRECT` merge fix is unit-tested, not smoke-tested. |
