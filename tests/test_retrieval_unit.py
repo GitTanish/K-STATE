@@ -82,6 +82,30 @@ def test_hybrid_retriever_search():
     assert len(results) > 0
     assert doc_dense in results or doc_sparse in results
 
+
+def test_splade_is_opt_in_and_reversible(monkeypatch):
+    docs = [Document(page_content=f"doc {i}", metadata={"source": str(i)}) for i in range(3)]
+    store = MagicMock()
+    store.similarity_search_with_score.return_value = [(docs[0], 0.1), (docs[1], 0.2)]
+    bm25 = MagicMock()
+    bm25.get_scores.return_value = [0.0, 0.0, 1.0]
+    retriever = HybridRetriever(store, docs, bm25)
+    splade = MagicMock(return_value=[1])
+    monkeypatch.setattr(retriever, "_splade_ranked", splade)
+    monkeypatch.delenv("KSTATE_SPLADE", raising=False)
+
+    assert retriever.hybrid_search("query", k=2)[0] is docs[0]
+    splade.assert_not_called()
+    monkeypatch.setenv("KSTATE_SPLADE", "1")
+    assert retriever.hybrid_search("query", k=2)[0] is docs[1]
+    splade.assert_called_once_with("query", 2)
+    splade.side_effect = RuntimeError("SPLADE unavailable")
+    with pytest.raises(RuntimeError, match="SPLADE unavailable"):
+        retriever.hybrid_search("query", k=2)
+    monkeypatch.delenv("KSTATE_SPLADE")
+    assert retriever.hybrid_search("query", k=2)[0] is docs[0]
+
+
 @pytest.mark.anyio
 async def test_agentic_search_loop_decompose():
     mock_retriever = MagicMock()
