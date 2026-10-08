@@ -364,6 +364,7 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
     arms = arms_of(data)
     jobs: list[tuple[str, str, str, list[str], str, list[dict[str, Any]], str]] = []
     unanswerable: list[dict[str, Any]] = []
+    skipped_invalid: list[dict[str, Any]] = []
 
     for case in data["cases"]:
         case_id = case["case_id"]
@@ -371,6 +372,13 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
         answerable = meta.get("answerability") == "answerable"
         for arm in arms:
             answer = answers_of(case).get(arm) or {}
+            # A provider failure is written into `answer` as a stub string, so a
+            # truthiness check alone scores it as an answer that omitted every fact.
+            # Judge it as a failure to produce, never as an answer.
+            if answer.get("answer_valid") is False or answer.get("generation_fallback"):
+                skipped_invalid.append({"case_id": case_id, "arm": arm,
+                                        "reason": answer.get("reason", "generation_fallback")})
+                continue
             if answer.get("gate_blocked") or answer.get("refused") or not answer.get("answer"):
                 if not answerable:
                     unanswerable.append({"case_id": case_id, "refused": bool(answer.get("refused"))})
@@ -393,6 +401,10 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
 
     print(f"\n=== {path.name}")
     print(f"    arms={arms} k={k} answerable_jobs={len(jobs)} unanswerable={len(unanswerable)}")
+    if skipped_invalid:
+        print(f"    !! SKIPPED {len(skipped_invalid)} invalid answers (provider failure stubs, NOT scored):")
+        for row in skipped_invalid:
+            print(f"       {row['case_id']}/{row['arm']} reason={row['reason']}")
 
     results: list[dict[str, Any]] = []
     done = 0
@@ -435,6 +447,7 @@ def run_artifact(path: Path, questions: dict[str, Any], facts_by_case: dict[str,
         "arms": arms,
         "by_arm": by_arm,
         "overall": overall,
+        "skipped_invalid_answers": skipped_invalid,
         "rows": sorted(results, key=lambda r: (r["case_id"], r["arm"])),
         "unanswerable": unanswerable,
     }

@@ -64,3 +64,24 @@ evaluation/results/_*.log
 
 # Large generated design doc, not source of truth. Kept locally only.
 WORKFLOW_MAP.md
+
+# --- generated evaluation artifacts ----------------------------------------
+# Supersedes the "targeted patterns, NOT a blanket rule" policy above: the
+# directory had accumulated ~260 result JSONs and every run adds more. Result
+# JSONs are machine output, reproducible from the suite scripts; the *written*
+# findings live in evaluation/results/*.md and EVALUATION.md, which stay tracked.
+# Hand-authored probe sets stay tracked too - they are source data, not output.
+evaluation/results/*.json
+evaluation/results/*.npz
+evaluation/results/*.log.err
+!evaluation/results/unanswerable_probes_*.json
+!evaluation/results/probe_absence_manual.json
+
+# Dataset rollback snapshots from the anchor-fix pass
+evaluation/datasets/*.bak
+# Index variant whose suffix the *.pkl rule does not match
+chunks.pkl.pre_pagebase
+
+# Tool caches
+.cache/
+.opencode/

@@ -97,6 +97,13 @@ class Config:
     stage_cache_enabled: bool = os.getenv("KSTATE_STAGE_CACHE", "1") == "1"
     stage_cache_dir: str = "./metrics/stage_cache"
 
+    # Pacing ceilings in requests-per-minute, applied BEFORE the request so a
+    # single-key provider never discovers its ceiling through 429s. Set a
+    # provider's value below its documented limit to leave burst headroom
+    # (NVIDIA NIM free tier is 40 RPM; default to 30).
+    # Format: "provider=rpm,provider=rpm". Unlisted providers are unthrottled.
+    provider_rpm: str = os.getenv("KSTATE_PROVIDER_RPM", "nvidia=30")
+
     domain_name: str = os.getenv("KSTATE_DOMAIN_NAME", "Machine Learning & AI")
     domain_scope: str = os.getenv(
         "KSTATE_DOMAIN_SCOPE", 

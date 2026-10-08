@@ -15,6 +15,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
+from config import config
 from policy import WORKFLOW_POLICY, Stage
 from stage_cache import StageCache
 
@@ -23,6 +24,57 @@ logger = logging.getLogger("k_state.model_router")
 # Explicit completion ceiling shared by client builds and cache keys: Groq
 # counts request size as prompt+max_tokens against TPM (see _build_client).
 MAX_STAGE_TOKENS = 2048
+
+
+def _parse_rpm_map(spec: str) -> Dict[str, float]:
+    """Parse "nvidia=30,aicredits=60" into a provider->rpm dict.
+
+    ponytail: a bad entry is dropped with a warning rather than raised, so a typo
+    in an env var cannot take down the router at import time.
+    """
+    out: Dict[str, float] = {}
+    for part in (spec or "").split(","):
+        part = part.strip()
+        if not part or "=" not in part:
+            continue
+        name, _, value = part.partition("=")
+        try:
+            rpm = float(value)
+        except ValueError:
+            logger.warning("Ignoring malformed RPM spec %r", part)
+            continue
+        if rpm > 0:
+            out[name.strip().lower()] = rpm
+        else:
+            logger.warning("Ignoring non-positive RPM for %r", name)
+    return out
+
+
+class _Pacer:
+    """Minimum-interval gate, one instance per provider.
+
+    Backoff reacts to a 429 after the provider has already refused; pacing stops
+    the request being made. With a single key there is no rotation to fall back
+    on, so the request must not leave the process until its slot arrives.
+
+    A plain lock + timestamp is enough: it serialises the *decision*, not the
+    I/O, so concurrent callers still overlap once each has reserved its slot.
+    """
+
+    def __init__(self, rpm: float) -> None:
+        self._interval = 60.0 / rpm if rpm > 0 else 0.0
+        self._lock = asyncio.Lock()
+        self._next_allowed = 0.0
+
+    async def wait(self) -> None:
+        if self._interval <= 0:
+            return
+        async with self._lock:
+            loop = asyncio.get_running_loop()
+            now = loop.time()
+            if now < self._next_allowed:
+                await asyncio.sleep(self._next_allowed - now)
+            self._next_allowed = loop.time() + self._interval
 
 
 class ModelRouter:
@@ -40,6 +92,13 @@ class ModelRouter:
         self._aicredits_semaphore = asyncio.Semaphore(
             max(1, int(os.getenv("AICREDITS_CONCURRENCY", "5")))
         )
+
+        # Pacing happens before the request, unlike the retry/backoff path that
+        # only reacts after a 429. Unlisted providers get no gate.
+        self._pacer_rpm = _parse_rpm_map(getattr(config, "provider_rpm", ""))
+        self._pacers: Dict[str, _Pacer] = {
+            provider: _Pacer(rpm) for provider, rpm in self._pacer_rpm.items()
+        }
 
         # Content-addressed response cache: identical (stage, models, messages,
         # schema) invocations replay from disk instead of re-paying provider
@@ -302,6 +361,9 @@ class ModelRouter:
                 async with AsyncExitStack() as stack:
                     if provider == "aicredits":
                         await stack.enter_async_context(self._aicredits_semaphore)
+                    pacer = self._pacers.get(provider)
+                    if pacer is not None:
+                        await pacer.wait()
                     if structured_model is not None:
                         if provider == "opencode":
                             result = await self._ainvoke_structured_lenient(
@@ -377,6 +439,8 @@ class ModelRouter:
         max_attempts = len(perms) * 2
         backoff_seconds = 1.0
 
+        last_error: Optional[Exception] = None
+
         for offset in range(max_attempts):
             current_idx = (start_idx + offset) % len(perms)
             model_str, key_idx = perms[current_idx]
@@ -388,6 +452,9 @@ class ModelRouter:
                 async with AsyncExitStack() as stack:
                     if provider == "aicredits":
                         await stack.enter_async_context(self._aicredits_semaphore)
+                    pacer = self._pacers.get(provider)
+                    if pacer is not None:
+                        await pacer.wait()
                     async for chunk in client.astream(messages, config=config):
                         self._record_usage(chunk)
                         piece = getattr(chunk, "content", "")
@@ -408,18 +475,27 @@ class ModelRouter:
                 if not (self._is_rate_limit_exception(exc) or self._is_transient_exception(exc)):
                     raise exc
 
+                last_error = exc
                 logger.warning(
                     f"Stream failover triggered on Stage {stage.name} "
-                    f"(attempt {offset + 1}/{max_attempts}, backing off {backoff_seconds:.1f}s)."
+                    f"(attempt {offset + 1}/{max_attempts}, backing off {backoff_seconds:.1f}s, "
+                    f"perms={len(perms)}, err={type(exc).__name__}: {exc})."
                 )
                 async with self._stage_locks[stage]:
                     if self._stage_indices[stage] % len(perms) == current_idx:
                         self._stage_indices[stage] = (current_idx + 1) % len(perms)
 
                 await asyncio.sleep(backoff_seconds)
-                backoff_seconds = min(backoff_seconds * 2, 8.0)
+                # ponytail: single-key providers get len(perms)==1, so the "two sweeps"
+                # are two retries of the SAME key - there is no rotation to fall back
+                # on. A free-tier 40 RPM endpoint exhausts that in seconds, so back off
+                # harder here instead of manufacturing the failure the sweep prevents.
+                cap = 30.0 if len(perms) < 2 else 8.0
+                backoff_seconds = min(backoff_seconds * 2, cap)
                 continue
 
+        if last_error:
+            raise last_error
         raise RuntimeError(f"Model matrix failed to resolve channel path for streaming: {stage.name}")
 
     async def ainvoke_text(self, stage: Stage, prompt: ChatPromptTemplate, payload: Dict[str, Any], config: Optional[dict] = None) -> str:

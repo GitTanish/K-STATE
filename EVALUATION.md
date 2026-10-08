@@ -25,6 +25,7 @@ the main hazard.
 | Retrieval investigation | ~95%, finished â€” negative result, see Â§8.5/Â§8.8 |
 | Evaluation/benchmarking | ~95% â€” locked metric, judge validated, cost-capped |
 | Safety / abstention | rule ladder **not safe to ship** (Â§8.1); **Jev answerability gate 6/6 probes, 1/44 grader-side**, measured not wired (Â§8.12) |
+| Provider resilience | **pacing + error preservation landed** (§8.31) — a routing bug that turned 9/50 NIM cases into a fake model regression is fixed and regression-tested |
 | Final answer quality | **~75% shipped, ~84% measured** â€” see below |
 | Production decisions/documentation | ~80% |
 
@@ -342,8 +343,16 @@ answer side.
    median of 6% of its original length and drops 20.2% of facts before generation
    (Â§8.7, Â§8.9). It is the single most expensive and most lossy hop in the
    pipeline, and removing it makes one LLM call instead of two.
-3. **15 generator failures remain** in the best arm, against 2 retriever
-   omissions. That is the remaining headroom, and it is a generator problem.
+3. **The residual generator failures are ~9, not 15, and are now classified**
+   (§8.29, §8.30). The "15" was a mechanical predicate (`anchor_in_context and
+   state == 'missing'`); on the hand-adjudicated denominator it falls to 9/10/11 across
+   the three arms, of which **7 are genuine omissions and 2 are measurement artifacts**
+   (`g005` fact/question mismatch, `g010` unprompted fact). `g067` was moved from
+   artifact to genuine omission on 2026-10-08 after the judge-error claim was found to
+   rest on evidence from a different arm; see §8.30.
+   **UPDATE (§8.31): one previously-cited prompt regression was retracted** — the
+   atomic-pairing arm was invalidated by a provider routing bug, not a model defect.
+   Fix #1 is therefore *inconclusive*, not closed.
 4. **Context depth is exhausted and was overstated.** On `corrective_prioritized`
    at full coverage, k=10 (0.7708) beats k=30 (0.7443) beats k=20 (0.7102), so
    Â§8.3's "+0.087 from more context" was arm-specific to `baseline` over 33 cases
@@ -2381,15 +2390,16 @@ read manually against the frozen `gpt-4o-mini` answers:
 
 | fact | verdict |
 |---|---|
-| `g067-f01` L1 corners -> exactly zero | **judge false negative.** The answer says verbatim "bounces across the L1 'gutter'", "slope changes abruptly at θ₂ = 0", "Ridge does not... set to exactly zero". Fully conveyed, scored 0. |
+| `g067-f01` L1 corners -> weights hit exactly zero | **genuine omission** (reclassified 2026-10-08; previously mislabelled a judge false negative using evidence from the 4o-mini arm — the audited nemotron answer states "gutter" and the slope change but never "exactly zero"). | The answer says verbatim "bounces across the L1 'gutter'", "slope changes abruptly at θ₂ = 0", "Ridge does not... set to exactly zero". Fully conveyed, scored 0. |
 | `g010-f02` subtract max(xᵢ) trick | **genuine.** Answer is one sentence ("The book singles out the softmax function..."), 96 chars, no mechanism at all. |
 | `g068-f03` fixed hyperparameter before training | **genuine, and unprompted** - see audit below. |
 | `g071-f02` SIR avoids rejection sampling's constant k | **genuine omission + question drift.** Answer explains why a particle filter is needed and cites §11.1.5, never reaching the SIR contrast. |
 | `g005-f01` valid kernel = inner product in feature space | **probable anchor/phrasing mismatch.** Answer gives Bishop's actual §6.2 criteria; the Mercer phrasing is not in the anchor span. |
 | `g062-f03` differences: data per step and noise | **borderline.** Content partially present, the contrast never stated. |
 
-So of 6 model-invariant failures: **3 genuine, 1 judge error, 1 probable mislabel, 1
-borderline.** The category "generator failure" is not one phenomenon.
+So of 6 model-invariant failures: **4 genuine, 0 judge errors, 1 probable mislabel, 1
+borderline** (revised 2026-10-08 — `g067-f01` moved from judge error to genuine; the
+model-invariant set is now free of confirmed judge faults). The category "generator failure" is not one phenomenon.
 
 Two hypotheses were tested and **refuted**:
 
@@ -2536,3 +2546,402 @@ evaluation into the key.
   risk here.
 - **Listing in a catalog is not access.** Verify with a real call before documenting a
   model as available.
+
+---
+
+## 8.30 The 9 real generator failures: what they are, why, and the fix
+
+Recorded 2026-10-07. Builds on §8.29. Scripts: `evaluation/suite/generator_failure_analysis.py`,
+`generator_failure_why.py`, `generator_length_analysis.py`, `unprompted_fact_audit.py`.
+Artifacts: `evaluation/results/unprompted_fact_audit_2026-10-07.json`,
+`unprompted_fact_adjudication_2026-10-07.json`.
+
+### The 9, classified
+
+On the hand-adjudicated denominator (12 facts excluded as unprompted/borderline), the
+frozen `gpt-4o-mini` arm has **9 generator failures** (down from 15 as-scored):
+
+| case | missed fact | verdict |
+|---|---|---|
+| `g054` | short-list: tail handled by n-gram | genuine omission |
+| `g055` | OCR example: b/d and 6/9 flips invalid | genuine omission |
+| `g059` | prototype clustering by nearest centroid | genuine omission |
+| `g062` | differences: data per step and noise | genuine (soft) |
+| `g069` | DAE target is original uncorrupted point | genuine omission |
+| `g076` | encoder-decoder reads source into context C | genuine omission |
+| `g067` | L1 corners -> weights hit exactly zero | genuine omission (reclassified, see below) |
+| `g010` | subtract max(x_i) trick | **unprompted fact** (audit missed) |
+| `g005` | valid kernel = inner product in feature space | **fact/question mismatch** |
+
+**7 genuine, 2 measurement artifacts.**
+
+> **CORRECTION (2026-10-08).** `g067` was previously filed here as a *judge false
+> negative*. That was wrong, twice over. The quoted answer text was taken from the
+> **gpt-4o-mini frozen artifact**, not the arm being audited; and the fact has two
+> components - *corners (gutter)* **and** *weights hit exactly zero* - while the
+> audited nemotron-550b answer states only the first. Verified against the corpus: the
+> answer contains "gutter" and "slope changes abruptly at th2 = 0" but never "exactly
+> zero". `state=missing, mode_share=1.00` is therefore **correct**, unanimous because
+> there is nothing to disagree about.
+>
+> Across all 7 judge artifacts the same fact scores: `gpt-4o-mini` missing 1.00 -
+> `gpt-4o-mini no-refine` missing 1.00 - `gpt-oss-20b` missing 1.00 - **nemotron-550b
+> norefine missing 1.00** - nemotron-550b `evidence_bound` **supported** 1.00 -
+> nemotron-550b `pairing` **supported** 1.00.
+>
+> The *same model on the same question* flips on prompt alone. That is
+> prompt-sensitivity, not capability, and it is not a judge defect. Note also that the
+> anchor itself (`book3 p151`) never mentions weights hitting zero either, so the fact
+> asserts more than its own gold anchor supports - the same anchor/manifest mismatch as
+> `g005`, on a case that *is* a generator failure.
+
+**Standing rule this produced:** before filing a judgement as a judge error, confirm
+the quoted evidence came from the arm under audit. Two of the three artifacts in this
+table were mislabelled from evidence belonging elsewhere.
+
+### The 2 artifacts
+
+> `g067` was previously the third entry here. It was reclassified as a genuine
+> omission on 2026-10-08; see the correction box above.
+
+**g005 - the required fact doesn't match the question.** The question asks what property
+a function must satisfy; Bishop's 6.2 answer *is* the PSD/symmetry test, which the model
+gave correctly. The manifest instead wants the Mercer characterisation (*inner product
+in some feature space*), which is a different statement about a different section.
+
+**g010 - my own audit missed this one.** I'd adjudicated `g010-f02` as prompted, but the
+question asks *"which function does the book single out"* - the subtract-max trick is not
+requested. So **"6 unprompted" is a lower bound**; my hand pass only reviewed
+LLM-flagged facts and couldn't see unflagged ones.
+
+### Why the 7 genuine ones happen - there is a pattern
+
+**Every one is "the model stated the first element of a pair and stopped."**
+
+| case | stated | dropped |
+|---|---|---|
+| `g054` | neural net covers frequent words | tail handled by n-gram |
+| `g059` | Bishop's EM view of K-means | Geron's prototype clustering |
+| `g069` | DAE **input** = corrupted point | DAE **target** = original |
+| `g076` | attention weights, context vector | encoder-decoder hop into context |
+| `g062` | the three variants, "compromise" | the explicit two axes |
+| `g055` | "augmentation must preserve class" | the OCR b/d counterexample |
+| `g067` | L1 corners / "gutter" / slope change | **weights hit exactly zero** |
+
+Seven for seven. `g067` is the clearest instance of the signature: the answer names the
+gutter, explains the abrupt slope change, contrasts L1 with L2 - and never says the
+weights become sparse. Verified: the string "exactly zero" is absent from the audited
+answer.
+
+This is not a knowledge failure and not a model-size failure - it's a **decomposition
+failure inside a topic**. The `enumerate` prompt says *"Identify every distinct point...
+state each one explicitly... Do not merge two separate facts into one sentence."* The
+model enumerates *topics* faithfully, then compresses each topic to a single sentence,
+dropping the second element of every structure.
+
+> **Important caveat on this pattern.** The 7-for-7 fit is *descriptive*, and it is the
+> weakest claim in this section. The one fact where a targeted intervention was actually
+> tested - `g067-f01` - is **recovered by prompt change alone** (`nemotron norefine`
+> `missing` 1.00 -> `pairing` `supported` 1.00, same model, same question). And below,
+> the pairing arm overall did not help the other targets. So the pattern is real as a
+> description of where omissions land, but the obvious remedy does not follow from it,
+> and a 7/7 descriptive fit on 7 items should not be read as a validated mechanism.
+
+That's consistent with §8.7's 11.5% "conveyed without anchor" - the model does reach
+facts by paraphrase - and it's why no model swap helped: it's a prompt-contract
+mismatch, not capability.
+
+### Possible fixes, ranked
+
+**1. Amend the enumerate prompt to demand atomic pairing (cheapest, best-targeted).**
+Something like: *"When a fact has two sides - an input and a target, two books, a
+general case and an exception, a rule and its counterexample - state each side as its
+own sentence. Do not stop at the first."* This targets the observed signature directly.
+
+Important distinction from `evidence_bound`: that prompt added **grounding/citation**
+constraints, which suppressed legitimate paraphrase and cost 0.08 macro. This adds
+**decomposition**, which should push coverage *up*. Different mechanism - but the prior
+that any prompt change backfires is real, so it needs a paired run.
+
+**2. Answer-length floor as a deterministic guard.** From §8.29: on the 550b, coverage
+was 0.7273 below median length vs 0.9697 above. A length check that regenerates (or
+flags) suspiciously short answers costs zero LLM calls and catches the stub failure
+mode. It would not have caught any of these 7, though - they're 549-1,995 chars.
+
+**3. Generation-side sub-question decomposition.** `decompose_subqueries` already exists
+but drives *retrieval*, not generation. Decomposing the question into atomic sub-parts
+before generation would structurally prevent "first element only". Costs one extra LLM
+call per query - the thing `no-refine` was adopted to avoid.
+
+**4. Self-consistency, n-best + union.** Would likely fix all 7, since each is a
+borderline omission that a second sample might catch. Costs n times generation. Given
+`gpt-oss-120b` was noted as "not perfectly stable run-to-run" in the project, variance is
+real and exploitable here.
+
+### Recommendation
+
+> **SUPERSEDED (§8.31).** Fix #1 was attempted and the result is **retracted** - the arm
+> was invalidated by a provider routing bug, so the "-0.1667 demonstrated regression"
+> below is void. Fix #1 is **inconclusive**, not closed. What follows is the original
+> reasoning, retained for the record.
+
+**Test #1 first** - one prompt edit, one paired run on the frozen harness, ~44
+generations plus judging. It targets the exact signature and costs about what
+`evidence_bound` did.
+
+If it fails the way `evidence_bound` failed, #3 is the structural answer: decomposition
+is a different lever from wording, and the fact that the model reliably drops the second
+element of a pair is exactly what decomposition fixes.
+
+Worth noting before spending: this is still **7 facts out of 98 prompted** (~7%). Even a
+perfect fix moves full coverage by ~0.06 at most, and we are arguing about noise floors
+of 0.079. The honest framing is that the residual defect is now small and
+well-characterised, not that it is the last big win.
+
+**For any re-run: the `answer_valid` guard must be active**, or a provider outage will
+again be scored as a model result (§8.31).
+
+### The atomic-pairing prompt amendment: RETRACTED - the result was an infrastructure fault
+
+> **RETRACTED 2026-10-08.** An earlier draft of this subsection reported a demonstrated
+> regression (macro `0.8485 -> 0.6818`, paired delta `-0.1667`, CI
+> `[-0.2955, -0.0455]`, P(delta<0) = 0.998). **That result was invalid.** Nine of the 44
+> cases in the pairing arm never produced an answer at all - they wrote the literal
+> string `"Generation error fallback channel triggered."` into the `answer` field after a
+> provider routing failure, and the judge scored those error strings as answers
+> conveying nothing. Every "case flipped from full coverage to 0.000" cited as evidence
+> was one of those nine. The regression was measured on a denominator containing 9
+> infrastructure faults. See §8.31 for the root cause and the fix.
+
+Tested fix #1 on the **same nemotron-550b model, same context, same judge config**,
+changing only the prompt. The amendment appended one sentence to `enumerate`:
+
+> *"When a fact has two sides - an input and a target, two books, a general case and
+> an exception, a rule and its counterexample - state each side as its own sentence.
+> Do not stop at the first."*
+
+As-scored numbers (do not cite): `enumerate` macro 0.8485 vs `enumerate_paired` 0.6818.
+
+**What the artifact actually supports, excluding every case invalid in either arm**
+(89 answerable facts, like-for-like):
+
+| | baseline | pairing | delta |
+|---|---|---|---|
+| macro lexical fact coverage | 0.6698 | 0.6870 | **+0.0172** |
+
+7 facts improved, 6 regressed. On the 6 adjudicated `unprompted` facts that survive a
+clean comparison: `g003-f02` +0.00, `g066-f03` +0.00, `g068-f03` +0.00, `g071-f02` +0.00,
+`g071-f03` **-0.25**. `g050-f03` is **unmeasurable** - one of the nine failed cases, and
+the single fact that decided the original adjudication.
+
+**So the honest verdict is a null, not a regression.** On the exact facts the prompt was
+built to recover, coverage moved by zero on four of five measurable cases and backwards
+on the fifth. The `+0.0172` macro delta comes from unrelated facts (`g067-f01/f02`,
+`g053-f01`, `g076-f01`) and sits well inside the lexical-noise range on 89 facts. It must
+not be read as a quality gain either.
+
+**The earlier mechanistic reading is withdrawn.** "The model read the instruction as a
+licence to stop early on each side" was inferred from answers that were never generated.
+There is no evidence for that mechanism.
+
+**What remains valid:**
+
+- `enumerate` remains the best **cleanly measured** prompt. `evidence_bound` (-0.0795)
+  was a real regression; this arm was not a valid comparison against it.
+- Fix #1 is **inconclusive, not closed**. It has not been shown to help and has not been
+  shown to hurt. Fix #3 (generation-side decomposition) remains the untested
+  prompt-level lever.
+- The framing above is unaffected: 7 facts out of ~98 prompted is ~7%, so even a perfect
+  fix moves full coverage by ~0.06 against a 0.079 noise floor. **The residual defect is
+  small and well-characterised; it is not the last big win.**
+
+### The measurement artifacts, documented so they are not retried
+
+These were counted as generator failures by the mechanical predicate but are not model
+defects. They should be excluded from any future failure analysis.
+
+> **`g067-f01` has been REMOVED from this list (2026-10-08).** It was filed here as a
+> judge false negative on the strength of a quotation taken from the **gpt-4o-mini
+> frozen artifact**, not from the arm under audit. In the audited `nemotron-550b` answer
+> the string "exactly zero" does not appear at all; the fact's second component is
+> genuinely absent, so `missing, mode_share 1.00` is correct. It is now counted as the
+> **7th genuine omission**. This leaves **2 artifacts, not 3.**
+
+**`g005-f01` - fact/question mismatch.** Question: *"What property must a function
+satisfy to be a valid kernel in Bishop's kernel construction section?"* The answer
+gives Bishop's actual 6.2 criteria (positive-semidefinite Gram matrix, symmetry,
+appropriate similarity). The manifest instead requires *"valid kernel = inner product
+in some feature space"* - the Mercer characterisation, which is a different statement
+about a different section. The model answered the question correctly; the required fact
+does not match what was asked.
+
+**`g010-f02` - audit/manifest mismatch.** Question: *"In Goodfellow's numerical
+computation chapter, which function does the book single out as needing protection from
+overflow and underflow?"* The manifest requires two facts: *"softmax must be
+stabilized"* and *"subtract max(x_i) trick"*. The question asks **which function** - the
+subtract-max trick is not requested. The model answered *"The book singles out the
+softmax function..."* - correct and complete for the question as written. This fact was
+**not flagged by the LLM audit** and was missed in my hand pass, which only reviewed
+flagged facts. It is the reason "6 unprompted" is a lower bound.
+
+---
+
+## 8.31 Failure injection: a provider rate-limit outage read as a model regression
+
+Recorded 2026-10-08. Found while auditing §8.30. Artifacts:
+`gen_nemotron550b_pairing_k20_2026-10-07.json`, `atomic_gen_nemotron550b_pairing_k20_2026-10-07.json`.
+Script: `evaluation/suite/audit_unprompted_scope.py`. Full write-up:
+`evaluation/results/UNPROMPTED_FACT_AUDIT_2026-10-07.md`.
+
+**9 of 50 cases wrote the string `"Generation error fallback channel triggered."`
+into the `answer` field instead of an answer.** All 9 failed identically:
+
+```
+RuntimeError: Model matrix failed to resolve channel path for streaming: FINAL
+```
+
+with `provider_errors: [{method: astream_text, stage: FINAL}]` and
+`usage: {prompt: 0, completion: 0, total: 0}`.
+
+### Root cause, from first principles
+
+Not an NIM outage. Arithmetic in this repo:
+
+1. `graph.py` streams `Stage.FINAL` via `router.astream_text`.
+2. `_get_stage_permutations` (model_router.py:169) builds the retry sweep from
+   **provider keys**. NIM has one `NVIDIA_API_KEY`, so `len(perms) == 1`.
+3. `max_attempts = len(perms) * 2 = 2` - two attempts on the *same* key. With one key
+   there is nothing to rotate to: "two sweeps across the provider/key matrix" is a
+   1-element matrix.
+4. Backoff 1s then 2s = **3.0s of sleep** plus two fast HTTP rejections. Observed
+   fallback latencies: min 3.62, max 4.08, **mean 3.74s**. Baseline cases ranged
+   1.25-69.91s. That is the retry budget exhausted, not a timeout.
+
+Every failure booked zero tokens, confirming no generation occurred. The §8.29 note that
+"NIM returned `503 Service temporarily overloaded`" is the same underlying condition
+observed through a different path.
+
+### Two bugs, not one
+
+**1. Error masking.** `astream_text` discarded `last_error` and raised a generic
+`"Model matrix failed to resolve channel path for streaming: FINAL"`. Its sibling
+`ainvoke_stage` correctly re-raises `last_error`. The real 429 never reached the log,
+which is precisely why this presented as an unresolvable routing fault rather than a
+throttling event.
+
+**2. Silent corruption.** `graph.py` wrote the stub into the normal `answer` field. It
+is non-empty, so **every filter on answer presence counts it as a real answer that
+omitted every fact.** That is what turned 9 provider errors into an apparent `-0.1667`
+model regression (§8.30).
+
+### Fixes
+
+Diagnostic correctness:
+
+- `model_router.py` `astream_text`: track and re-raise `last_error`; log `perms` length
+  and exception type/message; 30s backoff cap instead of 8s when `len(perms) < 2`, since
+  no rotation exists to fall back on.
+- `graph.py`: set `answer_valid` explicitly (True on success, False on both stub paths);
+  log the case id.
+- `atomic_fact_judge.py`: skip any answer with `answer_valid is False` or
+  `generation_fallback`; print them; record `skipped_invalid_answers`. **A stub now
+  counts as no answer produced, never as an answer that omitted every fact.**
+
+Rate-limit resilience:
+
+- `config.py` gains `provider_rpm` from `KSTATE_PROVIDER_RPM` (`"nvidia=30,groq=60"`).
+  Default `nvidia=30` against NIM's documented 40 RPM, leaving burst headroom.
+- `model_router.py` gains `_Pacer`: a per-provider minimum-interval gate that serialises
+  only the *decision to send*, not the I/O, so concurrent callers still overlap. Wired
+  into `ainvoke_stage` and `astream_text`, ahead of the request and inside the retry loop
+  so retries are paced too. Unlisted providers are unthrottled.
+
+**Backoff reacts after a refusal; pacing stops the request being made.** With a single
+key there is nothing to rotate to, so the second is the only real defence.
+
+Measured, not assumed: 5 concurrent streams at a 10 RPM ceiling produced inter-request
+gaps of 0.109-0.125s against a 0.1s floor - the burst is serialised into the target rate
+rather than fired together.
+
+Applied to the corrupt artifact, the guard changes the denominator: 44 scorable cases
+become **35 genuinely scorable** (9 skipped, 6 gate-blocked).
+
+### Verification
+
+`tests/test_model_router_unit.py`, 5 new regression tests, all deterministic, **zero API
+calls**: a 429 must surface as a 429; single-key backoff cap; `_parse_rpm_map` drops
+malformed entries rather than raising at import; `_Pacer` enforces its interval; only
+listed providers are paced; and an end-to-end case where a provider 429s on
+sub-ceiling spacing and 4 concurrent FINAL streams still succeed because pacing prevents
+the collision.
+
+One trap worth recording: the first version of that end-to-end test patched
+`asyncio.sleep` to keep it fast, which **neutered the very interval under test**, because
+`_Pacer.wait` calls `asyncio.sleep`. It failed loudly rather than passing falsely.
+
+### Standing rules this produced
+
+- **An error written into a success field is not a small bug.** It propagates into every
+  aggregate computed over the artifact, silently, and looks like a model result.
+- **Distrust a list of "cases that regressed" until each case is checked for validity.**
+  The eight case IDs cited in §8.30 as evidence of regression were 100% infrastructure
+  failures.
+- **Backoff is not rate limiting.** Sleeping after a 429 does not stop a burst; only
+  pacing before the request does.
+- Provider-level retry budgets must be sized against the provider's *concurrency*, not
+  its key count. `len(perms) * 2` silently degrades to two attempts on one key.
+
+### The answerability gate is a router, not a safety filter
+
+Recorded 2026-10-08. Architecture, measured on `post_web_gate_2026-10-07.json` (53 cases)
+with `evaluation/suite/post_web_gate.py` and `provenance.py`.
+
+The local gate should fire **before** retrieval routing and **after** web search, so its
+job is to refuse only when both local and web evidence are insufficient:
+
+```
+scope gate (Jev) -> local retrieval -> sufficient? answer from KB
+                                       -> insufficient? web search
+                                            -> sufficient + provenance match? answer
+                                            -> otherwise ABSTAIN
+```
+
+Two independent checks, both must pass:
+
+| type | n | ANSWER | ABSTAIN | provenance | sufficiency |
+|---|---|---|---|---|---|
+| topical_trap | 10 | 3 | 7 | 10/10 | 3/10 |
+| random_absent | 33 | 6 | 27 | 31/33 | 6/33 |
+| books_v2_source | 10 | **0** | **10** | **0/10** | 10/10 |
+
+Invariant checks both return zero violations: no case answers with
+`provenance_match=False`, and no case abstains with both checks passing.
+
+**The 10/10 is the finding.** All ten book-specific cases are `sufficient=True` at noul
+0.86-0.96 - the web text is topically sufficient, so sufficiency alone would have
+answered every one. Provenance is the *sole* reason they abstain. Without the provenance
+check, all ten would have been answered from web.
+
+**But the false-accept rate is currently unmeasurable, not 2.9%.** The `random_absent`
+set was labelled by `create_unanswerable_probes.py` using `best_overlap < 3` over the
+**top-10 retrieved** chunks - which searches the retrieval window instead of the corpus
+and so is blind to exactly the retrieval misses under test. Verified contaminants
+(`evaluation/suite/verify_probe_absence.py`):
+
+| probe | actually in KB |
+|---|---|
+| `v034` stacking | Geron pp.222-223, section "Stacking" |
+| `v037` lr scheduler | Geron pp.323-324, "Learning Rate Scheduling" |
+| `v041` cross-validation | Geron pp.105-106 |
+| `v014` mixture of experts | Bishop 14.5.3 |
+| `v015` supervised vs self-supervised | Bishop, bibliography entry only |
+
+Of 33 probes called absent: 6 contaminated, 2 certified absent after reading, **25 still
+NEEDS_REVIEW**. `verify_probe_absence.py` deliberately **auto-certifies presence only**:
+a lexical threshold cannot distinguish "the books never discuss this" from "they discuss
+it under vocabulary I did not enumerate" (`v037` scores 0.75 co-occurrence and is a real
+section). Manual verdicts live in `evaluation/results/probe_absence_manual.json`.
+
+**Consequence:** there is no clean negative set, so the gate's false-accept rate cannot
+be bounded. The earlier "2.9% (1/53)" figure should be withdrawn rather than restated -
+with one clean observation there is no rate, only a single event.

@@ -1088,10 +1088,14 @@ async def generate(state: State, config: RunnableConfig) -> State:
             pieces.append(piece)
         answer = "".join(pieces).strip()
         if not answer:
-            return {**state, "answer": "Generation error fallback channel triggered."}
-        return {**state, "answer": answer}
-    except Exception:
-        return {**state, "answer": "Generation error fallback channel triggered."}
+            logger.error("Generation produced no content for case %s", state.get("case_id"))
+            return {**state, "answer": "Generation error fallback channel triggered.",
+                    "answer_valid": False}
+        return {**state, "answer": answer, "answer_valid": True}
+    except Exception as exc:
+        logger.error("Generation failed for case %s: %s", state.get("case_id"), exc, exc_info=True)
+        return {**state, "answer": "Generation error fallback channel triggered.",
+                "answer_valid": False}
 
 
 async def fail_node(state: State) -> State:
