@@ -118,12 +118,29 @@ async def _ddg_text(query: str, max_results: int, timelimit: str, backend: str) 
       2. Isolate the thread in a dedicated executor, so a leak can never reach
          the shared pool that retrieval runs on. `wait_for` is kept only as an
          outer bound.
+
+    The query is sanitized before it leaves: a pasted credential or contact
+    detail must not be transmitted to a third-party search engine. Secrets,
+    emails and phone numbers are redacted; person names are not, for the same
+    reason as the LLM boundary.
     """
+    from pii_guard import sanitize_for_outbound
+
+    search_query, findings = sanitize_for_outbound(query)
+    if findings:
+        kinds: dict = {}
+        for f in findings:
+            kinds[f["kind"]] = kinds.get(f["kind"], 0) + 1
+        logger.warning(
+            "PII guard redacted web-search query: %s",
+            ", ".join(f"{k}={v}" for k, v in sorted(kinds.items())),
+        )
+
     def _run() -> List[dict]:
         with DDGS(timeout=config.web_timeout_s) as ddgs:
             return list(
                 ddgs.text(
-                    query,
+                    search_query,
                     region="wt-wt",
                     safesearch="moderate",
                     timelimit=timelimit or None,

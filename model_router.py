@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import AsyncExitStack
+import contextvars
+from contextlib import AsyncExitStack, contextmanager
 import json
 import logging
 import os
 import re
+import threading
 from collections import OrderedDict
 from typing import Any, Dict, List, Optional, Tuple, Type
 
@@ -20,6 +22,12 @@ from policy import WORKFLOW_POLICY, Stage
 from stage_cache import StageCache
 
 logger = logging.getLogger("k_state.model_router")
+
+# Per-request attribution accumulator. A contextvar, not an instance dict, so
+# concurrent requests never pool their tokens into one another's breakdown.
+_request_scope_var: contextvars.ContextVar = contextvars.ContextVar(
+    "k_state_request_attribution", default=None
+)
 
 # Explicit completion ceiling shared by client builds and cache keys: Groq
 # counts request size as prompt+max_tokens against TPM (see _build_client).
@@ -115,6 +123,16 @@ class ModelRouter:
         # Lifetime cumulative token counters across all successful invocations.
         # Callers snapshot before/after a request to compute per-request deltas.
         self._token_usage: Dict[str, int] = {"prompt": 0, "completion": 0, "total": 0}
+
+        # Stage/model attribution. A threading lock, not asyncio: the counters are
+        # written from async call sites but read from sync code (`usage_snapshot`,
+        # `usage_attribution`), and an asyncio.Lock cannot be held by a sync
+        # method. The critical sections are dict increments, so the block window
+        # is negligible.
+        self._attrib_lock = threading.Lock()
+        self._stage_usage: Dict[str, Dict[str, Any]] = {}
+        self._model_usage: Dict[str, Dict[str, Any]] = {}
+        self._cache_hit_usage: Dict[str, Dict[str, int]] = {}
         
         self._provider_keys: Dict[str, List[str]] = {
             "groq": self._extract_keys("GROQ_API_KEY"),
@@ -294,14 +312,148 @@ class ModelRouter:
         return structured_model.model_validate_json(match.group(0))
 
     def usage_snapshot(self) -> Dict[str, int]:
-        """Cumulative lifetime token counters (prompt/completion/total)."""
+        """Cumulative lifetime token counters (prompt/completion/total).
+
+        Backward compatible: unchanged shape and semantics. Use
+        `usage_attribution()` for the stage/model/request breakdown.
+        """
         return dict(self._token_usage)
+
+    # --- Stage / model / request attribution ---------------------------------
+    #
+    # Cost estimators are guesses; these are measurements. They exist so a
+    # provider migration (e.g. document grading to Groq) can be evaluated on
+    # real spend rather than a projection.
+    #
+    # Rates are per 1M tokens in the currency of the provider's own billing.
+    # A provider with no entry is reported as cost=None rather than 0, so an
+    # unknown rate can never masquerade as "free".
+    RATES_PER_1M: Dict[str, Dict[str, Any]] = {
+        "aicredits": {"input": 15.12, "output": 60.49, "currency": "INR"},
+        "groq": {"input": 0.0, "output": 0.0, "currency": "USD"},
+        "nvidia": {"input": 0.0, "output": 0.0, "currency": "USD"},
+        "opencode": {"input": 0.0, "output": 0.0, "currency": "USD"},
+        "morph": {"input": 0.0, "output": 0.0, "currency": "USD"},
+    }
+
+    def _cost(self, provider: str, prompt: int, completion: int) -> "float | None":
+        rate = self.RATES_PER_1M.get(provider)
+        if rate is None:
+            return None
+        return (prompt * rate["input"] + completion * rate["output"]) / 1_000_000
+
+    def usage_attribution(self) -> Dict[str, Any]:
+        """Measured token/cost attribution by stage, provider and cache status.
+
+        `calls` counts real provider invocations; `cache_hits` counts entries that
+        never left the process and booked zero tokens, so a fully cached run does
+        not make a stage look artificially cheap.
+        """
+        with self._attrib_lock:
+            return {
+                "totals": dict(self._token_usage),
+                "by_stage": {k: dict(v) for k, v in self._stage_usage.items()},
+                "by_model": {k: dict(v) for k, v in self._model_usage.items()},
+                "cache_hits": dict(self._cache_hit_usage),
+            }
+
+    def reset_attribution(self) -> None:
+        """Clear attribution counters. Lifetime totals in `usage_snapshot` are kept."""
+        with self._attrib_lock:
+            self._stage_usage.clear()
+            self._model_usage.clear()
+            self._cache_hit_usage.clear()
+
+    @contextmanager
+    def request_scope(self, request_id: str = ""):
+        """Attribute every call made inside this block to one request.
+
+        Safe under concurrency: the accumulator lives in a contextvar, so two
+        interleaved requests never pool their tokens. Nothing is written unless
+        the scope is entered, so callers that do not opt in are unaffected.
+        """
+        token = _request_scope_var.set({"request_id": request_id, "stages": {}, "totals": {"prompt": 0, "completion": 0, "total": 0, "cost": 0.0}})
+        try:
+            yield
+        finally:
+            _request_scope_var.reset(token)
+
+    def request_attribution(self) -> "Dict[str, Any] | None":
+        """The current request's breakdown, or None when no scope is active."""
+        scope = _request_scope_var.get()
+        if not scope:
+            return None
+        return {
+            "request_id": scope["request_id"],
+            "totals": dict(scope["totals"]),
+            "by_stage": {k: dict(v) for k, v in scope["stages"].items()},
+        }
+
+    def _attribute(
+        self,
+        stage: "Stage | None",
+        model_str: str,
+        provider: str,
+        prompt: int,
+        completion: int,
+        total: int,
+        cache_hit: bool,
+    ) -> None:
+        cost = self._cost(provider, prompt, completion)
+        stage_key = stage.name if stage is not None else "UNKNOWN"
+        model_key = f"{provider}:{model_str}"
+
+        with self._attrib_lock:
+            bucket = self._stage_usage.setdefault(
+                stage_key,
+                {"prompt": 0, "completion": 0, "total": 0, "cost": 0.0, "calls": 0, "cache_hits": 0},
+            )
+            bucket["prompt"] += prompt
+            bucket["completion"] += completion
+            bucket["total"] += total
+            bucket["calls" if not cache_hit else "cache_hits"] += 1
+            if cost is not None:
+                bucket["cost"] += cost
+
+            mbucket = self._model_usage.setdefault(
+                model_key,
+                {"prompt": 0, "completion": 0, "total": 0, "cost": 0.0, "calls": 0},
+            )
+            mbucket["prompt"] += prompt
+            mbucket["completion"] += completion
+            mbucket["total"] += total
+            mbucket["calls"] += 1
+            if cost is not None:
+                mbucket["cost"] += cost
+
+        scope = _request_scope_var.get()
+        if scope:
+            sbucket = scope["stages"].setdefault(
+                stage_key, {"prompt": 0, "completion": 0, "total": 0, "calls": 0}
+            )
+            sbucket["prompt"] += prompt
+            sbucket["completion"] += completion
+            sbucket["total"] += total
+            sbucket["calls"] += 1
+            scope["totals"]["prompt"] += prompt
+            scope["totals"]["completion"] += completion
+            scope["totals"]["total"] += total
+            scope["totals"]["cost"] += cost or 0.0
+
+    def _record_cache_hit(self, stage: "Stage | None", models: List[str], structured_model: Optional[Type[Any]]) -> None:
+        """Book a cache hit: zero tokens, but a counted call so spend is honest."""
+        cache_kind = "structured" if structured_model is not None else "text"
+        with self._attrib_lock:
+            bucket = self._cache_hit_usage.setdefault(
+                f"{stage.name if stage else 'UNKNOWN'}:{cache_kind}", {"hits": 0}
+            )
+            bucket["hits"] += 1
 
     def stage_cache_stats(self) -> Dict[str, Any]:
         """Hit/miss counters + on-disk entry count for the stage cache."""
         return self._stage_cache.stats()
 
-    def _record_usage(self, msg: Any) -> None:
+    def _record_usage(self, msg: Any, stage: "Stage | None" = None, model_str: str = "") -> None:
         um = getattr(msg, "usage_metadata", None)
         if not isinstance(um, dict):
             return
@@ -314,6 +466,10 @@ class ModelRouter:
         self._token_usage["prompt"] += prompt
         self._token_usage["completion"] += completion
         self._token_usage["total"] += total
+
+        if stage is not None and model_str:
+            provider, _ = self._parse_model_string(model_str)
+            self._attribute(stage, model_str, provider, prompt, completion, total, False)
 
     async def ainvoke_stage(
         self, 
@@ -336,6 +492,9 @@ class ModelRouter:
         )
         cached = self._stage_cache.get(cache_key, structured_model)
         if cached is not None:
+            # Zero tokens, but a counted call: a fully cached run must not make
+            # this stage look artificially cheap.
+            self._record_cache_hit(stage, [m for m, _ in perms], structured_model)
             return cached
 
         last_error: Optional[Exception] = None
@@ -373,7 +532,7 @@ class ModelRouter:
                             runnable = client.with_structured_output(structured_model, include_raw=True)
                             out = await runnable.ainvoke(messages, config=config)
                             if isinstance(out, dict):
-                                self._record_usage(out.get("raw"))
+                                self._record_usage(out.get("raw"), stage, model_str)
                                 parsing_error = out.get("parsing_error")
                                 parsed = out.get("parsed")
                                 if parsing_error is not None or parsed is None:
@@ -383,7 +542,7 @@ class ModelRouter:
                                 result = out
                     else:
                         result = await client.ainvoke(messages, config=config)
-                        self._record_usage(result)
+                        self._record_usage(result, stage, model_str)
 
                 self._stage_cache.set(cache_key, result, structured_model)
                 return result
@@ -413,8 +572,46 @@ class ModelRouter:
             raise last_error
         raise RuntimeError(f"Model matrix failed to resolve channel path for: {stage.name}")
 
+    def _sanitize_messages(self, messages: List[Any]) -> List[Any]:
+        """Outbound PII boundary for every LLM call.
+
+        Both public entry points (`ainvoke_prompt`, `astream_text`) route through
+        here, so no provider path bypasses it. Redacts secrets, emails and phone
+        numbers; deliberately leaves person names alone because textbook authors
+        are task-essential query terms.
+
+        Findings are logged by kind and count only - never the matched value - so
+        the log cannot become a second copy of the secret.
+        """
+        from pii_guard import sanitize_for_outbound
+
+        counts: Dict[str, int] = {}
+        sanitized = []
+        for m in messages:
+            content = getattr(m, "content", None)
+            if isinstance(content, str) and content:
+                clean, findings = sanitize_for_outbound(content)
+                for f in findings:
+                    counts[f["kind"]] = counts.get(f["kind"], 0) + 1
+                if clean != content:
+                    sanitized.append(type(m)(content=clean, **{k: v for k, v in (getattr(m, "additional_kwargs", None) or {}).items()}))
+                    continue
+            sanitized.append(m)
+
+        if counts:
+            logger.warning(
+                "PII guard redacted outbound content: %s",
+                ", ".join(f"{k}={v}" for k, v in sorted(counts.items())),
+            )
+            if counts.get("secret"):
+                logger.warning(
+                    "A credential-like value was detected in a prompt and redacted. "
+                    "If it was a real key it should be treated as compromised."
+                )
+        return sanitized
+
     async def ainvoke_prompt(self, stage: Stage, prompt: ChatPromptTemplate, payload: Dict[str, Any], structured_model: Optional[Type[Any]] = None, config: Optional[dict] = None) -> Any:
-        messages = prompt.format_prompt(**payload).to_messages()
+        messages = self._sanitize_messages(prompt.format_prompt(**payload).to_messages())
         return await self.ainvoke_stage(stage, messages, structured_model=structured_model, config=config)
 
     async def astream_text(
@@ -427,7 +624,7 @@ class ModelRouter:
         """Streaming text invocation with the same rotation/backoff semantics
         as ainvoke_stage. Yields incremental content pieces; usage recorded on
         each streamed chunk's final message metadata when available."""
-        messages = prompt.format_prompt(**payload).to_messages()
+        messages = self._sanitize_messages(prompt.format_prompt(**payload).to_messages())
 
         perms = self._get_stage_permutations(stage)
         if not perms:
@@ -456,7 +653,7 @@ class ModelRouter:
                     if pacer is not None:
                         await pacer.wait()
                     async for chunk in client.astream(messages, config=config):
-                        self._record_usage(chunk)
+                        self._record_usage(chunk, stage, model_str)
                         piece = getattr(chunk, "content", "")
                         if isinstance(piece, list):
                             piece = "".join(
