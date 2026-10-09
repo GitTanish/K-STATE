@@ -93,3 +93,6 @@ chunks.pkl.pre_pagebase
 # out of the pushed tree. README.md is the exception - it is the project's front door.
 *.md
 !**/README.md
+
+# Extracted textbook text cache (derived from books/*.pdf, rebuilt by source_search.py --build)
+books/source_pages.json

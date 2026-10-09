@@ -481,7 +481,12 @@ def main() -> None:
         if not path.is_absolute():
             path = RESULTS / name
         report = run_artifact(path, questions, facts_by_case, args.k, args.workers, cache, args.include_context)
-        out_path = out_dir / f"atomic_{path.stem}.json"
+        # The context flag is part of the filename, not just a field inside it.
+        # Judging the same artifact with and without context produces two
+        # different measurements, and a shared path silently destroys whichever
+        # ran first - which happened once and cost the frozen no-context baseline.
+        suffix = "_with_context" if include_context else ""
+        out_path = out_dir / f"atomic_{path.stem}{suffix}.json"
         # Cache first: a failed output write must never discard paid-for calls.
         cache_path.write_text(json.dumps(cache, indent=2), encoding="utf-8")
         out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
