@@ -85,3 +85,11 @@ chunks.pkl.pre_pagebase
 # Tool caches
 .cache/
 .opencode/
+
+# --- project documentation, kept local -------------------------------------
+# Workflow: experiment on `test`, promote only what works to `main`. The long-form
+# record (EVALUATION, PROBLEM_LOG, decision log, audit reports, per-experiment
+# write-ups under evaluation/) is working material, not a deliverable, so it stays
+# out of the pushed tree. README.md is the exception - it is the project's front door.
+*.md
+!**/README.md
