@@ -80,12 +80,15 @@ START
 2. **Local Hybrid Ingestion (`retrieve`)**  
    Valid AI queries trigger parallelized dense (`FAISS`) and sparse (`BM25`) local lookups. Complex questions are flagged here for the agentic decomposition loop downstream.
 3. **Evidence Assessment Matrix (`eval_each_doc` → `route_by_evaluation_verdict`)**  
-   Retrieved chunks are scored as a collective batch.
+   Retrieved chunks are scored per-chunk and blended (`0.65·max + 0.35·top-3`), with a certainty floor on the `CORRECT` verdict.
    - **High Density (`CORRECT`):** Bypasses the web entirely, filtering out noise in `refine` before generating.
    - **Partial Density (`AMBIGUOUS`):** Identifies gaps in local documentation, rewrites the query, and fires a targeted DuckDuckGo web search.
    - **Zero Density (`INCORRECT`):** Triggers `rewrite_query` → `web_search`, discarding local evidence and answering from web context only.
-4. **Answerability Pre-check (`answerability_gate`)** — **off by default**
-   Wired between `refine` and `generate` so it judges the evidence actually about to be used, and never overrides the web rescue. Opt in with `KSTATE_JEV_GATE=1`. **It is off because it failed its own measurement**: at this placement it refused **40.9% of answerable cases** (83% of multi-hop). The wiring is retained because the placement is correct; the criterion is not. See `EVALUATION.md` §8.21 and `PROBLEM_LOG.md` A16.
+   **Routing authority.** A Jev noul router was measured as an alternative and **denied** — it agrees with `eval_each_doc` on 93-98% of cases, but on the disagreements the frozen KB path wins or ties (web answers scored 0.000 vs KB's 0.667 on the worst case). See `EVALUATION.md` §8.34.
+4. **Provenance Gate (`refine` → source check)**
+   A question naming a source (Bishop / Goodfellow / Géron) must not receive an answer presented as grounded in that book unless the evidence actually comes from it — **on any retrieval path**. Covers web-only (`INCORRECT`), merged local+web (`AMBIGUOUS`), and local-only (`CORRECT`) with the wrong book. Deterministic, no LLM call. Measured: **12/12** acceptance checks, **0/33** general-ML probes over-blocked, **95** existing tests pass. See `EVALUATION.md` §8.35.
+5. **Answerability Pre-Check (`answerability_gate`)** — **off by default**
+   General answerability and unfaithful generation remain explicitly open. The Jev 5-way choice conflated topical relevance with sufficiency; it was reframed as a noul router and then denied. See `EVALUATION.md` §8.31–§8.34.
 5. **Unified Output Processing (`generate` / `fail`)**  
    Every structural end-state funnels through a specific formatting node before hitting `END`, passing `thread_id` session identifiers across all API endpoints for state persistence.
 
@@ -567,6 +570,30 @@ Reading it honestly: the same-book rows answer "did the right book surface" — 
 The evaluation is **frozen** at this configuration per the 2026-09-18 owner directive. Findings + freeze declaration: `evaluation/datasets/analysis_v2.md` §I and `evaluation/results/retrieval_investigation_2026-09-18.md`. Dominant failure mode is exact-chunk ranking (gold section recovered in top-10 for 7/9 matched cases), not topical retrieval failure; the one confirmed cross-document gap is g059 (Géron book3 never surfaces).
 
 **Documents to read alongside this one:** [`EVALUATION.md`](EVALUATION.md) is the canonical experiment log, and [`PROBLEM_LOG.md`](PROBLEM_LOG.md) records production defects, my own harness errors, refuted hypotheses, and open items — including the ones this README deliberately does not present as solved.
+
+### Routing authority: the noul router was measured and denied
+
+`eval_each_doc` remains the routing signal. A Jev noul router was tested as a
+replacement across three independent doc graders and **denied**:
+
+| Doc grader | Provider | Agreement with noul |
+|---|---|---|
+| `gpt-oss-20b` | NVIDIA NIM | 97.7% |
+| Jev per-chunk choice | Typesafe | 93.2% |
+
+The 2-3 disagreements were then run through the web path and **judged as actual
+answers**, not gate proxies:
+
+| Case | KB coverage | Web coverage | Winner |
+|---|---|---|---|
+| g062 | **0.667** | 0.000 | KB |
+| g069 | **0.500** | ABSTAIN (irrelevant results) | KB |
+| g083 | 1.000 | 1.000 | tied |
+
+**The router has no demonstrated value** — the frozen path wins 2 and ties 1. The
+g062 case is the instructive one: the gate scored its web evidence at noul 0.930
+(sufficient), but the answer generated from that evidence scored **0/3 facts**.
+A gate proxy is not an answer. See `EVALUATION.md` §8.34.
 
 ### Runner UI
 The interactive query runner is served at `/ui` once the production server is up — same origin as the API, so no CORS surface. It sends authenticated POST requests through the same `/query/stream` endpoint and renders verdicts, stage transitions, and token streaming in real time. The three pipeline sliders (`upper_th`, `lower_th`, `max_turns`) are sent per request and override the server config for that call only; `max_turns` can tighten the agentic ceiling but never raise it above `config.max_agentic_turns`.

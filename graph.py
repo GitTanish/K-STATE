@@ -916,6 +916,39 @@ async def rewrite_query_node(state: State, config: RunnableConfig) -> State:
         return {**state, "web_query": state["question"]}
 
 
+_BOOK_SOURCES = {
+    "bishop": "book1",
+    "prml": "book1",
+    "pattern recognition": "book1",
+    "goodfellow": "book2",
+    "deep learning book": "book2",
+    "geron": "book3",
+    "hands-on": "book3",
+    "hands on": "book3",
+    "hands‑on": "book3",
+}
+
+
+def _named_source(question: str) -> "str | None":
+    """Which textbook does the question name, if any?
+
+    Deterministic, not an LLM call. Used by the web provenance gate: the open
+    web does not contain these books' text (EVALUATION.md 8.6 measured 0/26
+    verbatim anchor hits), so a book-specific question that reaches the
+    web-only path is guaranteed to be answered from a general substitute.
+    """
+    q = question.lower()
+    for name, book in _BOOK_SOURCES.items():
+        if name in q:
+            return book
+    return None
+
+
+def _doc_book(doc) -> str:
+    """Which book a chunk came from, e.g. 'book1'. '' when unknown."""
+    return os.path.basename(str(doc.metadata.get("source", ""))).replace(".pdf", "").lower()
+
+
 async def web_search(state: State) -> State:
     q = state.get("web_query") or state["question"]
     # Temporal questions get a recency window; conceptual ones search all
@@ -933,6 +966,36 @@ async def refine(state: State, config: RunnableConfig) -> State:
     # (good_docs / agentic_context) is discarded and the answer comes from web
     # search only. AMBIGUOUS keeps local evidence and augments it with web docs.
     web_only = state.get("verdict") == "INCORRECT"
+
+    # Provenance gate (EVALUATION.md 8.35).
+    #
+    # A question naming a source must not receive an answer presented as grounded
+    # in that source unless the evidence actually comes from it. The open web does
+    # not contain these books' text (8.6 measured 0/26 verbatim anchor hits), and
+    # local retrieval can just as easily surface the wrong book.
+    #
+    # Three retrieval paths, all covered:
+    #   INCORRECT (web only)  - web_docs replace local; never from the named source
+    #   AMBIGUOUS (merged)    - good_docs + web_docs; blocked unless good_docs
+    #                          themselves carry the named source
+    #   CORRECT (local only)  - blocked if the surviving chunks are the wrong book
+    #
+    # Deterministic: no LLM call, no threshold. An empty refined_context makes
+    # `generate` emit its no-context refusal without spending a generation call.
+    _source = _named_source(state["question"])
+    if _source:
+        _evidence_from_source = (
+            False if web_only
+            else any(_doc_book(d) == _source for d in state.get("good_docs", []))
+        )
+        if not _evidence_from_source:
+            logger.info(
+                "Provenance gate: question names %s but the evidence to be used is "
+                "not from it (web_only=%s); refusing rather than presenting a "
+                "general substitute as grounded in the named book.",
+                _source, web_only,
+            )
+            return {**state, "refined_context": "", "reason": "provenance_refusal"}
 
     # Curated evidence first; the raw agentic_context blob is only a fallback
     # and must be truncated - unbounded context kills downstream TPM budgets.
