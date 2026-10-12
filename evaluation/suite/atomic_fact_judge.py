@@ -485,7 +485,7 @@ def main() -> None:
         # Judging the same artifact with and without context produces two
         # different measurements, and a shared path silently destroys whichever
         # ran first - which happened once and cost the frozen no-context baseline.
-        suffix = "_with_context" if include_context else ""
+        suffix = "_with_context" if args.include_context else ""
         out_path = out_dir / f"atomic_{path.stem}{suffix}.json"
         # Cache first: a failed output write must never discard paid-for calls.
         cache_path.write_text(json.dumps(cache, indent=2), encoding="utf-8")

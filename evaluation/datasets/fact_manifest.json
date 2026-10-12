@@ -128,11 +128,11 @@
   }
  },
  "case_count": 50,
- "fact_count": 123,
- "answerable_fact_count": 110,
+ "fact_count": 122,
+ "answerable_fact_count": 109,
  "unanswerable_fact_count": 13,
  "adjudicated_fact_count": 123,
- "populated_gold_anchor_count": 140,
+ "populated_gold_anchor_count": 137,
  "cases": [
   {
    "case_id": "g001",
@@ -1937,7 +1937,7 @@
   },
   {
    "case_id": "g055",
-   "case_type": "conceptual_synthesis",
+   "case_type": "cross_document",
    "answerability": "answerable",
    "question": "How do dataset augmentation guidelines from Goodfellow and Geron agree on transformations that change the class?",
    "required_sources": [
@@ -2004,6 +2004,29 @@
       "gold_chunk_status": "matched",
       "gold_chunk_reason": "fact-level two-order citation adjudication"
      }
+    },
+    {
+     "fact_id": "g055-f03",
+     "statement": "Geron permits flipping when the class is preserved: assuming the mushrooms are symmetrical, you can also flip the pictures horizontally",
+     "gold_anchors": [
+      {
+       "source": "book3",
+       "page": 330,
+       "chunk_id": "4bd5340b02733e47ee75a535b16145b5",
+       "chunk_position": 6018,
+       "role": "positive",
+       "anchor_text": "Assuming the mushrooms are symmetrical, you can also flip the pictures horizontally."
+      }
+     ]
+    }
+   ],
+   "r3_correction": [
+    {
+     "field": "required_facts / case_type",
+     "old": "conceptual_synthesis, 2 facts (both book2)",
+     "new": "cross_document, 3 facts (book2 + book3)",
+     "citation": "book3 PDF p331 'Data Augmentation'",
+     "reason": "Question asked where Goodfellow and Geron agree; the Geron half was unanchored and the two books differ in emphasis."
     }
    ]
   },
@@ -2335,101 +2358,22 @@
   },
   {
    "case_id": "g059",
-   "case_type": "cross_document",
-   "answerability": "answerable",
+   "case_type": "unanswerable",
+   "answerability": "unanswerable",
    "question": "How do Bishop's EM view of K-means and Geron's k-means-style prototype clustering relate?",
    "required_sources": [
     "book1"
    ],
    "source_status": "adjudicated",
-   "required_facts": [
+   "required_facts": [],
+   "insufficient_supporting_passage": "Whole-corpus check 2026-10-07: 'k-means' appears on 20 pages of book1 and 1 page of book3 (an introduction bullet listing); 'centroid' and 'cluster mean' appear on 0 pages of book3. Geron's book does not substantively cover K-means.",
+   "r3_correction": [
     {
-     "fact_id": "g059-f01",
-     "statement": "Bishop: K-means is nonprobabilistic limit of EM on Gaussian mixtures",
-     "gold_anchors": [
-      {
-       "source": "book1",
-       "page": 443,
-       "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
-       "chunk_position": 1415,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_",
-       "role": "positive"
-      },
-      {
-       "source": "book1",
-       "page": 462,
-       "chunk_id": "02c441f8-098a-4b7b-a803-2b1ab2064889",
-       "chunk_position": 1484,
-       "anchor_text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\nIf we consider the limit _ϵ →_ 0, we see that in the denominator the term for which _∥_ **x** _n −_ **_µ_** _j∥_<sup>2</sup> is smallest will go to zero",
-       "role": "positive"
-      }
-     ],
-     "adjudication_status": "adjudicated",
-     "legacy_anchor": {
-      "expected_book": "book1",
-      "evidence_pages_pdf": [
-       443
-      ],
-      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
-      "gold_chunk_ids": [
-       "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
-       "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
-       "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
-       "02c441f8-098a-4b7b-a803-2b1ab2064889"
-      ],
-      "gold_chunk_pos": [
-       1415,
-       1416,
-       1419,
-       1484
-      ],
-      "gold_chunk_status": "matched",
-      "gold_chunk_reason": "fact-level two-order citation adjudication"
-     }
-    },
-    {
-     "fact_id": "g059-f02",
-     "statement": "prototype-based clustering by nearest centroid",
-     "gold_anchors": [
-      {
-       "source": "book1",
-       "page": 443,
-       "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
-       "chunk_position": 1416,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution.",
-       "role": "positive"
-      },
-      {
-       "source": "book1",
-       "page": 443,
-       "chunk_id": "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
-       "chunk_position": 1419,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**Figure 9.1** Illustration of the _K_ -means algorithm using the re-scaled Old Faithful data set. (a) Green points denote the data set in a two-dimensional Euclidean space. The initial choices for",
-       "role": "positive"
-      }
-     ],
-     "adjudication_status": "adjudicated",
-     "legacy_anchor": {
-      "expected_book": "book1",
-      "evidence_pages_pdf": [
-       443
-      ],
-      "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
-      "gold_chunk_ids": [
-       "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
-       "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
-       "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
-       "02c441f8-098a-4b7b-a803-2b1ab2064889"
-      ],
-      "gold_chunk_pos": [
-       1415,
-       1416,
-       1419,
-       1484
-      ],
-      "gold_chunk_status": "matched",
-      "gold_chunk_reason": "fact-level two-order citation adjudication"
-     }
+     "field": "answerability / required_facts",
+     "old": "cross_document, answerable, 2 facts",
+     "new": "unanswerable, 0 facts",
+     "citation": "Whole-corpus check 2026-10-07: 'k-means' appears on 20 pages of book1 and 1 page of book3 (an introduction bullet listing); 'centroid' and 'cluster mean' appear on 0 pages of book3. Geron's book does not substantively cover K-means.",
+     "reason": "The Geron comparison the question asks for is not answerable from this corpus (0 centroid mentions in book3)."
     }
    ]
   },
