@@ -1680,10 +1680,12 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
    "gold_chunk_ids": [
-    "bec95270-50c8-49d3-85ed-5badb8e29914"
+    "bec95270-50c8-49d3-85ed-5badb8e29914",
+    "4bd5340b02733e47ee75a535b16145b5"
    ],
    "gold_chunk_pos": [
-    3241
+    3241,
+    6018
    ],
    "gold_chunk_status": "matched",
    "gold_chunk_reason": "fact-level two-order citation adjudication",
@@ -1710,6 +1712,19 @@
        "chunk_id": "bec95270-50c8-49d3-85ed-5badb8e29914",
        "chunk_position": 3241,
        "anchor_text": "effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between ‘b’ and ‘d’ and the difference between ‘6’ and ‘9’, so horizontal flips and",
+       "role": "positive"
+      }
+     ]
+    },
+    {
+     "fact_id": "g055-f03",
+     "anchors": [
+      {
+       "source": "book3",
+       "page": 330,
+       "chunk_id": "4bd5340b02733e47ee75a535b16145b5",
+       "chunk_position": 6018,
+       "anchor_text": "Assuming the mushrooms are symmetrical, you can also flip the pictures horizontally.",
        "role": "positive"
       }
      ]
