@@ -1,8 +1,18 @@
-"""Verify the retry accounting from the raw attempt ledger before quoting it.
+"""Retry ledger: a MUTUALLY EXCLUSIVE partition that sums to the corner.
 
-The draft says 39 slots and 79 attempts implies 40 retries. That is only true if
-every extra attempt was an operational re-attempt. Check the raw log: count records
-per slot, attempts per record, and classify why each extra attempt happened.
+Previous version printed overlapping rows (invalid-record attempts + resume-record
+attempts are not disjoint: a resume record's own attempts and the invalid record's
+attempts describe the same failed slot). The rows summed to 48 over a corner of 40.
+
+This version partitions every one of the 79 attempts into exactly one bucket:
+
+    FINAL records (the scored answer, one per slot)
+      - first attempt
+      - in-loop retry (attempts 2..n inside the same record)
+    SUPERSEDED records (written to the log, later replaced by a resume)
+      - all their attempts
+
+    sum(corner) == 79 == FINAL first + FINAL in-loop + SUPERSEDED
 
 Run: .venv/Scripts/python.exe verify_retry_ledger.py
 """
@@ -21,79 +31,78 @@ by_slot: dict = {}
 for r in rows:
     by_slot.setdefault(r["slot"], []).append(r)
 
-total_attempts = 0
-first_attempts = 0
-internal_retries = 0
-resume_rerun_records = 0
-resume_attempts = 0
-slots_with_internal_retry = 0
-slots_with_resume = 0
-per_slot = {}
+final_first = final_inloop = superseded = 0
+final_slots = 0
+slots_multirecord = 0
+superseded_records = 0
+detail = []
 
 for slot, recs in by_slot.items():
-    # records are appended in time order; the LAST valid one is the scored answer
-    a = sum(r.get("attempts", 1) for r in recs)
-    total_attempts += a
-    first_attempts += 1                      # one first attempt per slot
-    internal = sum(r.get("attempts", 1) - 1 for r in recs)
-    internal_retries += internal
-    if any(r.get("attempts", 1) > 1 for r in recs):
-        slots_with_internal_retry += 1
-    reruns = [r for r in recs if r.get("is_rerun")]
-    if reruns:
-        slots_with_resume += 1
-        resume_rerun_records += len(reruns)
-        resume_attempts += sum(r.get("attempts", 1) for r in reruns)
-    per_slot[slot] = {"records": len(recs), "attempts": a,
-                      "invalid_records": sum(1 for r in recs if not r["answer_valid"])}
+    # the FINAL record is the last valid one, or the last record if none is valid
+    valid_idx = [i for i, r in enumerate(recs) if r.get("answer_valid")]
+    fi = valid_idx[-1] if valid_idx else len(recs) - 1
+    fin = recs[fi]
+    final_first += 1
+    final_inloop += fin.get("attempts", 1) - 1
+    final_slots += 1
+    sup = recs[:fi]
+    if sup:
+        slots_multirecord += 1
+        superseded_records += len(sup)
+    for r in sup:
+        superseded += r.get("attempts", 1)
+    if len(recs) > 1 or fin.get("attempts", 1) > 1:
+        detail.append((slot, len(recs), fin.get("attempts", 1),
+                       [r.get("attempts", 1) for r in sup]))
 
-print("=" * 78)
-print("RETRY LEDGER VERIFICATION")
-print("=" * 78)
-print(f"  slots                        : {len(by_slot)}")
-print(f"  records (incl. invalid)      : {len(rows)}")
-print(f"  total API attempts           : {total_attempts}")
-print(f"  one first attempt per slot   : {first_attempts}")
-print(f"  extra attempts (total)       : {total_attempts - first_attempts}")
+total = final_first + final_inloop + superseded
+corner = sum(r.get("attempts", 1) for r in rows)
+
+print("=" * 84)
+print("RETRY LEDGER - MUTUALLY EXCLUSIVE PARTITION")
+print("=" * 84)
+print(f"  slots                              : {len(by_slot)}")
+print(f"  records written to the log         : {len(rows)}")
+print(f"  corner (sum of all attempts)       : {corner}")
 print()
-print(f"  of which INTERNAL retries within a record: {internal_retries}")
-print(f"     (a record's own loop runs up to 3 attempts)")
-print(f"  of which RESUME re-run records            : {resume_rerun_records} "
-      f"records carrying {resume_attempts} attempts")
-print(f"     slots needing a resume re-run: {slots_with_resume}")
-print(f"     slots with an internal retry : {slots_with_internal_retry}")
+print(f"  {'bucket':<44}{'attempts':>9}")
+print("  " + "-" * 53)
+print(f"  {'FINAL records - first attempt per slot':<44}{final_first:>9}")
+print(f"  {'FINAL records - in-loop retry (same record)':<44}{final_inloop:>9}")
+print(f"  {'SUPERSEDED records - all their attempts':<44}{superseded:>9}")
+print("  " + "-" * 53)
+print(f"  {'TOTAL':<44}{total:>9}")
 print()
-print(f"  invalid records (answer_valid=False): "
-      f"{sum(1 for r in rows if not r['answer_valid'])}")
-print(f"  invalid records consumed attempts    : "
-      f"{sum(r.get('attempts', 1) for r in rows if not r['answer_valid'])}")
+assert total == corner, f"partition {total} != corner {corner}"
+print(f"  partition sums to the corner: {total} == {corner}  OK")
 print()
-# is every extra attempt attributable to an operational failure?
-invalid_attempts = sum(r.get("attempts", 1) for r in rows if not r["answer_valid"])
-resume_first = resume_attempts  # first attempt of each resume record is an operational retry
-attributable = invalid_attempts + resume_first
-print(f"  attempts attributable to operational failure: {attributable}")
-print(f"     = invalid records' attempts ({invalid_attempts})")
-print(f"     + first attempt of each resume record ({resume_first})")
-print(f"  remaining unexplained extra attempts       : {total_attempts - first_attempts - attributable}")
+print(f"  slots whose scored answer is a resume record : {slots_multirecord}")
+print(f"  superseded records (all invalid)             : {superseded_records}")
 print()
-print("  per-slot detail (records > 1 or attempts > 1):")
-for s, v in sorted(per_slot.items()):
-    if v["records"] > 1 or v["attempts"] > 1:
-        print(f"     {s:<24} records={v['records']} attempts={v['attempts']} "
-              f"invalid={v['invalid_records']}")
+print(f"  of the {superseded} superseded attempts, "
+      f"{sum(r.get('attempts',1) for r in rows if not r.get('answer_valid'))} "
+      f"were inside records flagged answer_valid=False,")
+print(f"  so every superseded record was an invalid one: "
+      f"{all(not r.get('answer_valid') for recs in by_slot.values() for r in recs[:-1])}")
+print()
+print(f"  'Operational retries' in the strict sense (attempts that only ran because")
+print(f"   an earlier attempt failed) = in-loop {final_inloop} + superseded {superseded}")
+print(f"   = {final_inloop + superseded}")
+print(f"  'Retries' loosely = corner - slots = {corner - len(by_slot)}  "
+      f"<- this is the number that must NOT be called operational retries")
 
 (R / "citation_probe_retry_ledger_2026-10-12.json").write_text(json.dumps({
-    "slots": len(by_slot), "records": len(rows), "total_attempts": total_attempts,
-    "first_attempts_per_slot": first_attempts,
-    "extra_attempts": total_attempts - first_attempts,
-    "internal_retries": internal_retries,
-    "resume_rerun_records": resume_rerun_records,
-    "resume_rerun_attempts": resume_attempts,
-    "slots_needing_resume": slots_with_resume,
-    "invalid_records": sum(1 for r in rows if not r["answer_valid"]),
-    "invalid_records_attempts": invalid_attempts,
-    "operationally_attributable": attributable,
-    "per_slot": per_slot,
+    "corner_attempts": corner, "slots": len(by_slot), "records": len(rows),
+    "partition": {
+        "final_first_attempt_per_slot": final_first,
+        "final_inloop_retries": final_inloop,
+        "superseded_attempts": superseded,
+        "sum": total,
+    },
+    "partition_is_mutually_exclusive": total == corner,
+    "strict_operational_retries": final_inloop + superseded,
+    "corner_minus_slots": corner - len(by_slot),
+    "slots_scored_from_a_resume_record": slots_multirecord,
+    "superseded_records": superseded_records,
 }, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"\nwrote {R / 'citation_probe_retry_ledger_2026-10-12.json'}")
