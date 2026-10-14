@@ -70,8 +70,9 @@ RETRY_AMENDMENT = (
     "passage is quoted below. State every point the question asks for, using the passage, "
     "and append [quote: \"<exact verbatim span>\"] to each."
 )
-QUOTE_RE = re.compile(r'\[quote:\s*["\u201c\u201d\u201e\u00ab\u00bb](.*?)'
-                      r'["\u201c\u201d\u201e\u00ab\u00bb]\s*\]', re.DOTALL | re.IGNORECASE)
+QUOTE_RE = re.compile(r'\[quote:\s*["\u201c\u201d\u201e\u00ab\u00bb\u2018\u2019](.*?)'
+                      r'["\u201c\u201d\u201e\u00ab\u00bb\u2018\u2019]\s*\]',
+                      re.DOTALL | re.IGNORECASE)
 
 
 HYPHENS = ["\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2015",
