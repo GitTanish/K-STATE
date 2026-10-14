@@ -12,6 +12,7 @@ Usage:
 Run: .venv/Scripts/python.exe evaluation/suite/source_search.py --build
 """
 import json
+import unicodedata
 import sys
 from pathlib import Path
 
@@ -54,9 +55,24 @@ def load():
     return json.loads(CACHE.read_text(encoding="utf-8"))
 
 
+def _norm(s: str) -> str:
+    """Collapse whitespace and NFKC-fold ligatures.
+
+    PDFs extract 'ﬁlter' as a single ligature codepoint, so an ASCII query for
+    'particle filter' silently misses every hit. That produced a false
+    '0 matches' on a load-bearing phrase during the dataset audit and nearly a
+    second g005-class error. Normalise both sides before comparing.
+    """
+    s = unicodedata.normalize("NFKC", s)
+    for a, b in (("\ufb01", "fi"), ("\ufb02", "fl"), ("\ufb00", "ff"),
+                 ("\ufb03", "ffi"), ("\ufb04", "ffl")):
+        s = s.replace(a, b)
+    return " ".join(s.split())
+
+
 def search(needle, book=None, context=220, hits=12):
     data = load()
-    n = needle.lower()
+    n = _norm(needle).lower()
     keys = [book] if book else list(data.keys())
     total = 0
     for k in keys:
@@ -65,7 +81,8 @@ def search(needle, book=None, context=220, hits=12):
             continue
         pages = data[k]["pages"]
         shown = 0
-        for i, text in enumerate(pages):
+        for i, raw in enumerate(pages):
+            text = _norm(raw)
             low = text.lower()
             start = 0
             while True:
@@ -76,8 +93,7 @@ def search(needle, book=None, context=220, hits=12):
                 if shown < hits:
                     a = max(0, j - context)
                     b = min(len(text), j + len(n) + context)
-                    snippet = " ".join(text[a:b].split())
-                    print(f"  [{k}] PDF page {i+1} (printed may differ): ...{snippet}...")
+                    print(f"  [{k}] PDF page {i+1} (printed may differ): ...{text[a:b]}...")
                     shown += 1
                 start = j + len(n)
                 if shown >= hits:
@@ -86,14 +102,19 @@ def search(needle, book=None, context=220, hits=12):
 
 
 if __name__ == "__main__":
-    if "--build" in sys.argv:
+    argv = sys.argv[1:]
+    if "--build" in argv:
         build()
-    else:
-        args = [a for a in sys.argv[1:] if not a.startswith("--")]
-        book = None
-        if "--book" in sys.argv:
-            book = sys.argv[sys.argv.index("--book") + 1]
-        if not args:
-            print(__doc__)
-        else:
-            search(" ".join(args), book=book)
+        sys.exit(0)
+
+    book = None
+    if "--book" in argv:
+        i = argv.index("--book")
+        book = argv[i + 1]
+        del argv[i:i + 2]
+
+    needle = " ".join(argv).strip()
+    if not needle:
+        print(__doc__)
+        sys.exit(0)
+    search(needle, book=book)
