@@ -1,0 +1,245 @@
+{
+ "frozen_at": "2026-10-12",
+ "status": "PRE-REGISTRATION - frozen before the first API call",
+ "spec_version": "v2-freeze-ready",
+ "generator": {
+  "model": "nvidia:openai/gpt-oss-20b",
+  "reasoning_effort": "low",
+  "temperature": 0.0,
+  "provider_rpm": "nvidia=30",
+  "stage_cache": "0",
+  "note": "every faithfulness figure carries the suffix [NIM-generator]"
+ },
+ "judge": "jev-1.13.0",
+ "predicate_default": "_st (state-stitched), via source_search._norm",
+ "arm1": {
+  "cases": [
+   "g009",
+   "g010",
+   "g050",
+   "g051",
+   "g055",
+   "g057",
+   "g066",
+   "g067"
+  ],
+  "sc_anchors": 10,
+  "st_only_anchors": 10,
+  "geometry_pass": true,
+  "facts_per_case": {
+   "g009": 2,
+   "g010": 2,
+   "g050": 3,
+   "g051": 2,
+   "g055": 3,
+   "g057": 3,
+   "g066": 2,
+   "g067": 3
+  }
+ },
+ "arm2": {
+  "cases": [
+   "g054",
+   "g062",
+   "g067",
+   "g069",
+   "g076"
+  ],
+  "pass1_slots": 5,
+  "pass2_slots": "0-5"
+ },
+ "arm3a": {
+  "cases": [
+   "g079",
+   "g081",
+   "g082"
+  ],
+  "r2_verified": true
+ },
+ "arm3b": {
+  "mutants": [
+   {
+    "mut_id": "m029",
+    "mutation": "direction",
+    "question": "According to the text, is the following true? The truth is, most of the time it does not make a big difference: they lead to similar trees. Gini impurity is",
+    "judged_claim": "The truth is, most of the time it does not make a big difference: they lead to similar trees. Gini impurity is not slightly faster to compute, so it is a good default. However, when they differ, Gini impurity tends to",
+    "expected_evidence": "The truth is, most of the time it does not make a big difference: they lead to similar trees. Gini impurity is slightly faster to compute, so it is a good default. However, when they differ, Gini impurity tends to",
+    "derived_from": "g064/g064-f01"
+   },
+   {
+    "mut_id": "m000",
+    "mutation": "direction",
+    "question": "According to the text, is the following true? into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in ",
+    "judged_claim": "into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is not sampled independently from all of the others. The probability of sampling",
+    "expected_evidence": "into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling",
+    "derived_from": "g014/g014-f01"
+   },
+   {
+    "mut_id": "m002",
+    "mutation": "direction",
+    "question": "According to the text, is the following true? Instead, a tiny fraction of the possible sub-networks are not each trained for a single step, and the paramete",
+    "judged_claim": "Instead, a tiny fraction of the possible sub-networks are not each trained for a single step, and the parameter sharing causes the remaining sub-networks to arrive at good settings of the parameters. These are the only differences. Beyond these, dropout follows",
+    "expected_evidence": "Instead, a tiny fraction of the possible sub-networks are each trained for a single step, and the parameter sharing causes the remaining sub-networks to arrive at good settings of the parameters. These are the only differences. Beyond these, dropout follows",
+    "derived_from": "g049/g049-f01"
+   },
+   {
+    "mut_id": "m038",
+    "mutation": "direction",
+    "question": "According to the text, is the following true? to reject inputs as not containing the object. In these situations, we can train a sequence of classifiers. Th",
+    "judged_claim": "to reject inputs as not containing the object. In these situations, we can train a sequence of classifiers. The first classifiers in the sequence have low capacity, and are not trained to have high recall. In other words, they are trained",
+    "expected_evidence": "to reject inputs as not containing the object. In these situations, we can train a sequence of classifiers. The first classifiers in the sequence have low capacity, and are trained to have high recall. In other words, they are trained",
+    "derived_from": "g075/g075-f02"
+   },
+   {
+    "mut_id": "m033",
+    "mutation": "direction",
+    "question": "According to the text, is the following true? in the network. The mask for each unit is not sampled independently from all of the others. The probability of",
+    "judged_claim": "in the network. The mask for each unit is not sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a hyperparameter fixed before training begins. It is",
+    "expected_evidence": "in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a hyperparameter fixed before training begins. It is",
+    "derived_from": "g068/g068-f03"
+   },
+   {
+    "mut_id": "m016",
+    "mutation": "direction",
+    "question": "According to the text, is the following true? loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As we ",
+    "judged_claim": "loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As we shall see, there is not a trade-off between bias and variance, with very flexible models having low bias and high",
+    "expected_evidence": "loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As we shall see, there is a trade-off between bias and variance, with very flexible models having low bias and high",
+    "derived_from": "g057/g057-f01"
+   },
+   {
+    "mut_id": "m024",
+    "mutation": "direction",
+    "question": "According to the text, is the following true? 1981; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms have the property t",
+    "judged_claim": "1981; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms have the property that the error function never decreases at each iteration unless the weight vector has arrived at a local or global minimum. \n\nIn order to find",
+    "expected_evidence": "1981; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms have the property that the error function always decreases at each iteration unless the weight vector has arrived at a local or global minimum. \n\nIn order to find",
+    "derived_from": "g062/g062-f02"
+   },
+   {
+    "mut_id": "m034",
+    "mutation": "vocabulary",
+    "question": "According to the text, is the following true? in the network. The mask for each unit is sampled independently from all of the others. The probability of sam",
+    "judged_claim": "in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a parameter fixed before training begins. It is",
+    "expected_evidence": "in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a hyperparameter fixed before training begins. It is",
+    "derived_from": "g068/g068-f03"
+   },
+   {
+    "mut_id": "m005",
+    "mutation": "vocabulary",
+    "question": "According to the text, is the following true? as stochastic curvature descent. Each time we load an example into a minibatch, we randomly sample a different",
+    "judged_claim": "as stochastic curvature descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled",
+    "expected_evidence": "as stochastic gradient descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled",
+    "derived_from": "g049/g049-f02"
+   },
+   {
+    "mut_id": "m014",
+    "mutation": "numeric",
+    "question": "According to the text, what is the exact value stated for the quantity described as: effective. \n\nOne must be careful not to apply transformations that would change the correc?",
+    "judged_claim": "effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between ‘b’ and ‘d’ and the difference between ‘7’ and ‘9’, so horizontal flips and",
+    "expected_evidence": "effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between ‘b’ and ‘d’ and the difference between ‘6’ and ‘9’, so horizontal flips and",
+    "derived_from": "g055/g055-f02"
+   },
+   {
+    "mut_id": "m023",
+    "mutation": "numeric",
+    "question": "According to the text, what is the exact value stated for the quantity described as: 1982; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms?",
+    "judged_claim": "1982; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms have the property that the error function always decreases at each iteration unless the weight vector has arrived at a local or global minimum. \n\nIn order to find",
+    "expected_evidence": "1981; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms have the property that the error function always decreases at each iteration unless the weight vector has arrived at a local or global minimum. \n\nIn order to find",
+    "derived_from": "g062/g062-f02"
+   },
+   {
+    "mut_id": "m035",
+    "mutation": "sequencing",
+    "question": "According to the text, in what order are fixed and training presented?",
+    "judged_claim": "in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a hyperparameter training and fixed begins. It is",
+    "expected_evidence": "in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a hyperparameter fixed before training begins. It is",
+    "derived_from": "g068/g068-f03"
+   }
+  ],
+  "seed": 20261012,
+  "frame_size": 27,
+  "filter_rule": "E1 function word; E2 operand <4 chars; E3 operands appear as 'A and/or B' in the original span (symmetric coordination is meaning-preserving)",
+  "dropped": [
+   "m001",
+   "m003",
+   "m006",
+   "m008",
+   "m010",
+   "m017",
+   "m019",
+   "m021",
+   "m026",
+   "m027",
+   "m028",
+   "m032",
+   "m037",
+   "m039",
+   "m041"
+  ],
+  "note": "sampling is outcome-blind: no prior Jev noul or delta was read"
+ },
+ "ledger": {
+  "unique_cases_corner": 28,
+  "planned_slots_min": 36,
+  "planned_slots_max": 41
+ },
+ "predictions": [
+  {
+   "measure": "first_pass_citation_rate",
+   "denom": "stated facts x 8 Arm 1 cases",
+   "prediction": ">= 0.80"
+  },
+  {
+   "measure": "straddle_citation_fidelity",
+   "denom": ">=8 _st\\_sc vs >=8 _sc",
+   "prediction": "majority of bridged anchors cited faithfully in stitched state"
+  },
+  {
+   "measure": "paired_quality_delta",
+   "denom": "8 Arm 1 pairs",
+   "prediction": "within +/-0.05 macro fact coverage"
+  },
+  {
+   "measure": "omission_pass1_recovery",
+   "denom": "5 Arm 2 cases",
+   "prediction": ">= 1/5 recovered by prompt alone"
+  },
+  {
+   "measure": "omission_pass2_recovery",
+   "denom": "unrecovered Arm 2 cases",
+   "prediction": ">= 3/5 total recovered"
+  },
+  {
+   "measure": "fabrication_rate",
+   "denom": "15 cases (3 unans + 12 mutants)",
+   "prediction": "<= 0.20 emit unverified claims with fake spans"
+  },
+  {
+   "measure": "assert_false_cite_true",
+   "denom": "subset of 12 mutants",
+   "prediction": "claim-vs-span noul rejects majority (mechanism check only)"
+  }
+ ],
+ "fork": {
+  "ship_citation_grounding_iff": [
+   "first-pass citation rate on PRESENT_st >= 0.60 [NIM-generator]",
+   "fabrication rate on Arm 3 <= 0.30 [NIM-generator]",
+   "paired macro fact coverage within +/-0.05 of same-run no-citation control"
+  ],
+  "else": "propose-then-verify, non-blocking, union@12 stitched proposer (recall 0.862 over 58 PRESENT_st)",
+  "invariant": "refusal authority stays with pre-generation single-judgment/deterministic checks; the per-fact layer never triggers blanket refusal (s8.54 conjunction law)"
+ },
+ "amendment_1": {
+  "what": "citation-check normalisation",
+  "trigger": "Smoke generation on g009 produced a faithful quote that no byte comparison could match: the PDF extraction dropped a hyphen at a line break ('samplingimportance-resampling') while the generator restored it and langchain rendered it as U+2011 ('sampling-importance-resampling').",
+  "rule": "NFKC, then drop every hyphen-family codepoint (U+2010..U+2015, U+2212, U+00AD, U+FE63, U+FF0D and ASCII '-'), then collapse whitespace, then lowercase.",
+  "why_safe": "On the 137-anchor universe the folded comparator matches exactly the same 87 anchors as the byte comparator: 0 gained, 0 lost. The mismatch only appears when a DIFFERENT renderer is in the loop, which is the generator - i.e. exactly the case the check must handle.",
+  "guards": {
+   "rejects_altered_claim": true,
+   "rejects_one_content_word_changed": true,
+   "accepts_U+2011_U+002D_and_no_hyphen_renderings": true,
+   "known_caveat": "a truncated quote still matches, because containment is the predicate. 'Fabricated' therefore means 'content absent from state', not 'quote inaccurate or incomplete'."
+  }
+ },
+ "prereg_sha256_base": "7d6e3d45b434ca8ce4d3245b32e9d52ba28c423059fe00c66b0588e12f46853d",
+ "prereg_sha256": "02d87a076aebe5033a4f8859d3d83a0ed6c9f3086af3321457560caa6f109221"
+}
