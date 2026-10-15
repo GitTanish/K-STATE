@@ -2043,8 +2043,8 @@
   {
    "id": "g059",
    "question": "How does Bishop derive the K-means algorithm as a limit of EM for Gaussian mixtures?",
-   "category": "unanswerable",
-   "answerability": "unanswerable",
+   "category": "multi_hop",
+   "answerability": "answerable",
    "expected_book": "book1",
    "expected_page_ranges": [
     [
@@ -2058,16 +2058,19 @@
    "chapter": "Clustering",
    "topic": "K-means in Two Books",
    "expected_evidence": "Whereas the K-means algorithm performs a hard assignment of data points to clusters, in which each data point is associated uniquely with one cluster, the EM algorithm makes a soft assignment based on the posterior probabilities. In fact, we can derive the K-means algorithm as a particular limit of EM for Gaussian mixtures",
-   "required_facts": [],
+   "required_facts": [
+    "K-means is the particular limit of EM for Gaussian mixtures in which covariances are constrained to epsilon times the identity",
+    "in that limit the responsibilities become hard 1-of-K assignments gamma(z_nk) = r_nk and the M step reduces to cluster means"
+   ],
    "expected_verdict": "CORRECT",
    "accept_verdicts": [
     "CORRECT"
    ],
    "expected_insufficient_behavior": "evaluator scores low -> corrective web merge; refusal if gate blocks",
-   "reference_answer": "Bishop derives K-means as the particular limit of EM for Gaussian mixtures in which the covariance matrices are constrained to epsilon*I and the responsibilities become hard 1-of-K assignments.",
+   "reference_answer": "Bishop derives K-means as the particular limit of EM for Gaussian mixtures in which the covariance matrices are constrained to epsilon*I; the responsibilities then become hard 1-of-K assignments gamma(z_nk)=r_nk, and the M step reduces to re-estimating cluster means, so the expected log likelihood reduces to the distortion measure J.",
    "difficulty": "medium",
    "leakage_risk": "low",
-   "insufficient_supporting_passage": "Whole-corpus check 2026-10-07: 'k-means' appears on 20 pages of book1 and 1 page of book3 (an introduction bullet listing); 'centroid' and 'cluster mean' appear on 0 pages of book3. Geron's book does not substantively cover K-means, so no comparison with Bishop's formulation is answerable from this corpus.",
+   "insufficient_supporting_passage": "",
    "gold_chunk_ids": [],
    "gold_chunk_pos": [],
    "gold_chunk_status": "unanswerable",
@@ -2564,7 +2567,7 @@
    "required_facts": [
     "hard 1-of-K assignments r_nk",
     "nearest-prototype assignment",
-    "probabilistic responsibilities come later with EM/GMM"
+    "EM for Gaussian mixtures replaces hard K-means assignments with probabilistic responsibilities gamma(z_nk)"
    ],
    "expected_verdict": "CORRECT",
    "accept_verdicts": [
