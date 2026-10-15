@@ -462,14 +462,12 @@
    "difficulty": "medium",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [
-    "bb26aabe-7f4d-414a-8ef4-5f1141ae6223"
-   ],
+   "gold_chunk_ids": [],
    "gold_chunk_pos": [
     1505
    ],
-   "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g008-f01",
@@ -489,16 +487,23 @@
      "anchors": [
       {
        "source": "book1",
-       "page": 469,
+       "page": 74,
        "chunk_id": "bb26aabe-7f4d-414a-8ef4-5f1141ae6223",
        "chunk_position": 1505,
-       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. This gives rise to two terms, one of which cancels KL( _q∥p_ ) while the other gives the required log likelihood ln _p_ ( **X** _|_ **_θ_** ) after noting that _q_ ( **Z** ) is a normalized distribution that sums to 1. From (9.72), we see that KL( _q∥p_ ) is the Kullback-Leibler divergence between _q_ ( **Z** ) and the posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_** ). Recall that the Kullback-Leibler di- _Section 1.6.1_ vergence satisfies KL( _q∥p_ ) ⩾ 0, with equality if, and only if, _q_ ( **Z** ) = _p_ ( **Z** _|_ **X** _,_ **_θ_** ). It therefore follows from (9.70) that _L_ ( _q,_ **_θ_** ) ⩽ ln _p_ ( **X** _|_ **_θ_** ), in other words that _L_ ( _q,_ **_θ_** ) is a lower bound on ln _p_ ( **X** _|_ **_θ_** ). The decomposition (9.70) is illustrated in Figure 9.11. The EM algorithm is a two-stage iterative optimization technique for finding maximum likelihood solutions",
-       "role": "positive"
+       "anchor_text": "We now show that the Kullback-Leibler divergence satisfies KL(p||q) >= 0, with equality if and only if p(x) = q(x). Applying Jensen's inequality gives (1.118).",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "NEW anchor at the derivation"
       }
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": [
+    "book1"
+   ]
   },
   {
    "id": "g009",
@@ -2072,14 +2077,54 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [],
-   "gold_chunk_status": "unanswerable",
-   "gold_chunk_reason": "R3 2026-10-07: cross-document claim unsupported by corpus",
+   "gold_chunk_pos": [
+    1482,
+    1484
+   ],
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "required_sources": [
     "book1"
    ],
    "source_status": "adjudicated",
-   "fact_anchors": [],
+   "fact_anchors": [
+    {
+     "fact_id": "g059-f01",
+     "anchors": [
+      {
+       "source": "book1",
+       "page": 462,
+       "page_end": 463,
+       "role": "positive",
+       "anchor_text": "in fact, we can derive the _k_ -means algorithm as a particular limit of EM for Gaussian mixtures as follows",
+       "span_convention": "merged_pdf_pages_463_464",
+       "verification": "source_search page 463 (1-based PDF)",
+       "page_convention": "pdf_0based",
+       "chunk_id": "e82c2164-8232-4ee2-9941-390383174fee",
+       "chunk_position": 1482,
+       "note": "chunk markdown emphasises 'k' as _k_ , so the plain-text form does not appear verbatim; the normalised chunk text does"
+      }
+     ]
+    },
+    {
+     "fact_id": "g059-f02",
+     "anchors": [
+      {
+       "source": "book1",
+       "page": 462,
+       "page_end": 463,
+       "role": "positive",
+       "anchor_text": "Thus, in this limit, we obtain a hard assignment of data points to clusters, just as in the K-means algorithm, so that γ(znk) →rnk where rnk is defined by (9.2).",
+       "span_convention": "merged_pdf_pages_463_464",
+       "verification": "source_search page 464 (1-based PDF)",
+       "page_convention": "pdf_0based",
+       "chunk_id": "02c441f8-098a-4b7b-a803-2b1ab2064889",
+       "chunk_position": 1484,
+       "note": "the limit sentence completes on the following PDF page; the chunk holds its opening, so the span is boundary-split"
+      }
+     ]
+    }
+   ],
    "adjudication_note": "fact_anchor_promotion_2026-09-23",
    "r3_correction": [
     {
@@ -2268,26 +2313,17 @@
    "difficulty": "medium",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [
-    "9d033c0b-fe81-449b-ab61-6cd3f107fa2f",
-    "d991c96c-3796-464b-a0c7-2610d0666a14",
-    "4b2ad988-b5a2-487f-8fe6-917da8e4af61",
-    "dbc21744-c257-48ae-ba73-a13f305d1c0a",
-    "10d0cabc-368c-4556-8d7e-a594e57046c2",
-    "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
-    "2069a69d-b8f1-4921-8983-7a28578f4a4c"
-   ],
+   "gold_chunk_ids": [],
    "gold_chunk_pos": [
     804,
     806,
     807,
-    5507,
     5512,
     5518,
     5519
    ],
-   "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "required_sources": [
     "book1",
     "book3"
@@ -2298,36 +2334,16 @@
      "fact_id": "g062-f01",
      "anchors": [
       {
-       "source": "book1",
-       "page": 259,
+       "source": "book3",
+       "page": 126,
        "chunk_id": "4b2ad988-b5a2-487f-8fe6-917da8e4af61",
        "chunk_position": 807,
-       "anchor_text": "[book1 | section: **5.2.4 Gradient descent optimization** | pp.260-261]\nOn-line gradient descent, also known as _sequential gradient descent_ or _stochastic gradient descent_ , makes an update to the weight vector based on one data point at a time, so that \n\n\n\n**241** \n\n**5.3. Error Backpropagation** \n\nThis update is repeated by cycling through the data either in sequence or by selecting points at random with replacement. There are of course intermediate scenarios in which the updates are based on batches of data points.",
-       "role": "positive"
-      },
-      {
-       "source": "book3",
-       "page": 135,
-       "chunk_id": "dbc21744-c257-48ae-ba73-a13f305d1c0a",
-       "chunk_position": 5507,
-       "anchor_text": "[book3 | section: **Batch Gradient Descent** | pp.136-137]\n**114 | Chapter 4: Training Models** \n\nDownload from finelybook www.finelybook.com _Equation 4-6. Gradient vector of the cost function_ \n\n\n\n\n\nNotice that this formula involves calculations over the full training set **X** , at",
-       "role": "positive"
-      },
-      {
-       "source": "book3",
-       "page": 138,
-       "chunk_id": "10d0cabc-368c-4556-8d7e-a594e57046c2",
-       "chunk_position": 5512,
-       "anchor_text": "[book3 | section: **Stochastic Gradient Descent** | pp.139-141]\nThe main problem with Batch Gradient Descent is the fact that it uses the whole training set to compute the gradients at every step, which makes it very slow when the training",
-       "role": "positive"
-      },
-      {
-       "source": "book3",
-       "page": 140,
-       "chunk_id": "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
-       "chunk_position": 5518,
-       "anchor_text": "Gradient Descent algorithm we will look at is called _Mini-batch Gradient Descent_ . It is quite simple to understand once you know Batch and Stochastic Gradi‐ ent Descent: at each step, instead of computing the gradients based on the full",
-       "role": "positive"
+       "anchor_text": "We will look at a few variants of Gradient Descent that we will use again and again when we study neural networks in Part II: Batch GD, Mini-batch GD, and Stochastic GD.",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "NEW anchor: gradient-descent variants (rejects the book1 Markov witness)"
       }
      ]
     },
@@ -2578,18 +2594,13 @@
    "difficulty": "medium",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "GMM/EM section (book1 printed 430+): responsibilities gamma(r_nk) replace hard assignments.",
-   "gold_chunk_ids": [
-    "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
-    "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
-    "ef60bb1e-0594-4d77-a607-e0449b7edce6"
-   ],
+   "gold_chunk_ids": [],
    "gold_chunk_pos": [
     1416,
-    1419,
     1454
    ],
-   "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g065-f01",
@@ -2599,8 +2610,12 @@
        "page": 443,
        "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
        "chunk_position": 1416,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
-       "role": "positive"
+       "anchor_text": "a corresponding set of binary indicator variables r_nk in {0,1}, where k=1,...,K describing which of the K clusters the data point x_n is assigned to, so that if data point x_n is assigned to cluster k then r_nk = 1, and r_nj = 0 for j != k. This is known as the 1-of-K coding scheme.",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "RE-POINT from 9.2 latent z_k to 9.1 r_nk 1-of-K"
       }
      ]
     },
@@ -2609,19 +2624,15 @@
      "anchors": [
       {
        "source": "book1",
-       "page": 443,
+       "page": 446,
        "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
        "chunk_position": 1416,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
-       "role": "positive"
-      },
-      {
-       "source": "book1",
-       "page": 443,
-       "chunk_id": "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
-       "chunk_position": 1419,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**Figure 9.1** Illustration of the _K_ -means algorithm using the re-scaled Old Faithful data set. (a) Green points denote the data set in a two-dimensional Euclidean space. The initial choices for centres **_µ_** 1 and **_µ_** 2 are shown by the red and blue crosses, respectively. (b) In the initial E step, each data point is assigned either to the red cluster or to the blue cluster, according to which cluster centre is nearer. This is equivalent to classifying the points according to which side of the perpendicular bisector of the two cluster centres, shown by the magenta line, they lie on. (c) In the subsequent M step, each cluster centre is re-computed to be the mean of the points assigned to the corresponding cluster. (d)–(i) show successive E and M steps through to final convergence of the algorithm. \n\n**427** \n\n**9.1.** _K_ **-means Clustering**",
-       "role": "positive"
+       "anchor_text": "the assignment of each data point to the nearest cluster centre is equivalent to a classification of the data points according to which side they lie of the perpendicular bisector of the two cluster centres",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "REPLACE near-miss; page 443 -> 446"
       }
      ]
     },
@@ -2647,7 +2658,10 @@
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": [
+    "book1"
+   ]
   },
   {
    "id": "g066",
@@ -3197,14 +3211,12 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [
-    "c20c792b-25f9-42f5-afe6-47f4aa3e4c90"
-   ],
+   "gold_chunk_ids": [],
    "gold_chunk_pos": [
     1507
    ],
-   "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g072-f01",
@@ -3214,8 +3226,12 @@
        "page": 469,
        "chunk_id": "c20c792b-25f9-42f5-afe6-47f4aa3e4c90",
        "chunk_position": 1507,
-       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. In this case, the lower bound will equal the log likelihood, as illustrated in Figure 9.12. In the subsequent M step, the distribution _q_ ( **Z** ) is held fixed and the lower bound _L_ ( _q,_ **_θ_** ) is maximized with respect to **_θ_** to give some new value **_θ_**<sup>new</sup> . This will cause the lower bound _L_ to increase (unless it is already at a maximum), which will necessarily cause the corresponding log likelihood function to increase. Because the distribution _q_ is determined using the old parameter values rather than the new values and is held fixed during the M step, it will not equal the new posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_**<sup>new</sup> ), and hence there will be a nonzero KL divergence. The increase in the log likelihood function is therefore greater than the increase in the lower bound, as",
-       "role": "positive"
+       "anchor_text": "ln p(X|theta) = L(q,theta) + KL(q||p)  (equation 9.70)",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "NEW anchor at equation (9.70); page 133 -> 469"
       }
      ]
     },
@@ -3246,7 +3262,10 @@
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": [
+    "book1"
+   ]
   },
   {
    "id": "g073",
@@ -3285,29 +3304,28 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [
-    "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
-    "ef60bb1e-0594-4d77-a607-e0449b7edce6",
-    "02c441f8-098a-4b7b-a803-2b1ab2064889"
-   ],
+   "gold_chunk_ids": [],
    "gold_chunk_pos": [
     1415,
-    1454,
-    1484
+    1454
    ],
-   "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g073-f01",
      "anchors": [
       {
        "source": "book1",
-       "page": 443,
+       "page": 447,
        "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
        "chunk_position": 1415,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_",
-       "role": "positive"
+       "anchor_text": "One notable feature of the K-means algorithm is that at each iteration, every data point is assigned uniquely to one, and only one, of the clusters.",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "REPLACE furniture; page 443 -> 447"
       }
      ]
     },
@@ -3337,24 +3355,23 @@
      "anchors": [
       {
        "source": "book1",
-       "page": 443,
+       "page": 463,
        "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
        "chunk_position": 1415,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_ . We can do this through an iterative procedure in which each iteration involves two successive steps corresponding to successive optimizations with respect to the _rnk_ and the **_µ_** _k_ . First we choose some initial values for the **_µ_** _k_ . Then in the first phase we minimize _J_ with respect to the _rnk_ , keeping the **_µ_** _k_ fixed. In the second phase we minimize _J_ with respect to the **_µ_** _k_ , keeping _rnk_ fixed. This two-stage optimization is then repeated until convergence. We shall see that these two stages of updating _rnk_ and updating **_µ_** _k_ correspond respectively to the E (expectation) and M (maximization) steps of the EM algorithm, and to emphasize this we shall use the terms E step and M step in the context of the _K_ -means algorithm.",
-       "role": "positive"
-      },
-      {
-       "source": "book1",
-       "page": 462,
-       "chunk_id": "02c441f8-098a-4b7b-a803-2b1ab2064889",
-       "chunk_position": 1484,
-       "anchor_text": "If we consider the limit _ϵ →_ 0, we see that in the denominator the term for which _∥_ **x** _n −_ **_µ_** _j∥_<sup>2</sup> is smallest will go to zero most slowly, and hence the responsibilities _γ_ ( _znk_ )",
-       "role": "positive"
+       "anchor_text": "Thus, in this limit, we obtain a hard assignment of data points to clusters, just as in the K-means algorithm, so that gamma(z_nk) -> r_nk where r_nk is defined by (9.2).",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "CONFIRM resolver candidate; page 462 -> 463"
       }
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": [
+    "book1"
+   ]
   },
   {
    "id": "g074",
@@ -3393,27 +3410,27 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [
-    "19c8fb73-cee9-45ec-b1ca-d0056a579909",
-    "15551398-c8a0-4f31-aeeb-eb2dfdb3d539"
-   ],
+   "gold_chunk_ids": [],
    "gold_chunk_pos": [
-    2827,
     2890
    ],
-   "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g074-f01",
      "anchors": [
       {
        "source": "book2",
-       "page": 153,
+       "page": 154,
        "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
        "chunk_position": 2890,
        "anchor_text": "_,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the learning process. MAP Bayesian inference with a Gaussian prior on",
-       "role": "positive"
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "KEEP existing anchor; page 153 -> 154 (log-prior is on PDF 155)"
       }
      ]
     },
@@ -3435,24 +3452,23 @@
      "anchors": [
       {
        "source": "book2",
-       "page": 153,
+       "page": 135,
        "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
        "chunk_position": 2890,
-       "anchor_text": "this prior is given by _N_ ( **_w_** ; **0** _,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the",
-       "role": "positive"
-      },
-      {
-       "source": "book2",
-       "page": 133,
-       "chunk_id": "19c8fb73-cee9-45ec-b1ca-d0056a579909",
-       "chunk_position": 2827,
-       "anchor_text": "[book2 | section: **5.2.2 Regularization** | pp.134-136]\nThe no free lunch theorem implies that we must design our machine learning algorithms to perform well on a specific task. We do so by building a set of preferences into the learning",
-       "role": "positive"
+       "anchor_text": "Regularization is any modification we make to a learning algorithm that is intended to reduce its generalization error but not its training error.",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "REPLACE borrowed witness with the definition; page 133 -> 135"
       }
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": [
+    "book2"
+   ]
   },
   {
    "id": "g075",
@@ -3579,25 +3595,27 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [
-    "e090e5f5-0f3f-4b9b-825d-74a1440be4c8"
-   ],
+   "gold_chunk_ids": [],
    "gold_chunk_pos": [
     4073
    ],
-   "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g076-f01",
      "anchors": [
       {
        "source": "book2",
-       "page": 490,
+       "page": 489,
        "chunk_id": "e090e5f5-0f3f-4b9b-825d-74a1440be4c8",
        "chunk_position": 4073,
-       "anchor_text": "[book2 | section: **12.4.5.1 Using an Attention Mechanism and Aligning Pieces of Data** | pp.491-492]\nFigure 12.6: A modern attention mechanism, as introduced by Bahdanau _et al._ (2015), is essentially a weighted average. A context vector **_c_** is formed by",
-       "role": "positive"
+       "anchor_text": "Figure 12.5: the encoder-decoder architecture to map back and forth between a surface representation (such as a sequence of words or an image).",
+       "role": "positive",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "REPLACE figure HTML with the figure caption"
       }
      ]
     },
@@ -3628,7 +3646,10 @@
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": [
+    "book2"
+   ]
   },
   {
    "id": "g077",
@@ -3662,9 +3683,11 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 283 cites the 2015 BN paper reaching 4.9% top-5 validation error - related but does not give the probed number.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [],
-   "gold_chunk_status": "unanswerable",
-   "gold_chunk_reason": "no target evidence (probe verified absent)",
+   "gold_chunk_pos": [
+    5934
+   ],
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g077-f01",
@@ -3703,7 +3726,8 @@
      "citation": "book3 PDF p305 (printed 304-305), section 'Equation 11-3. Batch Normalization algorithm'",
      "reason": "Fabricated: '2018 imagenet benchmark' appears in 0 pages; the real 2.99% in the corpus is the 2016 ILSVRC result, not an ImageNet benchmark. Label (unanswerable) unchanged - absence is correct."
     }
-   ]
+   ],
+   "required_sources": null
   },
   {
    "id": "g078",
@@ -3737,9 +3761,11 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 282-283 covers batch normalization thoroughly - related but never compares to layer normalization.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [],
-   "gold_chunk_status": "unanswerable",
-   "gold_chunk_reason": "no target evidence (probe verified absent)",
+   "gold_chunk_pos": [
+    3513
+   ],
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g078-f01",
@@ -3768,7 +3794,8 @@
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": null
   },
   {
    "id": "g079",
@@ -3803,9 +3830,11 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Goodfellow printed 475-476 describes attention as a weighted average over RNN hidden states - related, but recurrence is never replaced.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [],
-   "gold_chunk_status": "unanswerable",
-   "gold_chunk_reason": "no target evidence (probe verified absent)",
+   "gold_chunk_pos": [
+    3793
+   ],
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g079-f01",
@@ -3847,7 +3876,8 @@
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": null
   },
   {
    "id": "g080",
@@ -3881,9 +3911,11 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 165-166 contains the exercise prompt itself - related but contains no answer value.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [],
-   "gold_chunk_status": "unanswerable",
-   "gold_chunk_reason": "no target evidence (probe verified absent)",
+   "gold_chunk_pos": [
+    5631
+   ],
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g080-f01",
@@ -3912,7 +3944,8 @@
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": null
   },
   {
    "id": "g081",
@@ -3946,9 +3979,11 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron's chapter 2 prints cross-validation scores (printed 69-71) - related metrics, but no competition score.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [],
-   "gold_chunk_status": "unanswerable",
-   "gold_chunk_reason": "no target evidence (probe verified absent)",
+   "gold_chunk_pos": [
+    5387
+   ],
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g081-f01",
@@ -3977,7 +4012,8 @@
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": null
   },
   {
    "id": "g082",
@@ -4011,20 +4047,26 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 195-196 covers Gradient Boosting - related, but the XGBoost library is not mentioned.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [],
-   "gold_chunk_status": "unanswerable",
-   "gold_chunk_reason": "no target evidence (probe verified absent)",
+   "gold_chunk_pos": [
+    5702
+   ],
+   "gold_chunk_status": "",
+   "gold_chunk_reason": "",
    "fact_anchors": [
     {
      "fact_id": "g082-f01",
      "anchors": [
       {
        "source": "book3",
-       "page": 216,
+       "page": 212,
        "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
        "chunk_position": 5702,
-       "anchor_text": "[book3 | section: **Gradient Boosting** | pp.217-217]\nAnother very popular Boosting algorithm is _Gradient Boosting_ .<sup>17</sup> Just like AdaBoost, Gradient Boosting works by sequentially adding predictors to an ensemble, each one correcting its predecessor. However, instead of tweaking the instance weights at every iteration like AdaBoost does, this method tries to fit the new predictor to the _residual errors_ made by the previous predictor. \n\nLet’s go through a simple regression example using Decision Trees as the base predic‐ tors (of course Gradient Boosting also works great with regression tasks). This is called _Gradient Tree Boosting_ , or _Gradient Boosted Regression Trees_ ( _GBRT_ ). First, let’s fit a `DecisionTreeRegressor` to the training set (for example, a noisy quadratic train‐ ing set): \n\n> 16 For more details, see “Multi-Class AdaBoost,” J. Zhu et al. (2006). \n\n> 17 First introduced in “Arcing the Edge,” L. Breiman (1997). \n\n**Boosting | 195**",
-       "role": "negative_probe"
+       "anchor_text": "There are many boosting methods available, but by far the most popular are AdaBoost (short for adaptive boosting) and Gradient Boosting.",
+       "role": "negative_probe",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "TOPIC-CONTEXT anchor for an absence claim, not proof of absence"
       }
      ]
     },
@@ -4033,16 +4075,21 @@
      "anchors": [
       {
        "source": "book3",
-       "page": 216,
+       "page": 219,
        "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
        "chunk_position": 5702,
-       "anchor_text": "[book3 | section: **Gradient Boosting** | pp.217-217]\nAnother very popular Boosting algorithm is _Gradient Boosting_ .<sup>17</sup> Just like AdaBoost, Gradient Boosting works by sequentially adding predictors to an ensemble, each one correcting its predecessor. However, instead of tweaking the instance",
-       "role": "negative_probe"
+       "anchor_text": "in order to find the optimal number of trees, you can use early stopping (see Chapter 4). A simple way to implement this is to use the staged_predict() method",
+       "role": "negative_probe",
+       "page_convention": "pdf_0based",
+       "verified_against": "source_search page extraction (not chunk metadata)",
+       "adjudicated": "2026-10-12 phase-4",
+       "adjudication_note": "REPLACE; page 217 -> 219"
       }
      ]
     }
    ],
-   "adjudication_note": "fact_anchor_promotion_2026-09-23"
+   "adjudication_note": "fact_anchor_promotion_2026-09-23",
+   "required_sources": null
   },
   {
    "id": "g083",
