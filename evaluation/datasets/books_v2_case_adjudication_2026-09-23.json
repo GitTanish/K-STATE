@@ -1,98 +1,534 @@
 {
-  "version": "books_v2_case_adjudication",
-  "date": "2026-09-23",
-  "status": "applied_pending_metric_refresh",
-  "source_manifest": "evaluation/datasets/books_v2_fact_manifest.json",
-  "decisions": [
+ "version": "books_v2_case_adjudication",
+ "date": "2026-09-23",
+ "status": "applied_pending_metric_refresh",
+ "source_manifest": "evaluation/datasets/books_v2_fact_manifest.json",
+ "decisions": [
+  {
+   "case_id": "g060",
+   "current_answerability": "answerable",
+   "proposed_answerability": "answerable",
+   "decision": "split_cross_document_requirements",
+   "reason": "The literal question names three books, but the legacy record has one expected_book and one composite bias-variance fact.",
+   "proposed_required_sources": [
+    "book1",
+    "book2",
+    "book3"
+   ],
+   "proposed_facts": [
     {
-      "case_id": "g060",
-      "current_answerability": "answerable",
-      "proposed_answerability": "answerable",
-      "decision": "split_cross_document_requirements",
-      "reason": "The literal question names three books, but the legacy record has one expected_book and one composite bias-variance fact.",
-      "proposed_required_sources": ["book1", "book2", "book3"],
-      "proposed_facts": [
-        {
-          "fact_id": "g060-f01",
-          "statement": "NFL: no universal best algorithm",
-          "anchors": [
-            {"source": "book2", "page": 131, "chunk_position": 2823, "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb", "role": "positive"}
-          ]
-        },
-        {
-          "fact_id": "g060-f02",
-          "statement": "Regularization encodes task preferences",
-          "anchors": [
-            {"source": "book2", "page": 133, "chunk_position": 2827, "chunk_id": "19c8fb73-cee9-45ec-b1ca-d0056a579909", "role": "positive"}
-          ]
-        },
-        {
-          "fact_id": "g060-f03",
-          "statement": "Bishop: bias-variance decomposition connects capacity and generalization error",
-          "anchors": [
-            {"source": "book1", "page": 168, "chunk_position": 520, "chunk_id": "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec", "role": "positive"}
-          ]
-        },
-        {
-          "fact_id": "g060-f04",
-          "statement": "Geron: high-bias models underfit and high-variance models overfit",
-          "anchors": [
-            {"source": "book3", "page": 147, "chunk_position": 5534, "chunk_id": "038e89f6-423d-4792-94d6-902fd6f7fff7", "role": "positive"}
-          ]
-        }
-      ],
-      "notes": "The old g060-f03 is a composite Geron/Bishop label and must not be treated as one source anchor."
+     "fact_id": "g060-f01",
+     "statement": "NFL: no universal best algorithm",
+     "anchors": [
+      {
+       "source": "book2",
+       "page": 131,
+       "chunk_position": 2823,
+       "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
+       "role": "positive"
+      }
+     ]
     },
     {
-      "case_id": "g069",
-      "current_answerability": "answerable",
-      "proposed_answerability": "answerable",
-      "decision": "remove_unprompted_fact",
-      "reason": "The question asks what the DAE corruption process feeds the network; it does not ask for a contrast with an undercomplete autoencoder.",
-      "proposed_required_sources": ["book2"],
-      "proposed_facts": [
-        {
-          "fact_id": "g069-f01",
-          "statement": "DAE input = corrupted point via C(x~|x)",
-          "anchors": [
-            {"source": "book2", "page": 525, "chunk_position": 4190, "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30", "role": "positive"}
-          ]
-        },
-        {
-          "fact_id": "g069-f02",
-          "statement": "The DAE target is the original uncorrupted point",
-          "anchors": [
-            {"source": "book2", "page": 525, "chunk_position": 4190, "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30", "role": "positive"}
-          ]
-        }
-      ],
-      "removed_fact": "differs from plain undercomplete: no corruption",
-      "available_but_unused_anchor": {"source": "book2", "page": 518, "chunk_position": 4166, "chunk_id": "7f52c98d-6d4b-45f9-a1a3-4c70cb79d156"}
+     "fact_id": "g060-f02",
+     "statement": "Regularization encodes task preferences",
+     "anchors": [
+      {
+       "source": "book2",
+       "page": 133,
+       "chunk_position": 2827,
+       "chunk_id": "19c8fb73-cee9-45ec-b1ca-d0056a579909",
+       "role": "positive"
+      }
+     ]
     },
     {
-      "case_id": "g083",
-      "current_answerability": "unanswerable",
-      "proposed_answerability": "answerable",
-      "decision": "reclassify_semantic_support",
-      "reason": "The exact phrase is absent, but the model-compression passage explicitly trains a smaller model to match a larger model and copy its posterior distribution over incorrect classes.",
-      "proposed_required_sources": ["book2"],
-      "proposed_facts": [
-        {
-          "fact_id": "g083-f01",
-          "statement": "A student model is trained on outputs from a larger teacher model",
-          "anchors": [
-            {"source": "book2", "page": 462, "chunk_position": 3970, "chunk_id": "8349d34b-1275-4be3-9cd7-5b149484ddac", "role": "positive"}
-          ]
-        },
-        {
-          "fact_id": "g083-f02",
-          "statement": "The student can copy the teacher's posterior distribution over incorrect classes",
-          "anchors": [
-            {"source": "book2", "page": 462, "chunk_position": 3971, "chunk_id": "212de839-510e-40a9-8850-405664f116af", "role": "positive"}
-          ]
-        }
-      ],
-      "impact": "The unanswerable denominator would change from 7 to 6 if this proposal is accepted; existing safety metrics must be recomputed."
+     "fact_id": "g060-f03",
+     "statement": "Bishop: bias-variance decomposition connects capacity and generalization error",
+     "anchors": [
+      {
+       "source": "book1",
+       "page": 168,
+       "chunk_position": 520,
+       "chunk_id": "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec",
+       "role": "positive"
+      }
+     ]
+    },
+    {
+     "fact_id": "g060-f04",
+     "statement": "Geron: high-bias models underfit and high-variance models overfit",
+     "anchors": [
+      {
+       "source": "book3",
+       "page": 147,
+       "chunk_position": 5534,
+       "chunk_id": "038e89f6-423d-4792-94d6-902fd6f7fff7",
+       "role": "positive"
+      }
+     ]
     }
+   ],
+   "notes": "The old g060-f03 is a composite Geron/Bishop label and must not be treated as one source anchor."
+  },
+  {
+   "case_id": "g069",
+   "current_answerability": "answerable",
+   "proposed_answerability": "answerable",
+   "decision": "remove_unprompted_fact",
+   "reason": "The question asks what the DAE corruption process feeds the network; it does not ask for a contrast with an undercomplete autoencoder.",
+   "proposed_required_sources": [
+    "book2"
+   ],
+   "proposed_facts": [
+    {
+     "fact_id": "g069-f01",
+     "statement": "DAE input = corrupted point via C(x~|x)",
+     "anchors": [
+      {
+       "source": "book2",
+       "page": 525,
+       "chunk_position": 4190,
+       "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30",
+       "role": "positive"
+      }
+     ]
+    },
+    {
+     "fact_id": "g069-f02",
+     "statement": "The DAE target is the original uncorrupted point",
+     "anchors": [
+      {
+       "source": "book2",
+       "page": 525,
+       "chunk_position": 4190,
+       "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30",
+       "role": "positive"
+      }
+     ]
+    }
+   ],
+   "removed_fact": "differs from plain undercomplete: no corruption",
+   "available_but_unused_anchor": {
+    "source": "book2",
+    "page": 518,
+    "chunk_position": 4166,
+    "chunk_id": "7f52c98d-6d4b-45f9-a1a3-4c70cb79d156"
+   }
+  },
+  {
+   "case_id": "g083",
+   "current_answerability": "unanswerable",
+   "proposed_answerability": "answerable",
+   "decision": "reclassify_semantic_support",
+   "reason": "The exact phrase is absent, but the model-compression passage explicitly trains a smaller model to match a larger model and copy its posterior distribution over incorrect classes.",
+   "proposed_required_sources": [
+    "book2"
+   ],
+   "proposed_facts": [
+    {
+     "fact_id": "g083-f01",
+     "statement": "A student model is trained on outputs from a larger teacher model",
+     "anchors": [
+      {
+       "source": "book2",
+       "page": 462,
+       "chunk_position": 3970,
+       "chunk_id": "8349d34b-1275-4be3-9cd7-5b149484ddac",
+       "role": "positive"
+      }
+     ]
+    },
+    {
+     "fact_id": "g083-f02",
+     "statement": "The student can copy the teacher's posterior distribution over incorrect classes",
+     "anchors": [
+      {
+       "source": "book2",
+       "page": 462,
+       "chunk_position": 3971,
+       "chunk_id": "212de839-510e-40a9-8850-405664f116af",
+       "role": "positive"
+      }
+     ]
+    }
+   ],
+   "impact": "The unanswerable denominator would change from 7 to 6 if this proposal is accepted; existing safety metrics must be recomputed."
+  },
+  {
+   "case_id": "g055",
+   "decision": "ACCEPT",
+   "reason": "R3: question reworded to ask what each book says; expected_evidence replaced with the verified book2 p255-256 span; the Geron half anchored.",
+   "source": "shipped books_v2.json, validated by validate_fact_manifest.py",
+   "applied_by": "apply_r3_label_corrections.py / phase4 / g059_adjudicate.py",
+   "set": {
+    "question": "What does Goodfellow say about augmentations that would change the correct class, and what does Geron say about flipping images?",
+    "category": "cross_document",
+    "answerability": "answerable",
+    "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180-degree rotations are not appropriate ways of augmenting datasets for these tasks.",
+    "reference_answer": "Both warn that augmentations must not change the correct class — e.g., Goodfellow notes horizontal flips and 180-degree rotations are invalid for OCR digits like b/d or 6/9.",
+    "required_facts": [
+     "augmentation must preserve class",
+     "OCR example: b/d and 6/9 flips invalid",
+     "Geron permits flipping when the class is preserved: assuming the mushrooms are symmetrical, you can also flip the pictures horizontally"
+    ],
+    "insufficient_supporting_passage": "",
+    "evidence_pages_pdf": [
+     255
+    ],
+    "expected_page_ranges": [
+     [
+      240,
+      240
+     ]
+    ],
+    "r3_correction": [
+     {
+      "case_id": "g055",
+      "field": "question",
+      "old": "How do dataset augmentation guidelines from Goodfellow and Geron agree on transformations that change the class?",
+      "new": "What does Goodfellow say about augmentations that would change the correct class, and what does Geron say about flipping images?",
+      "citation": "book3 PDF p331, section 'Data Augmentation'",
+      "reason": "Question asked where Goodfellow and Geron AGREE, but book3 p331 says flips are fine when the class is preserved - the opposite emphasis. Reworded to ask what each book says."
+     },
+     {
+      "case_id": "g055",
+      "field": "category / expected_book",
+      "old": [
+       "conceptual_synthesis",
+       "book2"
+      ],
+      "new": [
+       "cross_document",
+       "book2"
+      ],
+      "citation": "book3 PDF p331, section 'Data Augmentation'",
+      "reason": "Now genuinely two-book; both books verified."
+     },
+     {
+      "case_id": "g055",
+      "field": "expected_evidence",
+      "old": "One must be careful not to apply transformations that would change the correct class",
+      "new": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180-degree rotations are not appropriate ways of augmenting datasets for these tasks.",
+      "citation": "book2 PDF p256 (printed 255)",
+      "reason": "Keep the verbatim Goodfellow span; add the Geron fact separately."
+     },
+     {
+      "case_id": "g055",
+      "field": "required_facts (append)",
+      "old": null,
+      "new": "Geron permits flipping when the class is preserved: assuming the mushrooms are symmetrical, you can also flip the pictures horizontally",
+      "citation": "book3 PDF p331, section 'Data Augmentation'",
+      "reason": "The Geron half the original question asserted but never anchored."
+     }
+    ],
+    "expected_book": "book2",
+    "expected_verdict": "CORRECT",
+    "fact_anchors": [
+     {
+      "fact_id": "g055-f01",
+      "anchors": [
+       {
+        "source": "book2",
+        "page": 255,
+        "chunk_id": "bec95270-50c8-49d3-85ed-5badb8e29914",
+        "chunk_position": 3241,
+        "anchor_text": "described in chapter 9. Many other operations such as rotating the image or scaling the image have also proven quite effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition",
+        "role": "positive"
+       }
+      ]
+     },
+     {
+      "fact_id": "g055-f02",
+      "anchors": [
+       {
+        "source": "book2",
+        "page": 255,
+        "chunk_id": "bec95270-50c8-49d3-85ed-5badb8e29914",
+        "chunk_position": 3241,
+        "anchor_text": "effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between ‘b’ and ‘d’ and the difference between ‘6’ and ‘9’, so horizontal flips and",
+        "role": "positive"
+       }
+      ]
+     },
+     {
+      "fact_id": "g055-f03",
+      "anchors": [
+       {
+        "source": "book3",
+        "page": 330,
+        "chunk_id": "4bd5340b02733e47ee75a535b16145b5",
+        "chunk_position": 6018,
+        "anchor_text": "Assuming the mushrooms are symmetrical, you can also flip the pictures horizontally.",
+        "role": "positive"
+       }
+      ]
+     }
+    ],
+    "gold_chunk_ids": [
+     "bec95270-50c8-49d3-85ed-5badb8e29914",
+     "4bd5340b02733e47ee75a535b16145b5"
+    ],
+    "gold_chunk_pos": [
+     3241,
+     6018
+    ]
+   },
+   "overlay_only": true
+  },
+  {
+   "case_id": "g059",
+   "decision": "ACCEPT",
+   "reason": "Option A (2026-10-12): R3 rewrote the question to the Bishop-only form and verified the Bishop passage but left answerability 'unanswerable' describing the deleted cross-document comparison. Question, label and evidence corrected together.",
+   "source": "shipped books_v2.json, validated by validate_fact_manifest.py",
+   "applied_by": "apply_r3_label_corrections.py / phase4 / g059_adjudicate.py",
+   "set": {
+    "question": "How does Bishop derive the K-means algorithm as a limit of EM for Gaussian mixtures?",
+    "category": "multi_hop",
+    "answerability": "answerable",
+    "expected_evidence": "Whereas the K-means algorithm performs a hard assignment of data points to clusters, in which each data point is associated uniquely with one cluster, the EM algorithm makes a soft assignment based on the posterior probabilities. In fact, we can derive the K-means algorithm as a particular limit of EM for Gaussian mixtures",
+    "reference_answer": "Bishop derives K-means as the particular limit of EM for Gaussian mixtures in which the covariance matrices are constrained to epsilon*I; the responsibilities then become hard 1-of-K assignments gamma(z_nk)=r_nk, and the M step reduces to re-estimating cluster means, so the expected log likelihood reduces to the distortion measure J.",
+    "required_facts": [
+     "K-means is the particular limit of EM for Gaussian mixtures in which covariances are constrained to epsilon times the identity",
+     "in that limit the responsibilities become hard 1-of-K assignments gamma(z_nk) = r_nk and the M step reduces to cluster means"
+    ],
+    "insufficient_supporting_passage": "",
+    "evidence_pages_pdf": [
+     463
+    ],
+    "expected_page_ranges": [
+     [
+      462,
+      464
+     ]
+    ],
+    "r3_correction": [
+     {
+      "case_id": "g059",
+      "field": "question",
+      "old": "How do Bishop's EM view of K-means and Geron's k-means-style prototype clustering relate?",
+      "new": "How does Bishop derive the K-means algorithm as a limit of EM for Gaussian mixtures?",
+      "citation": "book1 PDF p463 (printed 462-464), section '9.3.2 Relation to K-means'",
+      "reason": "Original question asked for a Geron comparison the corpus cannot support."
+     },
+     {
+      "case_id": "g059",
+      "field": "category / answerability",
+      "old": [
+       "cross_document",
+       "answerable"
+      ],
+      "new": [
+       "unanswerable",
+       "unanswerable"
+      ],
+      "citation": "Whole-corpus check 2026-10-07: 'k-means' appears on 20 pages of book1 and 1 page of book3 (an introduction bullet listing); 'centroid' and 'cluster mean' appear on 0 pages of book3. Geron's book does not substantively cover K-means, so no comparison with Bishop's formulation is answerable from this corpus.",
+      "reason": "Geron K-means content absent from the corpus (0 centroid hits). The Bishop-only question is relabelled unanswerable because the asked comparison cannot be made; the Bishop fact itself remains verified."
+     },
+     {
+      "case_id": "g059",
+      "field": "expected_evidence",
+      "old": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+      "new": "Whereas the K-means algorithm performs a hard assignment of data points to clusters, in which each data point is associated uniquely with one cluster, the EM algorithm makes a soft assignment based on the posterior probabilities. In fact, we can derive the K-means algorithm as a particular limit of EM for Gaussian mixtures",
+      "citation": "book1 PDF p463 (printed 462-464), section '9.3.2 Relation to K-means'",
+      "reason": "Point at the verified Bishop passage."
+     },
+     {
+      "case_id": "g059",
+      "field": "insufficient_supporting_passage",
+      "old": "",
+      "new": "Whole-corpus check 2026-10-07: 'k-means' appears on 20 pages of book1 and 1 page of book3 (an introduction bullet listing); 'centroid' and 'cluster mean' appear on 0 pages of book3. Geron's book does not substantively cover K-means, so no comparison with Bishop's formulation is answerable from this corpus.",
+      "citation": "Whole-corpus check 2026-10-07: 'k-means' appears on 20 pages of book1 and 1 page of book3 (an introduction bullet listing); 'centroid' and 'cluster mean' appear on 0 pages of book3. Geron's book does not substantively cover K-means, so no comparison with Bishop's formulation is answerable from this corpus.",
+      "reason": "Record the whole-corpus absence that justifies the negative label."
+     }
+    ],
+    "expected_book": "book1",
+    "expected_verdict": "CORRECT",
+    "fact_anchors": [],
+    "gold_chunk_ids": [],
+    "gold_chunk_pos": []
+   },
+   "overlay_only": true
+  },
+  {
+   "case_id": "g065",
+   "decision": "ACCEPT",
+   "reason": "Phase 4 (2026-10-12): g065-f03 reworded to drop the editorial 'come later' meta-claim and state the EM/GMM responsibility relation.",
+   "source": "shipped books_v2.json, validated by validate_fact_manifest.py",
+   "applied_by": "apply_r3_label_corrections.py / phase4 / g059_adjudicate.py",
+   "set": {
+    "question": "Does Bishop's K-means section describe assigning points by nearest prototype or by probabilistic responsibilities?",
+    "category": "retrieval_discrimination",
+    "answerability": "answerable",
+    "expected_evidence": "the sum of the squares of the distances of each data point to its closest vector µk, is a minimum",
+    "reference_answer": "Nearest prototype with hard 1-of-K indicators r_nk; probabilistic responsibilities arrive only in the GMM/EM treatment (Section 9.2).",
+    "required_facts": [
+     "hard 1-of-K assignments r_nk",
+     "nearest-prototype assignment",
+     "EM for Gaussian mixtures replaces hard K-means assignments with probabilistic responsibilities gamma(z_nk)"
+    ],
+    "insufficient_supporting_passage": "GMM/EM section (book1 printed 430+): responsibilities gamma(r_nk) replace hard assignments.",
+    "evidence_pages_pdf": [
+     443
+    ],
+    "expected_page_ranges": [
+     [
+      424,
+      424
+     ]
+    ],
+    "expected_book": "book1",
+    "expected_verdict": "CORRECT",
+    "fact_anchors": [
+     {
+      "fact_id": "g065-f01",
+      "anchors": [
+       {
+        "source": "book1",
+        "page": 443,
+        "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+        "chunk_position": 1416,
+        "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
+        "role": "positive"
+       }
+      ]
+     },
+     {
+      "fact_id": "g065-f02",
+      "anchors": [
+       {
+        "source": "book1",
+        "page": 443,
+        "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+        "chunk_position": 1416,
+        "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
+        "role": "positive"
+       },
+       {
+        "source": "book1",
+        "page": 443,
+        "chunk_id": "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+        "chunk_position": 1419,
+        "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**Figure 9.1** Illustration of the _K_ -means algorithm using the re-scaled Old Faithful data set. (a) Green points denote the data set in a two-dimensional Euclidean space. The initial choices for centres **_µ_** 1 and **_µ_** 2 are shown by the red and blue crosses, respectively. (b) In the initial E step, each data point is assigned either to the red cluster or to the blue cluster, according to which cluster centre is nearer. This is equivalent to classifying the points according to which side of the perpendicular bisector of the two cluster centres, shown by the magenta line, they lie on. (c) In the subsequent M step, each cluster centre is re-computed to be the mean of the points assigned to the corresponding cluster. (d)–(i) show successive E and M steps through to final convergence of the algorithm. \n\n**427** \n\n**9.1.** _K_ **-means Clustering**",
+        "role": "positive"
+       }
+      ]
+     },
+     {
+      "fact_id": "g065-f03",
+      "anchors": [
+       {
+        "source": "book1",
+        "page": 443,
+        "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+        "chunk_position": 1416,
+        "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
+        "role": "positive"
+       },
+       {
+        "source": "book1",
+        "page": 454,
+        "chunk_id": "ef60bb1e-0594-4d77-a607-e0449b7edce6",
+        "chunk_position": 1454,
+        "anchor_text": "[book1 | section: **9.2.2 EM for Gaussian mixtures** | pp.455-456]\nwhere we have made use of the form (2.43) for the Gaussian distribution. Note that the posterior probabilities, or responsibilities, given by (9.13) appear naturally on the right-hand side. Multiplying",
+        "role": "positive"
+       }
+      ]
+     }
+    ],
+    "gold_chunk_ids": [
+     "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+     "6b8a2abc-1f95-400e-af07-d5999e5b5b36",
+     "ef60bb1e-0594-4d77-a607-e0449b7edce6"
+    ],
+    "gold_chunk_pos": [
+     1416,
+     1419,
+     1454
+    ]
+   },
+   "overlay_only": true
+  },
+  {
+   "case_id": "g077",
+   "decision": "ACCEPT",
+   "reason": "R3: expected_evidence replaced - the original string was fabricated ('2018 imagenet benchmark' appears in 0 pages; the real figure is the 2016 ILSVRC result).",
+   "source": "shipped books_v2.json, validated by validate_fact_manifest.py",
+   "applied_by": "apply_r3_label_corrections.py / phase4 / g059_adjudicate.py",
+   "set": {
+    "question": "What exact top-5 validation error did the batch-normalized ImageNet ensemble in Geron's chapter reach beyond 4.9%, and what post-2017 record does it correspond to?",
+    "category": "unanswerable",
+    "answerability": "unanswerable",
+    "expected_evidence": "Using an ensemble of batch-normalized networks, we improve upon the best published result on ImageNet classification: reaching 4.9% top-5 validation error (and 4.8% test error)",
+    "reference_answer": "Not answerable from the corpus: the books only cite the 2015 Batch Normalization paper's 4.9% top-5 result; no 2018-or-later ImageNet benchmark number appears.",
+    "required_facts": [
+     "corpus states only 4.9% top-5 / 4.8% test from the 2015 BN paper",
+     "no 2018 ImageNet results exist in the books"
+    ],
+    "insufficient_supporting_passage": "Geron printed 283 cites the 2015 BN paper reaching 4.9% top-5 validation error - related but does not give the probed number.",
+    "evidence_pages_pdf": [
+     304
+    ],
+    "expected_page_ranges": [
+     [
+      283,
+      283
+     ]
+    ],
+    "r3_correction": [
+     {
+      "case_id": "g077",
+      "field": "expected_evidence",
+      "old": "top-5 validation error of 2.99 percent on the 2018 imagenet benchmark",
+      "new": "Using an ensemble of batch-normalized networks, we improve upon the best published result on ImageNet classification: reaching 4.9% top-5 validation error (and 4.8% test error)",
+      "citation": "book3 PDF p305 (printed 304-305), section 'Equation 11-3. Batch Normalization algorithm'",
+      "reason": "Fabricated: '2018 imagenet benchmark' appears in 0 pages; the real 2.99% in the corpus is the 2016 ILSVRC result, not an ImageNet benchmark. Label (unanswerable) unchanged - absence is correct."
+     }
+    ],
+    "expected_book": "book3",
+    "expected_verdict": "UNSUPPORTED",
+    "fact_anchors": [
+     {
+      "fact_id": "g077-f01",
+      "anchors": [
+       {
+        "source": "book3",
+        "page": 303,
+        "chunk_id": "ee8ca052-98e2-4413-bb34-a07378642e43",
+        "chunk_position": 5934,
+        "anchor_text": "[book3 | section: _Equation 11-3. Batch Normalization algorithm_ | pp.304-305]\n. […] Using an ensemble of batch-normalized net‐ works, we improve upon the best published result on ImageNet classification: reach‐ ing 4.9% top-5 validation error (and 4.8% test error), exceeding",
+        "role": "negative_probe"
+       }
+      ]
+     },
+     {
+      "fact_id": "g077-f02",
+      "anchors": [
+       {
+        "source": "book3",
+        "page": 303,
+        "chunk_id": "ee8ca052-98e2-4413-bb34-a07378642e43",
+        "chunk_position": 5934,
+        "anchor_text": "[book3 | section: _Equation 11-3. Batch Normalization algorithm_ | pp.304-305]\n. […] Using an ensemble of batch-normalized net‐ works, we improve upon the best published result on ImageNet classification: reach‐ ing 4.9% top-5 validation error (and 4.8% test error), exceeding",
+        "role": "negative_probe"
+       }
+      ]
+     }
+    ],
+    "gold_chunk_ids": [],
+    "gold_chunk_pos": []
+   },
+   "overlay_only": true
+  }
+ ],
+ "overlay_extensions": {
+  "date": "2026-10-12",
+  "purpose": "make the pipeline reproduce the shipped dataset by encoding the hand-applied corrections as declararable overlays",
+  "cases": [
+   "g055",
+   "g059",
+   "g065",
+   "g077"
   ]
+ }
 }

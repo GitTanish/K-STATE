@@ -106,6 +106,11 @@ def main() -> None:
 
     ds_digest = idx["evaluation/datasets/books_v2.json"]["sha256"]
     assert ds_digest == sha256(BV2), "digest must match the file as written"
+    man["index_fingerprint"] = idx
+    man["pipeline_fingerprint"] = pipe
+    man["label_set_sha256"] = label_fingerprint(data)["label_set_sha256"]
+    man["source_dataset"] = "evaluation/datasets/books_v2.json"
+    man["source_dataset_sha256"] = ds_digest
     man["case_count"] = len(man["cases"])
     facts = [f for c in man["cases"] for f in c["required_facts"]]
     man["fact_count"] = len(facts)
