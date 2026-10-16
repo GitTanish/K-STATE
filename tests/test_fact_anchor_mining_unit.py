@@ -116,12 +116,20 @@ def test_fact_anchor_page_contract_is_zero_based_and_holds_against_the_corpus():
                 if not isinstance(pos, int) or not (0 <= pos < len(chunks)):
                     pytest.skip("anchor position out of range; corpus re-baked")
                 doc = chunks[pos]
-                # The exact comparison enrich_chunk_ids_v2.py:96 performs.
-                assert doc.metadata.get("page") == a.get("page"), (
+                # The containment comparison enrich_chunk_ids_v2.py:96 performs.
+                # Verified pages come from source_search extraction, so an anchor
+                # may sit mid-span in a multi-page chunk; containment, not
+                # equality, is the contract.
+                assert doc.metadata.get("page", 0) <= a.get("page", -1) <= doc.metadata.get("page_end", -1), (
                     "%s: anchor page contract violated at position %s "
-                    "(chunk=%s anchor=%s). If this fires after a page-base change, "
+                    "(chunk=[%s, %s] anchor=%s). If this fires after a page-base change, "
                     "the anchors and the corpus are on different bases."
-                    % (q["id"], pos, doc.metadata.get("page"), a.get("page")))
+                    % (q["id"], pos, doc.metadata.get("page"), doc.metadata.get("page_end"),
+                       a.get("page")))
+
+    # Negative control: the same predicate must reject a page outside the span.
+    probe = chunks[0].metadata
+    assert not (probe.get("page", 0) <= 1000 <= probe.get("page_end", -1))
 
 
 @pytest.mark.parametrize("statement", [

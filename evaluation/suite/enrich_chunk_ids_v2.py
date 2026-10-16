@@ -93,8 +93,11 @@ def main() -> None:
                     source = Path(str(doc.metadata.get("source", ""))).stem.lower()
                     if source != anchor.get("source"):
                         raise ValueError(f"{qid}: fact-anchor source mismatch at {position}")
-                    if doc.metadata.get("page") != anchor.get("page"):
-                        raise ValueError(f"{qid}: fact-anchor page mismatch at {position}")
+                    if not (doc.metadata.get("page", 0) <= anchor.get("page", -1)
+                            <= doc.metadata.get("page_end", -1)):
+                        raise ValueError(f"{qid}: fact-anchor page mismatch at {position} "
+                                         f"(page {anchor.get('page')} outside chunk span "
+                                         f"[{doc.metadata.get('page')}, {doc.metadata.get('page_end')}])")
                     pos.append(position)
             pos = sorted(set(pos))
             q["gold_chunk_ids"] = [vector_store.index_to_docstore_id[i] for i in pos]

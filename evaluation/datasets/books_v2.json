@@ -464,6 +464,7 @@
    "insufficient_supporting_passage": "",
    "gold_chunk_ids": [],
    "gold_chunk_pos": [
+    245,
     1505
    ],
    "gold_chunk_status": "",
@@ -488,8 +489,8 @@
       {
        "source": "book1",
        "page": 74,
-       "chunk_id": "bb26aabe-7f4d-414a-8ef4-5f1141ae6223",
-       "chunk_position": 1505,
+       "chunk_id": "39d38983-e59f-47e5-9dbb-b24f49e5b059",
+       "chunk_position": 245,
        "anchor_text": "We now show that the Kullback-Leibler divergence satisfies KL(p||q) >= 0, with equality if and only if p(x) = q(x). Applying Jensen's inequality gives (1.118).",
        "role": "positive",
        "page_convention": "pdf_0based",
@@ -2317,7 +2318,7 @@
    "gold_chunk_pos": [
     804,
     806,
-    807,
+    5487,
     5512,
     5518,
     5519
@@ -2336,8 +2337,8 @@
       {
        "source": "book3",
        "page": 126,
-       "chunk_id": "4b2ad988-b5a2-487f-8fe6-917da8e4af61",
-       "chunk_position": 807,
+       "chunk_id": "aa9e4007-655e-4b33-a49a-df4a617ddbc2",
+       "chunk_position": 5487,
        "anchor_text": "We will look at a few variants of Gradient Descent that we will use again and again when we study neural networks in Part II: Batch GD, Mini-batch GD, and Stochastic GD.",
        "role": "positive",
        "page_convention": "pdf_0based",
@@ -2597,6 +2598,7 @@
    "gold_chunk_ids": [],
    "gold_chunk_pos": [
     1416,
+    1420,
     1454
    ],
    "gold_chunk_status": "",
@@ -2625,8 +2627,8 @@
       {
        "source": "book1",
        "page": 446,
-       "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
-       "chunk_position": 1416,
+       "chunk_id": "378a081f-5a67-430a-abb7-63758ef9175e",
+       "chunk_position": 1420,
        "anchor_text": "the assignment of each data point to the nearest cluster centre is equivalent to a classification of the data points according to which side they lie of the perpendicular bisector of the two cluster centres",
        "role": "positive",
        "page_convention": "pdf_0based",
@@ -3307,7 +3309,9 @@
    "gold_chunk_ids": [],
    "gold_chunk_pos": [
     1415,
-    1454
+    1427,
+    1454,
+    1484
    ],
    "gold_chunk_status": "",
    "gold_chunk_reason": "",
@@ -3318,8 +3322,8 @@
       {
        "source": "book1",
        "page": 447,
-       "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
-       "chunk_position": 1415,
+       "chunk_id": "3bf376b9-8fb8-4ebc-ad9a-8b000e777b32",
+       "chunk_position": 1427,
        "anchor_text": "One notable feature of the K-means algorithm is that at each iteration, every data point is assigned uniquely to one, and only one, of the clusters.",
        "role": "positive",
        "page_convention": "pdf_0based",
@@ -3356,8 +3360,8 @@
       {
        "source": "book1",
        "page": 463,
-       "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
-       "chunk_position": 1415,
+       "chunk_id": "02c441f8-098a-4b7b-a803-2b1ab2064889",
+       "chunk_position": 1484,
        "anchor_text": "Thus, in this limit, we obtain a hard assignment of data points to clusters, just as in the K-means algorithm, so that gamma(z_nk) -> r_nk where r_nk is defined by (9.2).",
        "role": "positive",
        "page_convention": "pdf_0based",
@@ -3412,6 +3416,7 @@
    "insufficient_supporting_passage": "",
    "gold_chunk_ids": [],
    "gold_chunk_pos": [
+    2833,
     2890
    ],
    "gold_chunk_status": "",
@@ -3453,8 +3458,8 @@
       {
        "source": "book2",
        "page": 135,
-       "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
-       "chunk_position": 2890,
+       "chunk_id": "df5995d2-7aef-4f7c-9cda-3be0a0c73291",
+       "chunk_position": 2833,
        "anchor_text": "Regularization is any modification we make to a learning algorithm that is intended to reduce its generalization error but not its training error.",
        "role": "positive",
        "page_convention": "pdf_0based",
@@ -3597,6 +3602,7 @@
    "insufficient_supporting_passage": "",
    "gold_chunk_ids": [],
    "gold_chunk_pos": [
+    4068,
     4073
    ],
    "gold_chunk_status": "",
@@ -3608,8 +3614,8 @@
       {
        "source": "book2",
        "page": 489,
-       "chunk_id": "e090e5f5-0f3f-4b9b-825d-74a1440be4c8",
-       "chunk_position": 4073,
+       "chunk_id": "ecaf0799-cd49-4e86-a789-acd39721dc2a",
+       "chunk_position": 4068,
        "anchor_text": "Figure 12.5: the encoder-decoder architecture to map back and forth between a surface representation (such as a sequence of words or an image).",
        "role": "positive",
        "page_convention": "pdf_0based",
@@ -4048,7 +4054,8 @@
    "insufficient_supporting_passage": "Geron printed 195-196 covers Gradient Boosting - related, but the XGBoost library is not mentioned.",
    "gold_chunk_ids": [],
    "gold_chunk_pos": [
-    5702
+    5693,
+    5707
    ],
    "gold_chunk_status": "",
    "gold_chunk_reason": "",
@@ -4059,8 +4066,8 @@
       {
        "source": "book3",
        "page": 212,
-       "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
-       "chunk_position": 5702,
+       "chunk_id": "5a42168b-693c-4d97-b1e0-83b1579fb62d",
+       "chunk_position": 5693,
        "anchor_text": "There are many boosting methods available, but by far the most popular are AdaBoost (short for adaptive boosting) and Gradient Boosting.",
        "role": "negative_probe",
        "page_convention": "pdf_0based",
@@ -4076,8 +4083,8 @@
       {
        "source": "book3",
        "page": 219,
-       "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
-       "chunk_position": 5702,
+       "chunk_id": "d75cc24c-7979-4629-894c-0474c132d3cf",
+       "chunk_position": 5707,
        "anchor_text": "in order to find the optimal number of trees, you can use early stopping (see Chapter 4). A simple way to implement this is to use the staged_predict() method",
        "role": "negative_probe",
        "page_convention": "pdf_0based",

@@ -68,6 +68,8 @@ if not args.apply:
     print("\nDRY RUN - nothing written")
     raise SystemExit(0)
 
-shutil.copy2(BV2, D / "books_v2.json.bak_projection")
+bak = D / "books_v2.json.bak_projection"
+if not bak.exists():  # ponytail: first apply wins; reconcile_cohorts reads this as the 137-anchor pre-projection baseline
+    shutil.copy2(BV2, bak)
 BV2.write_text(json.dumps(bv2, ensure_ascii=False, indent=1), encoding="utf-8")
 print("\nwrote books_v2.json (backup: .bak_projection)")
