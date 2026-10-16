@@ -4,7 +4,7 @@
  "phase": "phase3_complete_adjudication",
  "status": "complete_fact_adjudication",
  "source_dataset": "evaluation/datasets/books_v2.json",
- "source_dataset_sha256": "ab1cee748edd5f9510be8d3d72930e211308884bd261fd01b238d2555c259f50",
+ "source_dataset_sha256": "a808039d671acfae231549a526a7938b05ab4ffd0c8836757a1016f66c976085",
  "label_set": {
   "case_count": 50,
   "answerable_case_count": 44,
@@ -21,7 +21,7 @@
  "label_set_sha256": "851f9d1ddd4b5d5610352af3e6008aecc4fc8f8a0b89aa21303982f38c9a999c",
  "index_fingerprint": {
   "evaluation/datasets/books_v2.json": {
-   "sha256": "ab1cee748edd5f9510be8d3d72930e211308884bd261fd01b238d2555c259f50"
+   "sha256": "a808039d671acfae231549a526a7938b05ab4ffd0c8836757a1016f66c976085"
   },
   "chunks.pkl": {
    "sha256": "882e98cea76689e65f1ef98ec5b3ab1c55fd7d82a97ae920a2a4525f9a9102dc"
@@ -74,7 +74,7 @@
    "sha256": "7a801a1adac11d597cfc38f55f6efae8090ecce911d8db76d923c22a3259bc31"
   },
   "evaluation/suite/apply_case_adjudications.py": {
-   "sha256": "47474a2a87fcc5a0668176b9d9bd4b26de29aaefdcf6b9869e75c807d586ccc6"
+   "sha256": "ee70ec5983c35d1221ea797a4c366f3b59fb8ae557cb43de6c3d3206a1884468"
   },
   "evaluation/suite/promote_fact_anchors.py": {
    "sha256": "16b0575d8e05854489640f2aa68f2639b56718034d1a590d8202c379b310dae9"

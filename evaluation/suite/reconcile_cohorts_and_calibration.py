@@ -477,30 +477,33 @@ missing = [c for c in set_56_canonical if c not in reps]
 extra = [c for c in reps if c not in set_56_canonical]
 
 
-def min_noul(rec: Dict[str, Any]) -> Optional[float]:
-    fs = [v for k, v in as_dict(rec["nouls"]).items()
+def stat_value(rec: Dict[str, Any], stat: str) -> Optional[float]:
+    d = as_dict(rec["nouls"])
+    if stat == "collective_noul":
+        c = d.get("collective_noul")
+        return float(c) if isinstance(c, (int, float)) else None
+    fs = [v for k, v in d.items()
           if k != "collective_noul" and isinstance(v, (int, float))]
     return min(fs) if fs else None
 
 
-def verdict(rec: Dict[str, Any], tau: float) -> str:
-    m = min_noul(rec)
+def verdict(rec: Dict[str, Any], tau: float, stat: str) -> str:
+    m = stat_value(rec, stat)
     if m is None:
-        # No per-fact nouls in this call. This is structurally unevaluable, not an
-        # abstention: the run built no fact questions for the case (g059 carried zero
-        # required facts when the log was recorded; the authored negatives have none
-        # by construction). Scoring it as UNANSWERABLE would charge the reader for a
-        # gate it never had the chance to answer - AGENTS.md: classify a verdict,
-        # never a default.
+        # Structurally unevaluable, not an abstention. min_of_facts is undefined for
+        # g059 (zero required facts when the log was recorded) and the six authored
+        # negatives (none by construction); collective_noul is defined for all 56/56.
+        # Scoring absence as UNANSWERABLE would charge the reader for a gate it never
+        # had the chance to answer - AGENTS.md: classify a verdict, never a default.
         return "UNEVALUABLE"
     return "ANSWERABLE" if m >= tau else "UNANSWERABLE"
 
 
-def cohort_rates(ids: List[str], labels: Dict[str, str], tau: float):
+def cohort_rates(ids: List[str], labels: Dict[str, str], tau: float, stat: str):
     tp = fn_ = tn = fp = unusable = 0
     unevaluable: List[str] = []
     for cid in ids:
-        vs = [verdict(r, tau) for r in reps[cid]]
+        vs = [verdict(r, tau, stat) for r in reps[cid]]
         usable = [v for v in vs if v != "UNEVALUABLE"]
         if not usable:
             unusable += 1
@@ -531,10 +534,10 @@ def cohort_rates(ids: List[str], labels: Dict[str, str], tau: float):
     }
 
 
-def stability(ids: List[str], tau: float) -> Tuple[int, int]:
+def stability(ids: List[str], tau: float, stat: str) -> Tuple[int, int]:
     stable = n = 0
     for cid in ids:
-        vs = {verdict(r, tau) for r in reps[cid]}
+        vs = {verdict(r, tau, stat) for r in reps[cid]}
         if vs == {"UNEVALUABLE"}:
             continue  # no verdict exists, so it cannot be an agreement or a flip
         n += 1
@@ -550,19 +553,20 @@ if "g059" in labels_canon:
 
 TAUS = [round(0.05 * i, 2) for i in range(1, 20)]
 rng = random.Random(SEED)
+STATS = ("collective_noul", "per_fact_min")
 
 
-def boot(ids: List[str], labels: Dict[str, str], tau: float):
+def boot(ids: List[str], labels: Dict[str, str], tau: float, stat: str):
     a3s, a4s, a2s = [], [], []
     n = len(ids)
     for _ in range(N_BOOT):
         sample = [ids[rng.randrange(n)] for _ in range(n)]
-        r = cohort_rates(sample, labels, tau)
+        r = cohort_rates(sample, labels, tau, stat)
         if r["A3_false_abstain_rate"] is not None:
             a3s.append(r["A3_false_abstain_rate"])
         if r["A4_false_accept_rate"] is not None:
             a4s.append(r["A4_false_accept_rate"])
-        s, d = stability(sample, tau)
+        s, d = stability(sample, tau, stat)
         a2s.append(s / d)
 
     def ci(xs):
@@ -572,77 +576,110 @@ def boot(ids: List[str], labels: Dict[str, str], tau: float):
     return {"A2_ci95": ci(a2s), "A3_ci95": ci(a3s), "A4_ci95": ci(a4s)}
 
 
-sweep = {}
-for tau in TAUS:
-    r_hist = cohort_rates(hist_ids, labels_hist, tau)
-    r_canon = cohort_rates(canon_ids, labels_canon, tau)
-    s_hist = stability(hist_ids, tau)
-    s_canon = stability(canon_ids, tau)
-    sweep[tau] = {
-        "historical_r3": {**r_hist, "A2_stability_agreement": round(s_hist[0] / s_hist[1], 4),
-                          "A2_base": s_hist[1]},
-        "canonical": {**r_canon, "A2_stability_agreement": round(s_canon[0] / s_canon[1], 4),
-                      "A2_base": s_canon[1]},
-    }
+# Two gate designs, both swept on the same log so the comparison varies one variable.
+# collective_noul is the screen Step 3 wires (defined on all 56/56 cases).
+# per_fact_min is the RETIRED arm (EVALUATION.md 8.42-8.43, 8.54) - kept in the report
+# because its failure is the reason the collective screen was chosen, and because a
+# retired arm silently dropped from the table is how a result gets re-litigated.
+sweep: Dict[str, Dict[float, Dict[str, Any]]] = {s: {} for s in STATS}
+for stat in STATS:
+    for tau in TAUS:
+        r_hist = cohort_rates(hist_ids, labels_hist, tau, stat)
+        r_canon = cohort_rates(canon_ids, labels_canon, tau, stat)
+        s_hist = stability(hist_ids, tau, stat)
+        s_canon = stability(canon_ids, tau, stat)
+        sweep[stat][tau] = {
+            "historical_r3": {**r_hist,
+                              "A2_stable": s_hist[0], "A2_base": s_hist[1],
+                              "A2_stability_agreement": round(s_hist[0] / s_hist[1], 4)},
+            "canonical": {**r_canon,
+                          "A2_stable": s_canon[0], "A2_base": s_canon[1],
+                          "A2_stability_agreement": round(s_canon[0] / s_canon[1], 4)},
+        }
 
 # pre-registered thresholds: A3 <= 10%, A4 <= 15%
-passing = [t for t in TAUS
-           if (sweep[t]["canonical"]["A3_false_abstain_rate"] or 1) <= 0.10
-           and (sweep[t]["canonical"]["A4_false_accept_rate"] or 1) <= 0.15]
+passing = {
+    stat: [t for t in TAUS
+           if (sweep[stat][t]["canonical"]["A3_false_abstain_rate"] or 1) <= 0.10
+           and (sweep[stat][t]["canonical"]["A4_false_accept_rate"] or 1) <= 0.15]
+    for stat in STATS}
+primary_stat = "collective_noul"
 primary_tau = 0.20
 boot_primary = {
-    "tau": primary_tau,
-    "historical_r3": boot(hist_ids, labels_hist, primary_tau),
-    "canonical": boot(canon_ids, labels_canon, primary_tau),
+    "tau": primary_tau, "primary_statistic": primary_stat,
+    **{f"{stat}::{corner}": boot(ids, labels, primary_tau, stat)
+       for stat in STATS
+       for corner, ids, labels in (("historical_r3", hist_ids, labels_hist),
+                                   ("canonical", canon_ids, labels_canon))},
 }
 
 report["bootstrap"] = {
     "seed": SEED, "n_resamples": N_BOOT, "aggregation": "majority of 10 reps per case",
     "thresholds_preregistered": {"A3_max": 0.10, "A4_max": 0.15},
+    "primary_statistic": primary_stat,
+    "statistics": {
+        "collective_noul": "the one-field collective screen Step 3 wires; defined on "
+                           "all 56/56 cases, so no case is structurally unevaluable",
+        "per_fact_min": "RETIRED as a refusal gate (8.42-8.43, 8.54). Its negative "
+                        "base collapses to 6/12 because the authored negatives have no "
+                        "required facts, and its required-fact statements read high on "
+                        "g077-g082 ('batch normalization IS covered') producing Cell 2 "
+                        "false accepts. Reported for the record, never for a verdict.",
+    },
     "structurally_unevaluable": {
-        "cases": sweep[primary_tau]["canonical"]["structurally_unevaluable_cases"],
+        "per_fact_min": sweep["per_fact_min"][primary_tau]["canonical"][
+            "structurally_unevaluable_cases"],
+        "collective_noul": sweep["collective_noul"][primary_tau]["canonical"][
+            "structurally_unevaluable_cases"],
         "reason": "no per-fact noul entries in the step-2 log: the run built no fact "
                   "questions for them (g059 carried zero required facts when the log "
                   "was recorded; the authored negatives n001-n006 have none by "
-                  "construction). Excluded from the A2/A3/A4 bases, never scored as "
-                  "abstentions.",
-        "effect": "bases become A2 49/56, A3 43/44 canonical answerable, A4 6/12 "
-                  "canonical negatives. The A4 base is HALF the negative corner: the "
-                  "six authored negatives carry no required facts, so a min-over-facts "
-                  "gate is undefined on them. Every A4 quoted here is therefore a rate "
-                  "over a strict subset of 12_neg_canon and is labelled as such "
-                  "(AGENTS.md rule 3).",
+                  "construction). Excluded from the per_fact_min bases, never scored "
+                  "as abstentions; collective_noul has no such cases.",
     },
-    "taus_with_no_passing_point": "none" if passing else "ALL",
-    "passing_taus": [t for t in passing],
-    "sweep": {str(k): v for k, v in sweep.items()},
+    "taus_with_no_passing_point": {s: ("none" if passing[s] else "ALL") for s in STATS},
+    "passing_taus": {s: passing[s] for s in STATS},
+    "sweep": {s: {str(k): v for k, v in sweep[s].items()} for s in STATS},
     "primary_tau_0.20_ci95": boot_primary,
 }
 print()
 print("--- 4. bootstrap CIs on A2/A3/A4 " + "-" * 43)
 print(f"  log: {len(log)} calls = {len(log_ids)} cases x {n_reps[0]} reps; "
       f"missing vs 56_canonical: {missing}; extra: {extra}")
-print(f"  structurally unevaluable (excluded from the bases, not scored as "
-      f"abstentions): {sweep[primary_tau]['canonical']['structurally_unevaluable_cases']}")
-print(f"  denominators (canonical): A2 base {sweep[primary_tau]['canonical']['A2_base']} cases, "
-      f"A3 base {sweep[primary_tau]['canonical']['false_abstain_base']} answerable, "
-      f"A4 base {sweep[primary_tau]['canonical']['false_accept_base']} negatives")
-print(f"  pre-registered A3<=10% and A4<=15%: passing taus = {passing if passing else 'NONE'}")
-print(f"  tau sweep (canonical corner), A2 agreement / A3 (base) / A4 (base):")
-for t in TAUS:
-    c = sweep[t]["canonical"]
-    print(f"    tau={t:0.2f}  A2={c['A2_stability_agreement']:.4f}  "
-          f"A3={pct(c['A3_false_abstain_rate']) if c['A3_false_abstain_rate'] is not None else 'n/a'} "
-          f"({c['false_abstain']}/{c['false_abstain_base']})  "
-          f"A4={pct(c['A4_false_accept_rate']) if c['A4_false_accept_rate'] is not None else 'n/a'} "
-          f"({c['false_accept']}/{c['false_accept_base']})")
+print(f"  PRIMARY statistic: {primary_stat} (the Stage 3 screen; defined 56/56)")
+for stat in STATS:
+    c = sweep[stat][primary_tau]["canonical"]
+    eu = c["structurally_unevaluable_cases"]
+    print(f"    {stat}: structurally unevaluable n={c['structurally_unevaluable']} "
+          f"{eu if eu else ''}")
+print(f"  denominators at tau={primary_tau} (canonical corner), numerator/denominator:")
+for stat in STATS:
+    c = sweep[stat][primary_tau]["canonical"]
+    print(f"    {stat}: A2 {c['A2_stable']}/{c['A2_base']} = {c['A2_stability_agreement']:.4f} | "
+          f"A3 {c['false_abstain']}/{c['false_abstain_base']} | "
+          f"A4 {c['false_accept']}/{c['false_accept_base']}")
+print(f"  pre-registered A3<=10% and A4<=15%: passing taus = "
+      f"{ {s: (passing[s] if passing[s] else 'NONE') for s in STATS} }")
+for stat in STATS:
+    label = " (RETIRED arm, for the record)" if stat != primary_stat else " (PRIMARY)"
+    print(f"  tau sweep, {stat}{label}, canonical corner "
+          f"[A2 stable/base = rate | A3 n/base | A4 n/base]:")
+    for t in TAUS:
+        c = sweep[stat][t]["canonical"]
+        print(f"    tau={t:0.2f}  A2 {c['A2_stable']}/{c['A2_base']}={c['A2_stability_agreement']:.4f}  "
+              f"A3 {c['false_abstain']}/{c['false_abstain_base']}="
+              f"{pct(c['A3_false_abstain_rate']) if c['A3_false_abstain_rate'] is not None else 'n/a'}  "
+              f"A4 {c['false_accept']}/{c['false_accept_base']}="
+              f"{pct(c['A4_false_accept_rate']) if c['A4_false_accept_rate'] is not None else 'n/a'}")
 print(f"  primary tau=0.20, 95% CI (10,000 case-level resamples):")
-for corner in ("historical_r3", "canonical"):
-    b = boot_primary[corner]
-    c = sweep[primary_tau][corner]
-    print(f"    {corner}: A2 {c['A2_stability_agreement']:.4f} CI {b['A2_ci95']} | "
-          f"A3 {c['A3_false_abstain_rate']} CI {b['A3_ci95']} | "
-          f"A4 {c['A4_false_accept_rate']} CI {b['A4_ci95']}")
+for stat in STATS:
+    for corner in ("historical_r3", "canonical"):
+        b = boot_primary[f"{stat}::{corner}"]
+        c = sweep[stat][primary_tau][corner]
+        print(f"    {stat:>16} {corner:>13}: "
+              f"A2 {c['A2_stable']}/{c['A2_base']} CI {b['A2_ci95']} | "
+              f"A3 {c['false_abstain']}/{c['false_abstain_base']} CI {b['A3_ci95']} | "
+              f"A4 {c['false_accept']}/{c['false_accept_base']} CI {b['A4_ci95']}")
 
 # ------------------------------------------------------------------ 5. ECE
 all_fact_classes: Dict[str, List[str]] = {
@@ -653,14 +690,14 @@ case_stat = {}
 for cid in log_ids:
     mins, colls = [], []
     for r in reps[cid]:
-        m = min_noul(r)
+        m = stat_value(r, "per_fact_min")
         if m is not None:
             mins.append(m)
-        c = as_dict(r["nouls"]).get("collective_noul")
-        if isinstance(c, (int, float)):
+        c = stat_value(r, "collective_noul")
+        if c is not None:
             colls.append(c)
     case_stat[cid] = {
-        "min_of_facts": sum(mins) / len(mins) if mins else None,
+        "per_fact_min": sum(mins) / len(mins) if mins else None,
         "collective_noul": sum(colls) / len(colls) if colls else None,
     }
 
@@ -695,24 +732,25 @@ def ece(cids: List[str], stat: str, target: Dict[str, bool]) -> Dict[str, Any]:
 
 target_corpus = {cid: labels_canon[cid] == "ANSWERABLE" for cid in log_ids}
 target_ctx = {cid: ctx_all_verbatim.get(cid, False) for cid in log_ids}
-missing_min = [cid for cid in log_ids if case_stat[cid]["min_of_facts"] is None]
-# AGENTS.md rules 1-3: min_of_facts is undefined where the state carries no per-fact
+missing_min = [cid for cid in log_ids if case_stat[cid]["per_fact_min"] is None]
+# AGENTS.md rules 1-3: per_fact_min is undefined where the state carries no per-fact
 # entries (the authored negatives have no facts at all). Print the exclusion list and
 # never quote an ECE built on it against the full 56-case population.
 print()
 print("--- 5. 5-bin ECE, polarity aligned " + "-" * 44)
-print(f"  denominator caveat: min_of_facts is defined for "
+print(f"  denominator caveat: per_fact_min is defined for "
       f"{len(log_ids) - len(missing_min)}/{len(log_ids)} cases; excluded "
       f"(n={len(missing_min)}): {missing_min}")
 excl_pos = sum(1 for cid in missing_min if target_corpus[cid])
 excl_neg = len(missing_min) - excl_pos
 print(f"    those {len(missing_min)} split {excl_pos} corpus-positive / {excl_neg} "
-      f"corpus-negative; the min_of_facts ECEs are over a SHRUNKEN population and are "
+      f"corpus-negative; the per_fact_min ECEs are over a SHRUNKEN population and are "
       f"labelled as such")
+print(f"    collective_noul ECEs are over all {len(log_ids)}/{len(log_ids)} cases")
 ece_tables = {
-    "min_of_facts__vs_corpus_canonical": ece(log_ids, "min_of_facts", target_corpus),
+    "per_fact_min__vs_corpus_canonical": ece(log_ids, "per_fact_min", target_corpus),
     "collective_noul__vs_corpus_canonical": ece(log_ids, "collective_noul", target_corpus),
-    "min_of_facts__vs_context_st": ece(log_ids, "min_of_facts", target_ctx),
+    "per_fact_min__vs_context_st": ece(log_ids, "per_fact_min", target_ctx),
     "collective_noul__vs_context_st": ece(log_ids, "collective_noul", target_ctx),
 }
 n_ctx_neg = sum(1 for cid in log_ids if not target_ctx[cid])
@@ -726,7 +764,7 @@ report["ece"] = {
         "context_st_all_verbatim": f"{sum(target_ctx.values())} positive / "
                                    f"{n_ctx_neg} negative",
     },
-    "min_of_facts_denominator": {
+    "per_fact_min_denominator": {
         "defined_for": len(log_ids) - len(missing_min),
         "population": len(log_ids),
         "excluded": missing_min,
@@ -740,60 +778,85 @@ report["ece"] = {
 print()
 for name, t in ece_tables.items():
     print(f"  {name}: ECE={t['ece']} over n={t['n']}")
-print("  bin detail (min_of_facts vs both targets):")
-for b1, b2 in zip(ece_tables["min_of_facts__vs_corpus_canonical"]["bins"],
-                  ece_tables["min_of_facts__vs_context_st"]["bins"]):
+print("  bin detail (per_fact_min vs both targets):")
+for b1, b2 in zip(ece_tables["per_fact_min__vs_corpus_canonical"]["bins"],
+                  ece_tables["per_fact_min__vs_context_st"]["bins"]):
     print(f"    {b1['bin']} n={b1['n']:>2}  conf={b1.get('mean_conf')}  "
           f"acc_corpus={b1.get('positive_rate')}  acc_context={b2.get('positive_rate')}")
 
 # ------------------------------------------------------------- 6. cost table
+# One arm per gate design, both priced on the canonical corner. collective_noul is
+# the Stage 3 screen; per_fact_min is the retired arm and is priced beside it so the
+# reason the screen was chosen is in the table rather than in a footnote.
 RATIOS = [1, 2, 5, 10, 20]
-_c = sweep[primary_tau]["canonical"]
-_n_ans = _c["true_answer"] + _c["false_abstain"]
-_n_neg = _c["true_abstain"] + _c["false_accept"]
-P_POS = _n_ans / (_n_ans + _n_neg)
-P_NEG = _n_neg / (_n_ans + _n_neg)
-rows = []
-for r in RATIOS:
-    best = None
-    for t in TAUS:
-        c = sweep[t]["canonical"]
-        a3 = c["A3_false_abstain_rate"] or 0.0
-        a4 = c["A4_false_accept_rate"] or 0.0
-        cost = r * a4 * P_NEG + a3 * P_POS
-        if best is None or cost < best["cost"]:
-            best = {"tau": t, "cost": round(cost, 4), "A3": a3, "A4": a4}
-    rows.append({
-        "C_FA:C_FN": f"{r}:1",
-        "no_gate": {"cost": round(r * 1.0 * P_NEG, 4), "A3": 0.0, "A4": 1.0,
-                    "note": "accept-all; A4=1.0 over the negative corner by construction"},
-        "fixed_tau_gate": best,
-        "composed_gate": {"status": "PENDING - requires Step 3 wiring and Step 5 paired run"},
-    })
+_corpus_pos = sum(target_corpus.values())
+_corpus_neg = len(log_ids) - _corpus_pos
+corpus_P_pos = _corpus_pos / len(log_ids)
+corpus_P_neg = _corpus_neg / len(log_ids)
+cost_arms: Dict[str, Any] = {}
+for stat in STATS:
+    _c = sweep[stat][primary_tau]["canonical"]
+    _n_ans = _c["true_answer"] + _c["false_abstain"]
+    _n_neg = _c["true_abstain"] + _c["false_accept"]
+    # Priors over the population the arm can actually evaluate. For collective_noul
+    # that is the full 56; for per_fact_min it is 49 (the authored negatives have no
+    # facts) - quoting a 12/56 prior against a 6-case rate is the mixup rule 3 bans.
+    p_pos = _n_ans / (_n_ans + _n_neg)
+    p_neg = _n_neg / (_n_ans + _n_neg)
+    rows = []
+    for r in RATIOS:
+        best = None
+        for t in TAUS:
+            c = sweep[stat][t]["canonical"]
+            a3 = c["A3_false_abstain_rate"] or 0.0
+            a4 = c["A4_false_accept_rate"] or 0.0
+            cost = r * a4 * p_neg + a3 * p_pos
+            if best is None or cost < best["cost"]:
+                best = {"tau": t, "cost": round(cost, 4), "A3": a3, "A4": a4,
+                        "A3_n": c["false_abstain"], "A3_base": c["false_abstain_base"],
+                        "A4_n": c["false_accept"], "A4_base": c["false_accept_base"]}
+        rows.append({
+            "C_FA:C_FN": f"{r}:1",
+            "no_gate": {"cost": round(r * 1.0 * p_neg, 4), "A3": 0.0, "A4": 1.0,
+                        "note": "accept-all over the negatives this arm can evaluate"},
+            "fixed_tau_gate": best,
+            "composed_gate": {"status": "PENDING - requires Step 3 wiring and Step 5 "
+                                        "paired run"},
+        })
+    cost_arms[stat] = {
+        "evaluable_population": f"{_n_ans + _n_neg} cases = {_n_ans} answerable + "
+                                f"{_n_neg} negatives",
+        "P_pos": round(p_pos, 4), "P_neg": round(p_neg, 4),
+        "rows": rows,
+    }
 report["cost_table"] = {
     "formula": "expected cost per case = C_FA * A4 * P(neg) + C_FN * A3 * P(pos); "
                "A3/A4 from the canonical corner at the cost-minimising tau",
-    "P_pos": round(P_POS, 4), "P_neg": round(P_NEG, 4),
-    "priors_population": "evaluable population only (43 answerable + 6 negatives = 49). "
-                         "The corpus priors are 44/56 and 12/56; the six authored "
-                         "negatives are omitted because a min-over-facts gate cannot be "
-                         "evaluated on them at any tau.",
-    "corpus_P_pos": 0.7857, "corpus_P_neg": 0.2143,
-    "rows": rows,
+    "primary_statistic": primary_stat,
+    "corpus_priors": {"P_pos": round(corpus_P_pos, 4), "P_neg": round(corpus_P_neg, 4),
+                      "note": "44/56 and 12/56, the full canonical cohort"},
+    "arms": cost_arms,
 }
 print()
 print("--- 6. cost table, decision curve " + "-" * 44)
-print(f"  P(pos)={P_POS:.4f} P(neg)={P_NEG:.4f} over the {_n_ans + _n_neg} evaluable "
-      f"cases ({_n_ans} ans + {_n_neg} neg); corpus priors are 44/56 and 12/56 but the "
-      f"6 authored negatives are unevaluable by any tau")
-print(f"  cost = C_FA*A4*P(neg) + C_FN*A3*P(pos)")
-print(f"  {'ratio':>6} {'no-gate':>9} {'fixed-tau(argmin)':>18} {'A3':>7} {'A4':>7} "
-      f"{'composed':>9}")
-for row in rows:
-    g = row["fixed_tau_gate"]
-    print(f"  {row['C_FA:C_FN']:>6} {row['no_gate']['cost']:>9} "
-          f"{('tau=' + str(g['tau']) + ' cost=' + str(g['cost'])):>18} "
-          f"{pct(g['A3']):>7} {pct(g['A4']):>7} {'pending':>9}")
+print(f"  corpus priors: P(pos)={corpus_P_pos:.4f} P(neg)={corpus_P_neg:.4f} over "
+      f"{len(log_ids)} cases ({_corpus_pos} ans + {_corpus_neg} neg)")
+print(f"  cost = C_FA*A4*P(neg) + C_FN*A3*P(pos); priors per arm = the population that "
+      f"arm can evaluate")
+for stat in STATS:
+    a = cost_arms[stat]
+    label = " (RETIRED arm, for the record)" if stat != primary_stat else " (PRIMARY)"
+    print(f"  {stat}{label}: {a['evaluable_population']}, "
+          f"P(pos)={a['P_pos']} P(neg)={a['P_neg']}")
+    print(f"    {'ratio':>6} {'no-gate':>9} {'fixed-tau(argmin)':>19} {'A3 (n/base)':>13} "
+          f"{'A4 (n/base)':>13} {'composed':>9}")
+    for row in a["rows"]:
+        g = row["fixed_tau_gate"]
+        print(f"    {row['C_FA:C_FN']:>6} {row['no_gate']['cost']:>9} "
+              f"{('tau=' + str(g['tau']) + ' cost=' + str(g['cost'])):>19} "
+              f"{pct(g['A3']):>7} {str(g['A3_n']) + '/' + str(g['A3_base']):>5} "
+              f"{pct(g['A4']):>7} {str(g['A4_n']) + '/' + str(g['A4_base']):>5} "
+              f"{'pending':>9}")
 
 OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
 print()

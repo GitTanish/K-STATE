@@ -11,7 +11,6 @@ books/book2.pdf
 books/book3.pdf
 UserInterface/
 UserInterface/k_state_lab.html
-config.py
 metrics/
 /img/*
 # Generated indexes
@@ -71,9 +70,13 @@ WORKFLOW_MAP.md
 # JSONs are machine output, reproducible from the suite scripts; the *written*
 # findings live in evaluation/results/*.md and EVALUATION.md, which stay tracked.
 # Hand-authored probe sets stay tracked too - they are source data, not output.
-evaluation/results/*.json
-evaluation/results/*.npz
-evaluation/results/*.log.err
+# `**/` not `*/`: gitignore `*` does not cross a directory separator, so the plain
+# `*/` form silently missed every subdirectory tree (_ctx_mode/, _repeat/, ...)
+# which is where the multi-megabyte artifacts actually live.
+evaluation/results/**/*.json
+evaluation/results/**/*.npz
+evaluation/results/**/*.log.err
+evaluation/results/**/*.calls.jsonl
 !evaluation/results/unanswerable_probes_*.json
 !evaluation/results/probe_absence_manual.json
 
