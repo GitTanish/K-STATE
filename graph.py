@@ -1119,7 +1119,8 @@ async def answerability_gate(state: State) -> State:
 
     if verdict.get("decision") != "ABSTAIN":
         return {**state, "gate_noul": verdict.get("jev_noul"),
-                "gate_state_sha256": verdict.get("state_sha256")}
+                "gate_state_sha256": verdict.get("state_sha256"),
+                "gate_detail": verdict}
 
     logger.info("Collective-noul screen abstained (noul=%s < %s) for case %s",
                 verdict.get("jev_noul"), verdict.get("threshold"), state.get("case_id"))
@@ -1128,6 +1129,7 @@ async def answerability_gate(state: State) -> State:
             "reason": "jev_collective_abstain",
             "gate_noul": verdict.get("jev_noul"),
             "gate_state_sha256": verdict.get("state_sha256"),
+            "gate_detail": verdict,
             "answer": ("I don't have enough supporting evidence in the sources to "
                        "answer that reliably."),
             "answer_valid": True}

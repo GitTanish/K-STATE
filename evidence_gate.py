@@ -348,11 +348,17 @@ async def collective_noul_precheck(question: str, context: str) -> dict[str, Any
         noul = (answers.get("collective_noul") or {}).get("noul")
         if not isinstance(noul, (int, float)):
             return None
+        meta = getattr(result, "meta", None)
         detail = {
             "rule": "JEV_COLLECTIVE_NOUL",
             "jev_noul": float(noul),
             "threshold": JEV_NOUL_THRESHOLD,
             "state_sha256": hashlib.sha256(state.encode("utf-8")).hexdigest(),
+            # Retry transparency: the adapter retries transient statuses
+            # internally; the attempt count and final HTTP status travel with
+            # the decision so a retried call can never read as a first attempt.
+            "jev_attempts": getattr(meta, "attempts", None),
+            "jev_status": getattr(meta, "raw_status", None),
         }
         if float(noul) < JEV_NOUL_THRESHOLD:
             return {**detail, "decision": "ABSTAIN",

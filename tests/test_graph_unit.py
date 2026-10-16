@@ -97,6 +97,8 @@ async def test_answerability_gate_abstains_before_generation(monkeypatch):
     assert res["reason"] == "jev_collective_abstain"
     assert "reliably" in res["answer"]
     assert res["answer_valid"] is True, "a classified refusal is a valid outcome"
+    assert res["gate_detail"]["state_sha256"] == "ab", \
+        "the full precheck detail (attempts/status) must ride along for provenance"
     assert graph_mod.route_after_answerability_gate(res) == "refuse", \
         "a refusal must halt downstream generation, not fall through to generate"
 
@@ -120,6 +122,7 @@ async def test_answerability_gate_passes_noul_through(monkeypatch):
     assert "answer" not in res
     assert res["gate_noul"] == 0.87
     assert res["gate_state_sha256"] == "cd"
+    assert res["gate_detail"]["rule"] == "JEV_COLLECTIVE_NOUL"
     assert graph_mod.route_after_answerability_gate(res) == "generate"
 
 

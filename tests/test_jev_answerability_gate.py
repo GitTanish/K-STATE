@@ -33,7 +33,8 @@ class _StubJev:
         r.api_failure = None if ok else "simulated HTTP 500"
         r.parsing_failure = None
         r.response_json = self._response
-        r.meta = type("M", (), {"cost_usd": 0.0, "input_tokens": 0})()
+        r.meta = type("M", (), {"cost_usd": 0.0, "input_tokens": 0,
+                                "attempts": 1, "raw_status": 200})()
         return r
 
     def close(self):
@@ -160,6 +161,8 @@ def test_collective_noul_passes_at_threshold(monkeypatch):
     assert out["decision"] == "PASS"
     assert out["jev_noul"] == 0.20
     assert out["rule"] == "JEV_COLLECTIVE_NOUL"
+    assert out["jev_attempts"] == 1, "retries must travel with the decision, not stay silent"
+    assert out["jev_status"] == 200
 
 
 def test_collective_noul_abstains_below_threshold(monkeypatch):
