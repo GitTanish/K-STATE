@@ -208,6 +208,65 @@ async def test_answerability_gate_skips_empty_context(monkeypatch):
     assert "answer" not in res
 
 
+@pytest.mark.anyio
+async def test_answerability_gate_local_only_judges_good_docs(monkeypatch):
+    """KSTATE_GATE_LOCAL_ONLY=1 must screen the local good_docs, not the
+    web-augmented refined_context (8.60: 7 of 8 false accepts were web-rescued)."""
+    import graph as graph_mod
+
+    seen = {}
+
+    async def _fake_precheck(question, context):
+        seen["context"] = context
+        return {"decision": "PASS", "rule": "JEV_COLLECTIVE_NOUL",
+                "jev_noul": 0.9, "threshold": 0.20, "state_sha256": "ef"}
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setenv("KSTATE_GATE_LOCAL_ONLY", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _fake_precheck)
+
+    state = {"question": "q", "verdict": "AMBIGUOUS",
+             "good_docs": [Document(page_content="LOCAL TEXT")],
+             "refined_context": "LOCAL TEXT\n\nWEB PAGE"}
+    res = await graph_mod.answerability_gate(state)
+    assert seen["context"] == "LOCAL TEXT", \
+        "closed-book mode must not let web_docs into the sufficiency screen"
+    assert res["gate_noul"] == 0.9
+
+    # Negative control: with the toggle off the post-web context is judged,
+    # as measured in 8.59 - the toggle must actually change the input.
+    monkeypatch.setenv("KSTATE_GATE_LOCAL_ONLY", "0")
+    await graph_mod.answerability_gate(state)
+    assert seen["context"] == "LOCAL TEXT\n\nWEB PAGE"
+
+
+@pytest.mark.anyio
+async def test_answerability_gate_local_only_refuses_without_local_evidence(monkeypatch):
+    """Corpus absence with only web evidence: closed-book mode refuses
+    deterministically - zero judge calls, same routing as an ABSTAIN verdict."""
+    import graph as graph_mod
+
+    async def _boom(question, context):
+        raise AssertionError("no local evidence must not reach the judge")
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setenv("KSTATE_GATE_LOCAL_ONLY", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _boom)
+
+    state = {"question": "q", "verdict": "INCORRECT",
+             "good_docs": [], "refined_context": "WEB PAGE ONLY"}
+    res = await graph_mod.answerability_gate(state)
+
+    assert res["reason"] == "jev_collective_abstain"
+    assert res["verdict"] == "UNSUPPORTED"
+    assert "reliably" in res["answer"]
+    assert res["answer_valid"] is True, "a classified refusal is a valid outcome"
+    assert graph_mod.route_after_answerability_gate(res) == "refuse", \
+        "a deterministic closed-book refusal must halt generation too"
+
+
 def test_answerability_gate_is_wired_between_refine_and_generate():
     """Placement is a decision, so it is pinned.
 

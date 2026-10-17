@@ -218,6 +218,21 @@ def _answerability_enabled() -> bool:
     return os.getenv("KSTATE_JEV_GATE", "0") == "1"
 
 
+def _gate_local_only() -> bool:
+    """Closed-book predicate toggle for the Stage 3 screen. OFF by default,
+    opt IN with KSTATE_GATE_LOCAL_ONLY=1.
+
+    Under the default predicate the screen judges the post-refine context, which
+    the CRAG web rescue may have supplemented. EVALUATION.md 8.60 measured what
+    that costs on the negative class: 8 of 12 unanswerable cases accepted, and 7
+    of those 8 were bought by web evidence the frozen local-only split had
+    refused (noul 0.06-0.19). A corpus-scoped negative ("the books do not answer
+    this") is labeled against the books, so under this mode the question is put
+    to local evidence only, and web supplementation cannot flip it.
+    """
+    return os.getenv("KSTATE_GATE_LOCAL_ONLY", "0") == "1"
+
+
 def _jev_client():
     """Build a JevClient from the eval suite, or None if unavailable.
 

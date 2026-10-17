@@ -1097,8 +1097,17 @@ async def answerability_gate(state: State) -> State:
     Opt in with KSTATE_JEV_GATE=1 (default OFF). Measured by
     evaluation/suite/reconcile_cohorts_and_calibration.py section 4 and the
     paired Step 5 run; see EVALUATION.md 8.42-8.43, 8.54.
+
+    PREDICATE TOGGLE - CLOSED-BOOK MODE. The screen above judges the post-refine
+    (possibly web-supplemented) context. Set KSTATE_GATE_LOCAL_ONLY=1 to judge the
+    local good_docs only; with no local evidence the gate refuses deterministically
+    (zero judge calls). EVALUATION.md 8.60 measured why the open-web default leaks
+    on the negative class (7 of 8 false accepts were web-rescued); the closed-book
+    predicate is re-measured on the held-out set before either default moves.
     """
-    from evidence_gate import _answerability_enabled, collective_noul_precheck
+    from config import config as settings
+    from evidence_gate import (_answerability_enabled, _gate_local_only,
+                               collective_noul_precheck)
 
     if not _answerability_enabled():
         return state
@@ -1108,7 +1117,34 @@ async def answerability_gate(state: State) -> State:
     if not refined.strip():
         return state  # nothing to judge; generate() already handles the empty case
 
-    verdict = await collective_noul_precheck(question, refined)
+    judge_text = refined
+    if _gate_local_only():
+        # Closed-book predicate (EVALUATION.md 8.60): screen LOCAL evidence only,
+        # so a web-rescued context cannot buy a pass on the negative class. Same
+        # deterministic join refine() builds, capped for the judge's input budget.
+        judge_text = "\n\n".join(
+            d.page_content for d in state.get("good_docs") or []
+        )[: settings.max_refined_chars]
+        if not judge_text.strip():
+            logger.info(
+                "Closed-book screen: no local good_docs for case %s; refusing "
+                "(KSTATE_GATE_LOCAL_ONLY=1)",
+                state.get("case_id"),
+            )
+            return {**state,
+                    "verdict": "UNSUPPORTED",
+                    "reason": "jev_collective_abstain",
+                    "gate_noul": None,
+                    "gate_state_sha256": None,
+                    "gate_detail": {"rule": "JEV_COLLECTIVE_NOUL",
+                                    "decision": "ABSTAIN",
+                                    "reason": "no local evidence",
+                                    "mode": "local_only_pre_web"},
+                    "answer": ("I don't have enough supporting evidence in the sources to "
+                               "answer that reliably."),
+                    "answer_valid": True}
+
+    verdict = await collective_noul_precheck(question, judge_text)
     if verdict is None:
         logger.warning(
             "Jev collective-noul screen unavailable for case %s; proceeding to "
