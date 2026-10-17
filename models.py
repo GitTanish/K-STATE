@@ -30,6 +30,10 @@ class State(TypedDict, total=False):
     doc_scores: List[float]
     retrieval_confidence: float
     grader_certainty: float
+    gate_noul: Optional[float]
+    gate_state_sha256: str
+    gate_detail: dict
+    answer_valid: bool
 
 
 # --- FastAPI Request/Response Enforcements ---
