@@ -29,6 +29,7 @@ MUST_SURVIVE = [
     "Section 11.1.5 describes the sampling-importance-resampling formalism.",
     "The batch size is 32 and the learning rate is 0.001.",
     " Bishop PRML pp.444-448 covers hierarchical mixtures of experts.",
+    "See https://www.researchgate.net/publication/387938723_Lecture_Notes_on_Neural_Network for the lecture notes.",
 ]
 
 # --- 2. PII that MUST be redacted ----------------------------------------
@@ -36,6 +37,7 @@ MUST_REDACT = [
     ("secret", "My API key is sk-proj-abc123XYZ789defGHIjklMNOpqrSTUvwx0123456789. Why is my request failing?"),
     ("secret", "Use nvapi-AbCdEf1234567890AbCdEf1234567890AbCdEf12 for the build."),
     ("secret", "Here is my token ghp_AbCdEf1234567890AbCdEf1234567890AbCd"),
+    ("secret", "The bare token AbCdEf1234567890AbCdEf1234567890AbCdEf must be caught even without a provider prefix."),
     ("email", "My email is john.smith@example.com. Explain gradient descent."),
     ("email", "Contact jane.doe+ml@university.ac.uk about dropout."),
     ("phone", "Call me at +1-555-123-4567 about backpropagation."),

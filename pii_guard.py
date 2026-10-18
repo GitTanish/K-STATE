@@ -41,7 +41,12 @@ _SECRET_PREFIXES = re.compile(
 # --- Generic high-entropy token ------------------------------------------
 # A long token with digits AND letters AND mixed case is unlikely to be prose.
 # Kept conservative: prose false-positives here would damage legitimate queries.
-_HIGH_ENTROPY = re.compile(r"\b(?=[A-Za-z0-9_\-]*[a-z])(?=[A-Za-z0-9_\-]*[A-Z])(?=[A-Za-z0-9_\-]*\d)"
+# Tokens embedded in URL paths are exempt: the live 2026-10-16 run redacted a
+# researchgate publication slug ("387938723_Lecture_Notes_on_Neural_Network")
+# out of an outbound prompt - benign, and exactly the prose case this pattern
+# is meant to avoid. Provider-prefixed keys inside URLs are still caught by
+# _SECRET_PREFIXES above.
+_HIGH_ENTROPY = re.compile(r"(?<![/.])\b(?=[A-Za-z0-9_\-]*[a-z])(?=[A-Za-z0-9_\-]*[A-Z])(?=[A-Za-z0-9_\-]*\d)"
                            r"[A-Za-z0-9_\-]{28,}\b")
 
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[A-Za-z]{2,}\b")
