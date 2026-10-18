@@ -512,6 +512,30 @@ Programmatic hypothesis checks run on every invocation: `H1` BM25 holds within 2
 
 *How to read this:* on clean textbook prose with terminology-dense questions, BM25 is the MRR king and RRF costs ~3 points of average rank precision — fusion is **insurance, not a free win**. It rescues the cases where BM25 zero-hits (verified live: BM25 rank-0 / dense rank-7 → fused rank-1) at a measured premium, and dense leads verbatim-evidence recovery. Per-archetype slicing also exposes where fusion *dilutes* (procedural queries: .900 per leg → .767 fused, n=5). Neither leg is disposable — and the numbers, not the marketing, say so.
 
+### Retriever-leg leaderboard, re-run on the current corpus (2026-10-17)
+
+Same ablation on the current index and dataset, under **both** predicates, so the wide and the strict families are measured per arm instead of one standing in for the other (`evaluation/suite/retrieval_leaderboard.py`, artifact `evaluation/results/retrieval_leaderboard_2026-10-17.json`, zero LLM calls, k=10, SPLADE leg off). **Not comparable row-by-row with the table above** (different question population and dataset revision):
+
+| metric | dense only | sparse (BM25) | RRF fused | shipped pipeline |
+|---|---:|---:|---:|---:|
+| **right-book ("did the right book surface", n=44)** | | | | |
+| recall@1 | .886 | .864 | **.909** | .909 |
+| recall@3 | .977 | **1.000** | **1.000** | **1.000** |
+| MRR@10 | .934 | .932 | **.951** | .951 |
+| **exact-chunk ("did the gold chunk surface", n=35)** | | | | |
+| recall@1 | .345 | .388 | .345 | .345 |
+| recall@3 | .540 | .526 | .540 | .540 |
+| recall@8 | .698 | .707 | **.821** | **.821** |
+| MRR@10 | .548 | **.581** | .570 | .570 |
+| precision@1 (top-1 is gold) | .429 | .486 | .429 | .429 |
+| hit@5 (any gold in top-5) | .714 | .743 | .743 | .743 |
+
+- Denominators, printed as always: right-book **n = 44** answerable; exact-chunk **n = 35** — 8 answerable carry no `gold_chunk_ids` and g055's gold id no longer maps into the current index; excluded visibly, not silently.
+- Predicates: right-book = question-level first doc whose source stem contains `expected_book` (identical rule to `retrieval_metrics_v2.py:72`; reproduces its RRF rows, .909/.951 vs .907/.953 on the n=43 revision). Exact-chunk = fact-level, mean per-question fraction of gold chunks retrieved.
+- The shipped retrieval leg is `hybrid_search` verbatim (`graph.py:804`); the query-type classification stage does not alter the returned docs, so the shipped column is not an independent measurement of RRF.
+- Reading it honestly: the two families differ by design, not by accident — right-book is the ceiling ("the right textbook surfaced"), exact-chunk is the operating constraint that `eval_each_doc` filters against inside the k=8–10 window (RRF recall@8 = .821; any-gold-in-top-5 = .743). BM25 again leads first-hit precision; RRF buys deep recall — same shape as the books_v1 run above.
+- Retrieval-leg metrics do not predict answer quality at the measured resolution (`EVALUATION.md` 8.14-8.20, 8.34); they qualify retrieval, and the pipeline's precision filter is the `eval_each_doc` stage.
+
 ### Corpus-Grounded Golden Dataset (books_v2)
 
 `evaluation/datasets/books_v2.json` is a 50-case evaluation dataset whose gold evidence is established *directly from the source PDFs* — never from retriever or LLM output:
