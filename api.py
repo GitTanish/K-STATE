@@ -105,9 +105,9 @@ async def health():
 
 @app.get("/ui", include_in_schema=False)
 async def ui():
-    """Serve the bundled runner console - same origin as the API, so no CORS
+    """Serve the bundled lab research console - same origin as the API, so no CORS
     or file:// quirks can ever decouple frontend from backend again."""
-    return FileResponse(UI_DIR / "k_state_corrective_rag_runner.html")
+    return FileResponse(UI_DIR / "k_state_lab_research_console.html")
 
 
 @app.post("/query", response_model=QueryResponse, dependencies=[Depends(verify_api_key)])
