@@ -4,7 +4,7 @@
  "phase": "phase3_complete_adjudication",
  "status": "complete_fact_adjudication",
  "source_dataset": "evaluation/datasets/books_v2.json",
- "source_dataset_sha256": "5c97a76f8f82e10e188d44894c55f0e90665531f60983b8ad362b8ef0c6fc793",
+ "source_dataset_sha256": "cedba712a02f596ba5f74ddbc0d9017fbf4a7654c24949a160f581497f23578f",
  "label_set": {
   "case_count": 50,
   "answerable_case_count": 44,
@@ -21,7 +21,7 @@
  "label_set_sha256": "851f9d1ddd4b5d5610352af3e6008aecc4fc8f8a0b89aa21303982f38c9a999c",
  "index_fingerprint": {
   "evaluation/datasets/books_v2.json": {
-   "sha256": "5c97a76f8f82e10e188d44894c55f0e90665531f60983b8ad362b8ef0c6fc793"
+   "sha256": "cedba712a02f596ba5f74ddbc0d9017fbf4a7654c24949a160f581497f23578f"
   },
   "chunks.pkl": {
    "sha256": "882e98cea76689e65f1ef98ec5b3ab1c55fd7d82a97ae920a2a4525f9a9102dc"
@@ -89,7 +89,7 @@
    "sha256": "3b116a53914ec02e7a65c1c209e9fdcb2c1c6b60303920234c3ff8a46adab1aa"
   },
   "evaluation/suite/validate_fact_manifest.py": {
-   "sha256": "1c66f938072607f758ead75e47fb2e92c402c7d76b15e70757397cc4cb3829c1"
+   "sha256": "f00d2879f5723955129b7804cd3f7feaee7d254f31f9120afab5fead64254ad6"
   },
   "evaluation/suite/chunk_continuity_audit.py": {
    "sha256": "3d2e908906a4714f3c2d0f7164905183ec59fd81cf81e12fde7a970f0ab061e3"
@@ -1992,7 +1992,7 @@
       {
        "source": "book3",
        "page": 330,
-       "chunk_id": "4bd5340b02733e47ee75a535b16145b5",
+       "chunk_id": "d1ebac6c-0091-42be-9c22-b68e9b7d8402",
        "chunk_position": 6018,
        "role": "positive",
        "anchor_text": "Assuming the mushrooms are symmetrical, you can also flip the pictures horizontally."

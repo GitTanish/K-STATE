@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,9 @@ def main() -> None:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument("--check-index", action="store_true",
+                        help="Also resolve every gold chunk_id against the live "
+                             "FAISS docstore (content-hash -> UUID). Slow: loads the index.")
     parser.add_argument("--manifest", default=str(MANIFEST))
     parser.add_argument("--dataset", default=str(DATASET))
     parser.add_argument("--output", default=str(OUTPUT))
@@ -83,6 +88,37 @@ def main() -> None:
         errors.append({"anchor_role_errors": anchor_role_errors})
     if len(fact_ids) != len(set(fact_ids)):
         errors.append({"duplicate_fact_ids": True})
+    uuid_re = re.compile(
+        r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    )
+    gold_ids: list[dict[str, Any]] = []
+    for q in dataset["questions"]:
+        for cid in q.get("gold_chunk_ids") or []:
+            gold_ids.append({"case_id": q["id"], "source": "dataset.gold_chunk_ids", "chunk_id": cid})
+        for fact in q.get("fact_anchors") or []:
+            for anchor in fact.get("anchors") or []:
+                if anchor.get("chunk_id"):
+                    gold_ids.append({"case_id": q["id"], "source": "dataset.fact_anchors",
+                                     "fact_id": fact.get("fact_id"), "chunk_id": anchor["chunk_id"]})
+    for case in manifest["cases"]:
+        for fact in case["required_facts"]:
+            for anchor in fact["gold_anchors"]:
+                if anchor.get("chunk_id"):
+                    gold_ids.append({"case_id": case["case_id"], "source": "manifest.gold_anchors",
+                                     "fact_id": fact["fact_id"], "chunk_id": anchor["chunk_id"]})
+    format_bad = [g for g in gold_ids if not uuid_re.match(g["chunk_id"])]
+    if format_bad:
+        errors.append({"gold_id_format_invalid": format_bad})
+    unresolved: list[dict[str, Any]] = []
+    if args.check_index:
+        sys.path.insert(0, str(ROOT))
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from books_claim_benchmark import build_chunk_id_map
+
+        universe = set(build_chunk_id_map().values())
+        unresolved = [g for g in gold_ids if g["chunk_id"] not in universe]
+        if unresolved:
+            errors.append({"gold_ids_unresolved_in_index": unresolved})
     if manifest.get("source_dataset_sha256") != digest(dataset_path):
         errors.append({"source_dataset_hash_mismatch": True})
     stale_dataset = manifest.get("index_fingerprint", {}).get("evaluation/datasets/books_v2.json", {})
@@ -145,6 +181,10 @@ def main() -> None:
         "positive_anchor_count": positive_anchor_count,
         "negative_probe_anchor_count": negative_anchor_count,
         "pending_fact_count": pending_count,
+        "gold_chunk_id_count": len(gold_ids),
+        "gold_id_format_errors": format_bad,
+        "gold_ids_checked_against_index": args.check_index,
+        "gold_ids_unresolved_in_index": unresolved,
         "require_complete": args.require_complete,
         "unadjudicated_answerable_fact_ids": unadjudicated_answerable,
         "unadjudicated_unanswerable_fact_ids": unadjudicated_unanswerable,

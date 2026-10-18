@@ -1687,7 +1687,7 @@
    "insufficient_supporting_passage": "",
    "gold_chunk_ids": [
     "bec95270-50c8-49d3-85ed-5badb8e29914",
-    "4bd5340b02733e47ee75a535b16145b5"
+    "d1ebac6c-0091-42be-9c22-b68e9b7d8402"
    ],
    "gold_chunk_pos": [
     3241,
@@ -1728,7 +1728,7 @@
       {
        "source": "book3",
        "page": 330,
-       "chunk_id": "4bd5340b02733e47ee75a535b16145b5",
+       "chunk_id": "d1ebac6c-0091-42be-9c22-b68e9b7d8402",
        "chunk_position": 6018,
        "anchor_text": "Assuming the mushrooms are symmetrical, you can also flip the pictures horizontally.",
        "role": "positive"
