@@ -99,3 +99,15 @@ chunks.pkl.pre_pagebase
 
 # Extracted textbook text cache (derived from books/*.pdf, rebuilt by source_search.py --build)
 books/source_pages.json
+
+# --- working-tree hygiene (2026-10-18) --------------------------------------
+# Timestamped rollback snapshots (*.bak_g059, *.bak_phase4, ...) - the plain
+# *.bak rule only ever matched a bare ".bak" suffix.
+*.bak_*
+# opencode "understand" tool scratch (intermediate/, tmp/)
+.ua/
+# Raw per-arm rows from live gate runs: machine output like the other results
+# JSONs (the main run artifact already matches evaluation/results/**/*.json);
+# the written findings live in EVALUATION.md.
+evaluation/results/*.cases.jsonl
+evaluation/results/*.smoke.jsonl
