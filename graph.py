@@ -860,6 +860,33 @@ async def execute_agentic_turn_node(state: State, config: RunnableConfig) -> Sta
     }
 
 
+DIRECT_SCORE_BAND = 0.85   # the doc_eval_prompt's DIRECT band lower edge
+PARTIAL_SCORE_BAND = 0.45  # the doc_eval_prompt's PARTIAL band lower edge
+
+
+def _derive_doc_verdict(scores: list, lower_th: float, upper_th: float,
+                        certainty: float) -> tuple:
+    """Verdict + blended confidence from per-chunk scores.
+
+    Extracted so the decision is testable without a live call. 2026-10-18
+    diagnostic (A23): a lone DIRECT chunk with everything else at zero cannot
+    distinguish an exact answer from a near-miss witness (g077 scored
+    [1.0, 0, 0, ...] and was stamped CORRECT 3/3), so CORRECT now requires two
+    DIRECT-band chunks, or one with a blend >= 0.9. Bands follow the prompt.
+    """
+    max_s = max(scores) if scores else 0.0
+    top_k = sorted(scores, reverse=True)[: min(3, len(scores))]
+    aggregate = sum(top_k) / len(top_k) if top_k else 0.0
+    blended = 0.65 * max_s + 0.35 * aggregate
+    n_direct = sum(1 for s in scores if s >= DIRECT_SCORE_BAND)
+    guarded = n_direct >= 2 or (n_direct >= 1 and blended >= 0.9)
+    if blended > upper_th and guarded and certainty >= 0.55:
+        return "CORRECT", blended
+    if blended > lower_th or max_s > lower_th * 3:
+        return "AMBIGUOUS", blended
+    return "INCORRECT", blended
+
+
 async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
     # NOTE: the `config` param is LangGraph's injected RunnableConfig dict
     # (matched BY NAME) - it shadows the settings module inside this scope.
@@ -897,30 +924,16 @@ async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
                 if item.score > state["lower_th"]:
                     good.append(docs_to_eval[item.index])
 
-        # Aggregate confidence (RESEARCH.md B1): blend the strongest single
-        # anchor with the top-k mean so one spurious spike cannot alone
-        # declare CORRECT, while a lone excellent chunk still scores well.
-        max_s = max(scores) if scores else 0.0
-        top_k = sorted(scores, reverse=True)[: min(3, len(scores))]
-        aggregate = sum(top_k) / len(top_k) if top_k else 0.0
-        blended = 0.65 * max_s + 0.35 * aggregate
-
         certainty = float(getattr(batch_res, "certainty", 0.75))
     except Exception:
         logger.warning("Batched doc grading failed; degrading to INCORRECT.", exc_info=True)
         scores = [0.0] * len(docs_to_eval)
         good = []
-        max_s = 0.0
-        blended = 0.0
         certainty = 0.0
 
-    verdict = "INCORRECT"
-    if blended > state["upper_th"]:
-        # Confidence floor (selective prediction): an uncertain grader may not
-        # claim CORRECT - it drops to AMBIGUOUS and triggers corrective merge.
-        verdict = "CORRECT" if certainty >= 0.55 else "AMBIGUOUS"
-    elif blended > state["lower_th"] or max_s > state["lower_th"] * 3:
-        verdict = "AMBIGUOUS"
+    verdict, blended = _derive_doc_verdict(
+        scores, state["lower_th"], state["upper_th"], certainty
+    )
 
     return {**state, "good_docs": good, "doc_scores": scores,
             "verdict": verdict,

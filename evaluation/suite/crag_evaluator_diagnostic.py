@@ -47,6 +47,19 @@ Pre-registered decision rules (before results):
 None of these numbers certifies end-to-end CRAG quality; they gate whether the
 evaluator is worth building the loop around (D3/D4 feed the web-yield side).
 
+ROUND 2 (2026-10-20, written before any round-2 trial). Round 1 measured
+stability 0.780 (< 0.90) and a 3/3 single-witness false-CORRECT on g077. The
+verdict rule has been changed once (`graph._derive_doc_verdict`): CORRECT now
+additionally requires two chunks in the prompt's DIRECT band (>= 0.85), or one
+with blended confidence >= 0.9. Pre-registered expectations: (a) g077 must NOT
+be CORRECT-majority; (b) stability should improve but may remain below 0.90 -
+cases with >= 2 DIRECT chunks can still flap when the blend crosses the 0.7
+boundary, and if that is the residual, the cause is per-call grader noise whose
+only production fix is consensus over K calls (~3x stage cost, owner decision);
+(c) over-trigger on FULL contexts may rise because single-witness cases demote
+to AMBIGUOUS - reported, no gate. Same instrument, same frozen contexts, same
+population, same K=3: the verdict rule is the only varied variable.
+
 Run:
   .venv/Scripts/python.exe evaluation/suite/crag_evaluator_diagnostic.py --mode freeze
   ... --mode run --k 3
@@ -77,8 +90,10 @@ os.environ["KSTATE_STAGE_CACHE"] = "0"
 RESULTS = ROOT / "evaluation" / "results"
 DATASET = ROOT / "evaluation" / "datasets" / "books_v2.json"
 FREEZE = RESULTS / "crag_diag_contexts_2026-10-18.json"
-CALLS = RESULTS / "crag_diag_2026-10-18.calls.jsonl"
-SUMMARY = RESULTS / "crag_diag_2026-10-18.summary.json"
+TAG = os.environ.get("CRAG_DIAG_TAG", "")
+_SUFFIX = f".{TAG}" if TAG else ""
+CALLS = RESULTS / f"crag_diag_2026-10-18{_SUFFIX}.calls.jsonl"
+SUMMARY = RESULTS / f"crag_diag_2026-10-18{_SUFFIX}.summary.json"
 
 MODEL = "nvidia:openai/gpt-oss-20b"
 K_TRIALS = 3
@@ -495,9 +510,62 @@ def analyze() -> None:
     print(f"\nwrote {SUMMARY}")
 
 
+def worksheet() -> None:
+    """SME sufficiency worksheet for the 14 non-FULL answerables (A23 item 6):
+    the position predicate cannot adjudicate adjacency, so a human reads the
+    graded chunks and marks CAN_ANSWER / CANNOT / UNSURE."""
+    frozen = json.loads(FREEZE.read_text(encoding="utf-8"))
+    data = json.loads(DATASET.read_text(encoding="utf-8-sig"))
+    by_id = {q["id"]: q for q in data["questions"]}
+    rows = [json.loads(l) for l in CALLS.read_text(encoding="utf-8").splitlines() if l.strip()]
+    ok: dict = {}
+    for r in rows:
+        if r["status"] == "ok" and not r.get("operational_failure"):
+            ok.setdefault(r["case_id"], {})[r["repeat_index"]] = r
+    import graph  # for the chunk text
+
+    want = {"NONE": 0, "PARTIAL": 1}
+    out = {
+        "protocol": (
+            "SME sufficiency labels over the graded chunks (PROBLEM_LOG A23 item 6). "
+            "For each case set `suffices` to CAN_ANSWER if the shown chunks alone fully "
+            "answer the question, CANNOT if they cannot, UNSURE if you cannot tell. "
+            "Judge only the shown text, not outside knowledge."
+        ),
+        "cases": [],
+    }
+    for qid, c in sorted(frozen["cases"].items(), key=lambda kv: (want.get(kv[1]["class"], 9), kv[0])):
+        if c["class"] not in want:
+            continue
+        rs = ok.get(qid) or {}
+        best = max(rs.values(), key=lambda r: r["blended"]) if rs else None
+        scores = dict(zip(best["graded_pos"], best["doc_scores"])) if best else {}
+        ranked = sorted(c["graded_positions"], key=lambda p: -scores.get(p, 0.0))[:6]
+        out["cases"].append({
+            "case_id": qid,
+            "class": c["class"],
+            "question": by_id[qid]["question"],
+            "expected_verdict": by_id[qid].get("expected_verdict"),
+            "n_facts_covered": [c["n_facts_covered"], c["n_facts_total"]],
+            "trial_verdicts": [rs[i]["verdict"] for i in sorted(rs)],
+            "trial_blended": [round(rs[i]["blended"], 4) for i in sorted(rs)],
+            "suffices": "",
+            "note": "",
+            "graded_chunks": [
+                {"position": p, "score": scores.get(p, 0.0),
+                 "text": graph.all_chunks[p].page_content}
+                for p in ranked
+            ],
+        })
+    path = RESULTS.parent / "review" / f"crag_label_worksheet_{time.strftime('%Y-%m-%d')}.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"wrote {path} ({len(out['cases'])} cases)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["freeze", "run", "analyze"], required=True)
+    ap.add_argument("--mode", choices=["freeze", "run", "analyze", "worksheet"], required=True)
     ap.add_argument("--k", type=int, default=K_TRIALS)
     args = ap.parse_args()
 
@@ -512,6 +580,8 @@ def main() -> None:
         print("population:", frozen["population"])
     elif args.mode == "run":
         run(args.k)
+    elif args.mode == "worksheet":
+        worksheet()
     else:
         analyze()
 

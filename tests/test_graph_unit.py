@@ -483,8 +483,8 @@ async def test_eval_each_doc_node(mock_ainvoke):
     
     mock_ainvoke.return_value = BatchedDocEval(
         evaluations=[
-            SingleDocScore(index=0, score=0.85, reason="good"),
-            SingleDocScore(index=1, score=0.05, reason="bad"),
+            SingleDocScore(index=0, score=0.9, reason="good"),
+            SingleDocScore(index=1, score=0.86, reason="also direct"),
         ]
     )
     
@@ -498,7 +498,7 @@ async def test_eval_each_doc_node(mock_ainvoke):
     res = await eval_each_doc_node(state, MagicMock())
     
     assert res["verdict"] == "CORRECT"
-    assert len(res["good_docs"]) == 1
+    assert len(res["good_docs"]) == 2
     assert res["good_docs"][0] == doc1
 
 @pytest.mark.anyio
@@ -1038,6 +1038,29 @@ async def test_generate_incorrect_empty_web_context_skips_llm():
         )
     assert mock_stream.call_count == 0
     assert "no matching context" in res["answer"]
+
+
+def test_doc_verdict_guard_rejects_single_witness():
+    # The g077 shape: one DIRECT chunk, everything else at zero.
+    import graph as graph_mod
+
+    verdict, blended = graph_mod._derive_doc_verdict([1.0, 0.0, 0.0, 0.0], 0.1, 0.7, 0.95)
+    assert verdict == "AMBIGUOUS"
+    assert abs(blended - 0.7667) < 0.001
+
+
+def test_doc_verdict_accepts_two_direct_chunks():
+    import graph as graph_mod
+
+    verdict, _ = graph_mod._derive_doc_verdict([0.95, 0.9, 0.0], 0.1, 0.7, 0.95)
+    assert verdict == "CORRECT"
+
+
+def test_doc_verdict_empty_scores_incorrect():
+    import graph as graph_mod
+
+    verdict, blended = graph_mod._derive_doc_verdict([], 0.1, 0.7, 0.0)
+    assert verdict == "INCORRECT" and blended == 0.0
 
 
 
