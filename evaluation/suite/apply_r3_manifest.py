@@ -27,7 +27,9 @@ G055_F3 = {
     "gold_anchors": [{
         "source": "book3",
         "page": 330,
-        "chunk_id": "4bd5340b02733e47ee75a535b16145b5",
+        # 2026-10-18: was the md5 content-hash of the chunk text; the schema
+        # requires the docstore UUID (repaired repo-wide for g055).
+        "chunk_id": "d1ebac6c-0091-42be-9c22-b68e9b7d8402",
         "chunk_position": 6018,
         "role": "positive",
         "anchor_text": (
