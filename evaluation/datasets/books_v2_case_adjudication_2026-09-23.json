@@ -2820,7 +2820,7 @@
     "question": "What does Goodfellow say about augmentations that would change the correct class, and what does Geron say about flipping images?",
     "category": "cross_document",
     "answerability": "answerable",
-    "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180-degree rotations are not appropriate ways of augmenting datasets for these tasks.",
+    "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180 rotations are not appropriate ways of augmenting datasets for these tasks.",
     "reference_answer": "Both warn that augmentations must not change the correct class — e.g., Goodfellow notes horizontal flips and 180-degree rotations are invalid for OCR digits like b/d or 6/9.",
     "required_facts": [
      "augmentation must preserve class",
@@ -2916,7 +2916,7 @@
        {
         "source": "book3",
         "page": 330,
-        "chunk_id": "4bd5340b02733e47ee75a535b16145b5",
+        "chunk_id": "d1ebac6c-0091-42be-9c22-b68e9b7d8402",
         "chunk_position": 6018,
         "anchor_text": "Assuming the mushrooms are symmetrical, you can also flip the pictures horizontally.",
         "role": "positive"
@@ -2935,7 +2935,8 @@
     "gold_chunk_status": "matched",
     "gold_chunk_reason": "fact-level two-order citation adjudication"
    },
-   "overlay_only": true
+   "overlay_only": true,
+   "verbatim_fix_2026_10_18": "expected_evidence '180 degree rotations' -> '180 rotations': book2 p255 text layer has no 'degree'; corrected span asserted verbatim on p255 by validate_dataset_v2.py phase 2 (was the last structural red on this case)."
   },
   {
    "case_id": "g059",
@@ -2955,7 +2956,7 @@
     ],
     "insufficient_supporting_passage": "",
     "evidence_pages_pdf": [
-     463
+     462
     ],
     "expected_page_ranges": [
      [
@@ -3059,7 +3060,8 @@
     ],
     "source_status": "adjudicated"
    },
-   "overlay_only": true
+   "overlay_only": true,
+   "verbatim_fix_2026_10_18": "evidence_pages_pdf [463] -> [462]: evidence squash is verbatim on book1 pdf index 462; declared page was off by one (validate_dataset_v2.py phase 2)."
   },
   {
    "case_id": "g065",

@@ -4,7 +4,7 @@
  "phase": "phase3_complete_adjudication",
  "status": "complete_fact_adjudication",
  "source_dataset": "evaluation/datasets/books_v2.json",
- "source_dataset_sha256": "cedba712a02f596ba5f74ddbc0d9017fbf4a7654c24949a160f581497f23578f",
+ "source_dataset_sha256": "c36991452a1d55eea53740189f0168b2cfb75462acddb452cc8c3f0459532672",
  "label_set": {
   "case_count": 50,
   "answerable_case_count": 44,
@@ -21,7 +21,7 @@
  "label_set_sha256": "851f9d1ddd4b5d5610352af3e6008aecc4fc8f8a0b89aa21303982f38c9a999c",
  "index_fingerprint": {
   "evaluation/datasets/books_v2.json": {
-   "sha256": "cedba712a02f596ba5f74ddbc0d9017fbf4a7654c24949a160f581497f23578f"
+   "sha256": "c36991452a1d55eea53740189f0168b2cfb75462acddb452cc8c3f0459532672"
   },
   "chunks.pkl": {
    "sha256": "882e98cea76689e65f1ef98ec5b3ab1c55fd7d82a97ae920a2a4525f9a9102dc"
@@ -1942,7 +1942,7 @@
       "evidence_pages_pdf": [
        255
       ],
-      "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180-degree rotations are not appropriate ways of augmenting datasets for these tasks.",
+      "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180 rotations are not appropriate ways of augmenting datasets for these tasks.",
       "gold_chunk_ids": [
        "bec95270-50c8-49d3-85ed-5badb8e29914"
       ],
@@ -1973,7 +1973,7 @@
       "evidence_pages_pdf": [
        255
       ],
-      "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180-degree rotations are not appropriate ways of augmenting datasets for these tasks.",
+      "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180 rotations are not appropriate ways of augmenting datasets for these tasks.",
       "gold_chunk_ids": [
        "bec95270-50c8-49d3-85ed-5badb8e29914"
       ],
@@ -2004,7 +2004,7 @@
        330,
        331
       ],
-      "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180-degree rotations are not appropriate ways of augmenting datasets for these tasks.",
+      "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180 rotations are not appropriate ways of augmenting datasets for these tasks.",
       "gold_chunk_ids": [],
       "gold_chunk_pos": [],
       "gold_chunk_status": "adjudicated_from_source",

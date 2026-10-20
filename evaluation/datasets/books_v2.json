@@ -39,7 +39,7 @@
     69
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g001-f01",
@@ -97,7 +97,7 @@
     148
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g002-f01",
@@ -166,7 +166,7 @@
     380
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g003-f01",
@@ -234,7 +234,7 @@
     521
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g004-f01",
@@ -289,7 +289,7 @@
     979
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g005-f01",
@@ -344,7 +344,7 @@
     1413
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g006-f01",
@@ -400,7 +400,7 @@
     1502
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g007-f01",
@@ -462,13 +462,16 @@
    "difficulty": "medium",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "39d38983-e59f-47e5-9dbb-b24f49e5b059",
+    "bb26aabe-7f4d-414a-8ef4-5f1141ae6223"
+   ],
    "gold_chunk_pos": [
     245,
     1505
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g008-f01",
@@ -544,7 +547,7 @@
     2152
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g009-f01",
@@ -617,7 +620,7 @@
     2703
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g010-f01",
@@ -694,7 +697,7 @@
     2738
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g011-f01",
@@ -763,7 +766,7 @@
     2744
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g012-f01",
@@ -832,7 +835,7 @@
     2833
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g013-f01",
@@ -901,7 +904,7 @@
     3304
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g014-f01",
@@ -971,7 +974,7 @@
     3582
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g015-f01",
@@ -1055,7 +1058,7 @@
     3604
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g016-f01",
@@ -1133,7 +1136,7 @@
     3307
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g049-f01",
@@ -1234,7 +1237,7 @@
     5932
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g050-f01",
@@ -1329,7 +1332,7 @@
     5548
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g051-f01",
@@ -1418,7 +1421,7 @@
     3591
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g052-f01",
@@ -1519,7 +1522,7 @@
     4007
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g053-f01",
@@ -1609,7 +1612,7 @@
     4043
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g054-f01",
@@ -1670,7 +1673,7 @@
    ],
    "chapter": "Regularization for Deep Learning",
    "topic": "Dataset Augmentation",
-   "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180-degree rotations are not appropriate ways of augmenting datasets for these tasks.",
+   "expected_evidence": "One must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between 'b' and 'd' and the difference between '6' and '9', so horizontal flips and 180 rotations are not appropriate ways of augmenting datasets for these tasks.",
    "required_facts": [
     "augmentation must preserve class",
     "OCR example: b/d and 6/9 flips invalid",
@@ -1694,7 +1697,7 @@
     6018
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g055-f01",
@@ -1822,7 +1825,7 @@
     4028
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g056-f01",
@@ -1907,7 +1910,7 @@
     5535
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "required_sources": [
     "book1",
     "book3"
@@ -2002,7 +2005,7 @@
     5537
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g058-f01",
@@ -2059,7 +2062,7 @@
     ]
    ],
    "evidence_pages_pdf": [
-    463
+    462
    ],
    "chapter": "Clustering",
    "topic": "K-means in Two Books",
@@ -2077,13 +2080,16 @@
    "difficulty": "medium",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "e82c2164-8232-4ee2-9941-390383174fee",
+    "02c441f8-098a-4b7b-a803-2b1ab2064889"
+   ],
    "gold_chunk_pos": [
     1482,
     1484
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "required_sources": [
     "book1"
    ],
@@ -2219,7 +2225,7 @@
     5534
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "required_sources": [
     "book1",
     "book2",
@@ -2314,7 +2320,14 @@
    "difficulty": "medium",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "9d033c0b-fe81-449b-ab61-6cd3f107fa2f",
+    "d991c96c-3796-464b-a0c7-2610d0666a14",
+    "aa9e4007-655e-4b33-a49a-df4a617ddbc2",
+    "10d0cabc-368c-4556-8d7e-a594e57046c2",
+    "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
+    "2069a69d-b8f1-4921-8983-7a28578f4a4c"
+   ],
    "gold_chunk_pos": [
     804,
     806,
@@ -2323,8 +2336,8 @@
     5518,
     5519
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "required_sources": [
     "book1",
     "book3"
@@ -2442,7 +2455,7 @@
     3604
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g063-f01",
@@ -2532,7 +2545,7 @@
     5649
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g064-f01",
@@ -2595,14 +2608,18 @@
    "difficulty": "medium",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "GMM/EM section (book1 printed 430+): responsibilities gamma(r_nk) replace hard assignments.",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
+    "378a081f-5a67-430a-abb7-63758ef9175e",
+    "ef60bb1e-0594-4d77-a607-e0449b7edce6"
+   ],
    "gold_chunk_pos": [
     1416,
     1420,
     1454
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g065-f01",
@@ -2706,7 +2723,7 @@
     2826
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g066-f01",
@@ -2802,7 +2819,7 @@
     5545
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g067-f01",
@@ -2885,7 +2902,7 @@
     3304
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g068-f01",
@@ -2967,7 +2984,7 @@
     4190
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "required_sources": [
     "book2"
    ],
@@ -3049,7 +3066,7 @@
     5702
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g070-f01",
@@ -3132,7 +3149,7 @@
     2152
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g071-f01",
@@ -3213,12 +3230,14 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "c20c792b-25f9-42f5-afe6-47f4aa3e4c90"
+   ],
    "gold_chunk_pos": [
     1507
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g072-f01",
@@ -3306,15 +3325,20 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
+    "3bf376b9-8fb8-4ebc-ad9a-8b000e777b32",
+    "ef60bb1e-0594-4d77-a607-e0449b7edce6",
+    "02c441f8-098a-4b7b-a803-2b1ab2064889"
+   ],
    "gold_chunk_pos": [
     1415,
     1427,
     1454,
     1484
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g073-f01",
@@ -3414,13 +3438,16 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "df5995d2-7aef-4f7c-9cda-3be0a0c73291",
+    "15551398-c8a0-4f31-aeeb-eb2dfdb3d539"
+   ],
    "gold_chunk_pos": [
     2833,
     2890
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g074-f01",
@@ -3519,7 +3546,7 @@
     3974
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g075-f01",
@@ -3600,13 +3627,16 @@
    "difficulty": "hard",
    "leakage_risk": "low",
    "insufficient_supporting_passage": "",
-   "gold_chunk_ids": [],
+   "gold_chunk_ids": [
+    "ecaf0799-cd49-4e86-a789-acd39721dc2a",
+    "e090e5f5-0f3f-4b9b-825d-74a1440be4c8"
+   ],
    "gold_chunk_pos": [
     4068,
     4073
    ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_status": "matched",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "fact_anchors": [
     {
      "fact_id": "g076-f01",
@@ -3689,11 +3719,9 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 283 cites the 2015 BN paper reaching 4.9% top-5 validation error - related but does not give the probed number.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [
-    5934
-   ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_pos": [],
+   "gold_chunk_status": "unanswerable",
+   "gold_chunk_reason": "no target evidence (probe verified absent)",
    "fact_anchors": [
     {
      "fact_id": "g077-f01",
@@ -3767,11 +3795,9 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 282-283 covers batch normalization thoroughly - related but never compares to layer normalization.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [
-    3513
-   ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_pos": [],
+   "gold_chunk_status": "unanswerable",
+   "gold_chunk_reason": "no target evidence (probe verified absent)",
    "fact_anchors": [
     {
      "fact_id": "g078-f01",
@@ -3836,11 +3862,9 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Goodfellow printed 475-476 describes attention as a weighted average over RNN hidden states - related, but recurrence is never replaced.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [
-    3793
-   ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_pos": [],
+   "gold_chunk_status": "unanswerable",
+   "gold_chunk_reason": "no target evidence (probe verified absent)",
    "fact_anchors": [
     {
      "fact_id": "g079-f01",
@@ -3917,11 +3941,9 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 165-166 contains the exercise prompt itself - related but contains no answer value.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [
-    5631
-   ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_pos": [],
+   "gold_chunk_status": "unanswerable",
+   "gold_chunk_reason": "no target evidence (probe verified absent)",
    "fact_anchors": [
     {
      "fact_id": "g080-f01",
@@ -3985,11 +4007,9 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron's chapter 2 prints cross-validation scores (printed 69-71) - related metrics, but no competition score.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [
-    5387
-   ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_pos": [],
+   "gold_chunk_status": "unanswerable",
+   "gold_chunk_reason": "no target evidence (probe verified absent)",
    "fact_anchors": [
     {
      "fact_id": "g081-f01",
@@ -4053,12 +4073,9 @@
    "leakage_risk": "low",
    "insufficient_supporting_passage": "Geron printed 195-196 covers Gradient Boosting - related, but the XGBoost library is not mentioned.",
    "gold_chunk_ids": [],
-   "gold_chunk_pos": [
-    5693,
-    5707
-   ],
-   "gold_chunk_status": "",
-   "gold_chunk_reason": "",
+   "gold_chunk_pos": [],
+   "gold_chunk_status": "unanswerable",
+   "gold_chunk_reason": "no target evidence (probe verified absent)",
    "fact_anchors": [
     {
      "fact_id": "g082-f01",
@@ -4138,7 +4155,7 @@
     3971
    ],
    "gold_chunk_status": "matched",
-   "gold_chunk_reason": "fact-level two-order citation adjudication",
+   "gold_chunk_reason": "adjudicated fact-level anchors",
    "required_sources": [
     "book2"
    ],
