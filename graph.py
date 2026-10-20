@@ -281,7 +281,12 @@ def _snippet_docs(results: List[dict]) -> List[Document]:
     for r in results:
         title = r.get("title") or "N/A"
         url = r.get("href") or r.get("link") or ""
-        body = r.get("body") or r.get("snippet") or "No content"
+        # DDG bodies are external input and occasionally long (~4.6k chars
+        # observed). Clip to the page budget so one rogue body cannot blow the
+        # per-doc ceiling the web smoke check enforces.
+        body = (r.get("body") or r.get("snippet") or "No content")[
+            : config.web_page_chars
+        ]
         docs.append(
             Document(
                 page_content=f"[SOURCE: {title}]\nURL: {url or 'N/A'}\n\n{body}",

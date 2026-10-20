@@ -743,6 +743,17 @@ async def test_fetch_page_text_under_cap_is_untouched():
 
     assert "short page" in text
 
+def test_snippet_docs_clips_long_ddg_body():
+    # Regression: DDG bodies passed through unbounded, so an occasional long
+    # body (~4.6k chars observed in the stage-2 web smoke) exceeded the per-doc
+    # ceiling the smoke check enforces. EVALUATION.md 8.15.
+    import graph as graph_mod
+
+    body = "long ddg body text " * 800
+    docs = graph_mod._snippet_docs([{"title": "T", "href": "https://e.test", "body": body}])
+    header = "[SOURCE: T]\nURL: https://e.test\n\n"
+    assert len(docs[0].page_content) <= len(header) + graph_mod.config.web_page_chars
+
 def test_routes():
     assert route_by_domain({"domain": "OUT_OF_SCOPE"}) == "out_of_domain"
     assert route_by_domain({"domain": "AI_THEORY"}) == "in_domain"
