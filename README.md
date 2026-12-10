@@ -86,7 +86,7 @@ We tested replacing this with a Jev noul router. It agrees with `eval_each_doc` 
 
 **The provenance gate.** A question naming a source (Bishop / Goodfellow / Géron) must not get an answer presented as grounded in that book unless the evidence actually comes from it — on any retrieval path: web-only, merged, or local-with-wrong-book. Deterministic, no LLM call. Measured: **12/12** acceptance checks, **0/33** general-ML probes over-blocked (`evaluation/results/provenance_gate_coverage_2026-10-07.json`; verifier `evaluation/suite/verify_provenance_gate.py`).
 
-**The answerability pre-check — off by default.** General answerability and unfaithful generation remain open. The Jev 5-way choice conflated topical relevance with sufficiency; reframed as a noul router and denied. As wired, it refused **40.9% of answerable cases**, so it ships off (`EVALUATION.md` §8.12, §8.21).
+**The answerability pre-check — off by default.** General answerability and unfaithful generation remain open. The Jev 5-way choice conflated topical relevance with sufficiency; reframed as a noul router and denied. As wired, it refused **40.9% of answerable cases**, so it ships off (`EVALUATION.md` §8.12, §8.21). A candidate replacement (pre-generation screen + post-generation fact check) is under evaluation but **not wired** — see the gate status in Evaluation below.
 
 **Unified output.** Every end-state funnels through its formatting node. `thread_id` flows across all endpoints.
 
@@ -338,7 +338,7 @@ Safety is settled. Retrieval is **not** the bottleneck: 86% of multi-anchor ques
 
 We measured it. **The answer is no** (`evaluation/results/d1b_correlation.json`, n=44): across the same 44 cases, `Recall@12` correlates with answer fact-coverage at **r=0.23, p=0.13 — not significant**; MRR at **r=−0.01**. All four retrieval metrics predict the *retrieval* label strongly (r=0.34–0.62) — the metrics work; they simply don't reach answers. Paired bootstrap CIs straddle zero at n=44. Read this as *no detectable relationship*, not *proven absent*.
 
-Do not read the old "6/6 unanswerable probes refused" line as a current safety claim: it came from the *answerability gate*, which refused **40.9% of answerable cases** at its wired placement. It's off by default (`EVALUATION.md` §8.21).
+Do not read the old "6/6 unanswerable probes refused" line as a current safety claim: it came from the *answerability gate*, which refused **40.9% of answerable cases** at its wired placement. It's off by default (`EVALUATION.md` §8.21). **Gate status:** the domain scope gate is the production firewall and works (57/14 probes, 0% false refusal / 0% false accept — see above). The candidate replacement — a pre-generation screen plus a post-generation fact check — is **not wired**: the six-fact post-generation audit is complete, but its strict and span variants failed their controls, so no production change followed. The active blocker is labelling the 54 held-out contexts: only **6/54 labels are saved** and no `heldout_labels.json` export exists yet. Once exported, it will be validated **54/54** and finalised — no regenerated sheets, no new held-out cases.
 
 End-to-end CRAG flow suite:
 
