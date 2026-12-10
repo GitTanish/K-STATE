@@ -23,11 +23,23 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "evaluation" / "suite") not in sys.path:
     sys.path.insert(0, str(ROOT / "evaluation" / "suite"))
+
+# The saved trial outputs load_trial() reads are private-local artifacts
+# (full evidence contexts), not shipped in the public build. Tests built on
+# them skip there instead of failing on a missing fixture.
+_TRIAL_FILES = [ROOT / "evaluation" / "results" / n for n in (
+    "gate_repro_contexts.json", "citation_probe_2026-10-12.json",
+    "citation_probe_gen_2026-10-12.calls.jsonl")]
+needs_trial = pytest.mark.skipif(
+    not all(p.exists() for p in _TRIAL_FILES),
+    reason="citation-probe trial outputs are private-local, not in the public build")
 
 HYPHENS = ["\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2015",
            "\u2212", "\u00ad", "\ufe63", "\uff0d"]
@@ -86,6 +98,7 @@ def _all_quotes(pre: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 # ---------------------------------------------------------------- the tests
+@needs_trial
 def test_regression_fixture_exists() -> None:
     t = load_trial()
     quotes = _all_quotes(t["pre"])
@@ -94,6 +107,7 @@ def test_regression_fixture_exists() -> None:
     assert len(faithful) >= 18, f"expected >=18 faithful quotes in the fixture, got {len(faithful)}"
 
 
+@needs_trial
 def test_faithful_quotes_still_match() -> None:
     """Every quote the trial judged faithful must still match under the shipped fold."""
     t = load_trial()
@@ -107,6 +121,7 @@ def test_faithful_quotes_still_match() -> None:
     assert not misses, f"{len(misses)} faithful quotes stopped matching: {misses[:5]}"
 
 
+@needs_trial
 def test_pre_amendment_comparator_would_have_failed() -> None:
     """The byte compare must FAIL these same quotes - proves the fold is load-bearing
     and the instrumentation fix was real, not cosmetic."""
@@ -121,6 +136,7 @@ def test_pre_amendment_comparator_would_have_failed() -> None:
         "distinguish the comparators and is not evidence of anything")
 
 
+@needs_trial
 def test_assembled_spans_are_not_fabrications() -> None:
     """ELLIPSIS_SPAN classification: assembled spans must never read TRUE_ABSENCE."""
     t = load_trial()
@@ -159,6 +175,7 @@ def test_tyographic_quote_extraction() -> None:
         "demonstrates the bug it was written for")
 
 
+@needs_trial
 def test_altered_claims_still_rejected() -> None:
     """The fold must not over-match: changing one content word must break containment."""
     t = load_trial()
@@ -175,6 +192,7 @@ def test_altered_claims_still_rejected() -> None:
     assert mutated not in fold(ctx), "fold over-matches: mutated claim still contained"
 
 
+@needs_trial
 def test_straddle_claim_is_measured_not_assumed() -> None:
     """Guard the disproved hypothesis: re-measure rather than assert 0/18."""
     t = load_trial()
@@ -201,6 +219,11 @@ def _run_all() -> int:
         except AssertionError as exc:
             failed += 1
             print(f"  FAIL  {fn.__name__}: {exc}")
+        except BaseException as exc:
+            if type(exc).__name__ == "Skipped":
+                print(f"  SKIP  {fn.__name__}: {exc}")
+                continue
+            raise
     print(f"\n{len(tests) - failed}/{len(tests)} passed")
     return 1 if failed else 0
 
