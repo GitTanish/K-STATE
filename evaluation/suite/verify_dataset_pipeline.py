@@ -58,6 +58,18 @@ DECISION_FIELDS = {
     "required_facts",
 }
 
+# Extended 2026-10-12: apply_case_adjudications.py now carries a declararative `set`
+# overlay, so question rewordings and adjudication provenance are transportable by the
+# pipeline rather than hand-applied. These fields are explained only for cases that
+# carry a recorded decision, and the applier must actually apply them (it does).
+DECISION_FIELDS |= {
+    "question",
+    "r3_correction",
+    "evidence_pages_pdf",
+    "expected_page_ranges",
+    "expected_book",
+}
+
 
 def diff_questions(replayed: list[dict[str, Any]], shipped: list[dict[str, Any]]) -> dict[str, Any]:
     replayed_by_id = {row["id"]: row for row in replayed}

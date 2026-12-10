@@ -17,6 +17,7 @@ Two deliberate differences from the eval router:
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import re
@@ -217,12 +218,32 @@ def _answerability_enabled() -> bool:
     return os.getenv("KSTATE_JEV_GATE", "0") == "1"
 
 
+def _gate_local_only() -> bool:
+    """Closed-book predicate toggle for the Stage 3 screen. OFF by default,
+    opt IN with KSTATE_GATE_LOCAL_ONLY=1.
+
+    Under the default predicate the screen judges the post-refine context, which
+    the CRAG web rescue may have supplemented. EVALUATION.md 8.60 measured what
+    that costs on the negative class: 8 of 12 unanswerable cases accepted, and 7
+    of those 8 were bought by web evidence the frozen local-only split had
+    refused (noul 0.06-0.19). A corpus-scoped negative ("the books do not answer
+    this") is labeled against the books, so under this mode the question is put
+    to local evidence only, and web supplementation cannot flip it.
+    """
+    return os.getenv("KSTATE_GATE_LOCAL_ONLY", "0") == "1"
+
+
 def _jev_client():
-    """Build a JevClient from the eval suite, or None if unavailable."""
+    """Build a JevClient from the eval suite, or None if unavailable.
+
+    The model is PINNED to the one the thresholds were measured on. The adapter
+    default is "jev-latest", which can drift under a frozen threshold; the Step 2
+    log records jev-1.13.0.
+    """
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent / "evaluation" / "suite"))
         from jev_adapter import JevClient  # type: ignore
-        return JevClient()
+        return JevClient(model=os.getenv("JEV_MODEL", "jev-1.13.0"))
     except Exception as exc:  # pragma: no cover - import/env dependent
         logger.warning("Jev adapter unavailable (%s); falling back to rules", exc)
         return None
@@ -279,6 +300,98 @@ def build_answerability_questions(question: str) -> dict[str, Any]:
 #   unanswerable                     : max noul 0.17
 # Any cut in (0.17, 0.35) classified all 37 correctly with no tuning.
 ANSWERABILITY_NOUL_FLOOR = float(os.getenv("KSTATE_JEV_NOUl_FLOOR", "0.26"))
+
+
+# --- Stage 3 screen of the composed gate: collective sufficiency noul --------
+#
+# The s8.12/Step-2 collective-sufficiency question, verbatim. The Step 2 log
+# (evaluation/results/jev_gate_step2_2026-10-12.calls.jsonl, judge jev-1.13.0)
+# measured THIS instrument at THIS threshold on the 56 frozen contexts:
+#   canonical tau=0.20: A2 55/56 = 0.9821, A3 2/44 (g062, g083), A4 1/12 (n001)
+# and it is the only arm with a pre-registered passing point (tau 0.20 and 0.25
+# pass A3<=10% / A4<=15%; the retired per-fact-min arm has none). The retired
+# arms and the correction that produced these numbers are in EVALUATION.md
+# 8.42-8.43, 8.54 and the 2026-10-16 Step 2 reconciliation; do not revive them
+# here without a new measurement.
+COLLECTIVE_NOUL_QUESTION = {
+    "type": "noul",
+    "instructions": (
+        "Can this question be answered using ONLY the supplied evidence? "
+        "A definite answer must exist, including a definite yes/no or a genuine negative."
+    ),
+    "criteria": {
+        "true": "A definite answer can be produced from this evidence.",
+        "false": "No definite answer exists in this evidence: either it requires "
+                 "outside facts, the topic is present but the specific condition "
+                 "is missing, or the named term never appears.",
+    },
+}
+JEV_NOUL_THRESHOLD = float(os.getenv("KSTATE_JEV_NOUL_THRESHOLD", "0.20"))
+
+
+def _collective_state(question: str, context: str) -> str:
+    """The exact state renderer the Step 2 measurement used, byte-for-byte.
+
+    Every predicate is representation-relative (AGENTS rule 10): the threshold
+    was measured against this string shape, so the wired gate must feed the
+    judge the same shape - not a re-rendered chunk list with index headers.
+    """
+    return f"Question: {question}\n\nRetrieved evidence chunks:\n{context}"
+
+
+async def collective_noul_precheck(question: str, context: str) -> dict[str, Any] | None:
+    """Stage 3: one collective-sufficiency noul on the refined context.
+
+    Returns None on ANY operational failure (unavailable client, transport,
+    parse, missing or non-numeric noul). The caller must classify None as an
+    operational error, never as an abstention (AGENTS: classify a verdict,
+    never a default). The returned detail carries state_sha256 so the wired
+    call can be diffed against the measured Step 2 state for the same case.
+    """
+    client = _jev_client()
+    if client is None or not (context or "").strip():
+        return None
+    state = _collective_state(question, context)
+    try:
+        result = await asyncio.to_thread(
+            client.call, state, {"collective_noul": dict(COLLECTIVE_NOUL_QUESTION)})
+        if not result.ok or not result.response_json:
+            logger.warning("Jev collective-noul call failed (%s)",
+                           result.api_failure or result.parsing_failure)
+            return None
+        answers = result.response_json.get("answers", {})
+        noul = (answers.get("collective_noul") or {}).get("noul")
+        if not isinstance(noul, (int, float)):
+            return None
+        meta = getattr(result, "meta", None)
+        detail = {
+            "rule": "JEV_COLLECTIVE_NOUL",
+            "jev_noul": float(noul),
+            "threshold": JEV_NOUL_THRESHOLD,
+            "state_sha256": hashlib.sha256(state.encode("utf-8")).hexdigest(),
+            # Retry transparency: the adapter retries transient statuses
+            # internally; the attempt count and final HTTP status travel with
+            # the decision so a retried call can never read as a first attempt.
+            "jev_attempts": getattr(meta, "attempts", None),
+            "jev_status": getattr(meta, "raw_status", None),
+        }
+        if float(noul) < JEV_NOUL_THRESHOLD:
+            return {**detail, "decision": "ABSTAIN",
+                    "reason": (f"collective sufficiency noul {noul} < "
+                               f"{JEV_NOUL_THRESHOLD} on the refined context")}
+        return {**detail, "decision": "PASS",
+                "reason": (f"collective sufficiency noul {noul} >= "
+                           f"{JEV_NOUL_THRESHOLD}")}
+    except Exception as exc:
+        logger.warning("collective-noul precheck errored (%s)", exc)
+        return None
+    finally:
+        close = getattr(client, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                pass
 
 
 async def answerability_precheck(question: str, docs: list[Any]) -> dict[str, Any] | None:

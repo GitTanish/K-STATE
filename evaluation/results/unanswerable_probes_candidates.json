@@ -1,0 +1,107 @@
+[
+ {
+  "id": "u001",
+  "question": "What is the GELU activation function and why is it used in BERT?",
+  "best_overlap": 2,
+  "likely_absent": true,
+  "top_chunk": "[book3 | section: **Chapter 11: Training Deep Neural Nets** | pp.507-508]\n4. The ELU activation function is a good defau"
+ },
+ {
+  "id": "u002",
+  "question": "How does the learning rate warmup schedule work in the original Transformer?",
+  "best_overlap": 2,
+  "likely_absent": true,
+  "top_chunk": "[book3 | section: _Power scheduling_ | pp.323-324]\nAfter setting the hyperparameter values, we create a nontrainable var"
+ },
+ {
+  "id": "u003",
+  "question": "What is the difference between batch normalization and layer normalization?",
+  "best_overlap": 3,
+  "likely_absent": false,
+  "top_chunk": "[book2 | section: **8.7.1 Batch Normalization** | pp.333-337]\nBatch normalization provides an elegant way of reparametri"
+ },
+ {
+  "id": "u004",
+  "question": "Explain the concept of gradient checkpointing in deep learning.",
+  "best_overlap": 1,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **12.1.3 Large-Scale Distributed Implementations** | pp.463-463]\nThis can be solved using **asynchrono"
+ },
+ {
+  "id": "u005",
+  "question": "What is the SwiGLU activation function and where is it used?",
+  "best_overlap": 3,
+  "likely_absent": false,
+  "top_chunk": "[book3 | section: **Nonsaturating Activation Functions** | pp.301-303]\nTo solve this problem, you may want to use a vari"
+ },
+ {
+  "id": "u006",
+  "question": "How does rotary position embedding (RoPE) work in large language models?",
+  "best_overlap": 2,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **14.6 Learning Manifolds with Autoencoders** | pp.531-537]\n518 \n\n_CHAPTER 14. AUTOENCODERS_ \n\n\n\nFigur"
+ },
+ {
+  "id": "u007",
+  "question": "What is the difference between Adam and AdamW optimizers?",
+  "best_overlap": 2,
+  "likely_absent": true,
+  "top_chunk": "[book3 | section: **Faster Optimizers** | pp.315-315]\nSpoiler alert: the conclusion of this section is that you should a"
+ },
+ {
+  "id": "u008",
+  "question": "Explain the mixture of experts (MoE) architecture in neural networks.",
+  "best_overlap": 2,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **12.1.5 Dynamic Structure** | pp.464-467]\nIn the same spirit, one can use a neural network, called th"
+ },
+ {
+  "id": "u009",
+  "question": "What is the purpose of the attention mask in transformer models?",
+  "best_overlap": 1,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **20.10.3 Variational Autoencoders** | pp.712-715]\nis shared with generative models that optimize a lo"
+ },
+ {
+  "id": "u010",
+  "question": "How does the contrastive learning framework SimCLR work?",
+  "best_overlap": 1,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **Bibliography** | pp.737-793]\n- Sutskever, I. and Tieleman, T. (2010). On the Convergence Properties "
+ },
+ {
+  "id": "u011",
+  "question": "What is the difference between autoregressive and autoencoding language models?",
+  "best_overlap": 0,
+  "likely_absent": true,
+  "top_chunk": ""
+ },
+ {
+  "id": "u012",
+  "question": "Explain the concept of knowledge distillation in neural networks.",
+  "best_overlap": 1,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **Introduction** | pp.17-24]\nThis book is about a solution to these more intuitive problems. This solu"
+ },
+ {
+  "id": "u013",
+  "question": "What is the purpose of layer scaling in deep transformer models?",
+  "best_overlap": 2,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **8.4 Parameter Initialization Strategies** | pp.317-322]\nSaxe _et al._ (2013) recommend initializing "
+ },
+ {
+  "id": "u014",
+  "question": "How does the FlashAttention algorithm reduce memory usage?",
+  "best_overlap": 3,
+  "likely_absent": false,
+  "top_chunk": "[book3 | section: **Incremental PCA** | pp.239-239]\n```\nfromsklearn.decompositionimportIncrementalPCA\n```\n\n```\nn_batches"
+ },
+ {
+  "id": "u015",
+  "question": "What is the difference between supervised and self-supervised learning?",
+  "best_overlap": 1,
+  "likely_absent": true,
+  "top_chunk": "[book2 | section: **5.1.3 The Experience,** _E_ | pp.120-123]\nRoughly speaking, unsupervised learning involves observing"
+ }
+]

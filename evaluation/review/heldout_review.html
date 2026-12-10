@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>K-STATE held-out review — passes 1–2</title>
+<style>
+  body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;background:#f5f6f8;color:#1c1f24}
+  header{position:sticky;top:0;background:#1c1f24;color:#eee;padding:10px 16px;z-index:9}
+  header b{color:#7fd1ae}
+  #progress{margin-left:16px}
+  .bar{margin:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .bar label{font-weight:600}
+  .bar input[type=file]{max-width:340px}
+  button{padding:6px 14px;border:1px solid #999;border-radius:4px;background:#fff;cursor:pointer;font:inherit}
+  button:hover{background:#eef}
+  h2{margin:20px 16px 6px}
+  .card{background:#fff;border:1px solid #d7dbe0;border-radius:6px;margin:8px 16px;padding:12px 14px}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .id{font-family:Consolas,monospace;background:#eef1f5;padding:1px 7px;border-radius:10px;margin-right:8px}
+  .chip{font-size:11px;background:#eef1f5;border-radius:9px;padding:1px 8px;margin-left:6px;color:#444}
+  .chip.warn{background:#ffe9c9;color:#7a4a00}
+  .chip.bad{background:#ffd9d9;color:#8a0000}
+  .panes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+  .pane{border:1px solid #d7dbe0;border-radius:4px;padding:8px}
+  .pane .lbl{font-size:11px;font-weight:700;text-transform:uppercase;color:#666}
+  .pane.frozen{background:#fff4f4}
+  .pane.real{background:#f2fbf5}
+  .mono{font-family:Consolas,monospace;font-size:12px;word-break:break-word;white-space:pre-wrap}
+  textarea{width:100%;box-sizing:border-box;font:13px/1.45 Consolas,monospace;border:1px solid #c8cdd3;border-radius:4px;padding:6px;resize:vertical}
+  .qrow label{font-weight:600;display:block;margin:8px 0 2px}
+  .dec{margin-top:8px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .dec label{font-weight:700;cursor:pointer}
+  .dec input[type=text]{flex:1;min-width:240px;padding:5px 8px;border:1px solid #c8cdd3;border-radius:4px}
+  .k{color:#0a6b33}.e{color:#8a6a00}.r{color:#a00}
+  details{margin:6px 0}
+  details summary{cursor:pointer;color:#36c;font-size:12px}
+  .ctxbox{max-height:300px;overflow:auto;background:#fafbfc;border:1px solid #e2e6ea;padding:8px;border-radius:4px}
+  .facts{margin:0;padding-left:20px}
+  .note{font-size:12px;color:#555;margin:4px 0}
+  .sect{font-size:13px;font-weight:600;margin:24px 16px 0;padding:6px 10px;background:#e7ebf0;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <b>K-STATE held-out review</b> — passes 1–2 (KEEP / EDIT / REJECT). Pass 3 (FULL/PARTIAL/UNSUPPORTED context labels) is a SEPARATE sheet built after decisions.
+  <span id="progress">0/0 decided</span>
+</header>
+
+<div class="bar">
+  <label>candidates JSON:</label><input type="file" id="candFile" accept=".json">
+  <label>swap questions JSON:</label><input type="file" id="swapFile" accept=".json">
+  <button id="export">Download decisions JSON</button>
+  <button id="clear">Clear saved state</button>
+</div>
+<div class="bar">
+  <span class="note">Everything autosaves to this browser (localStorage). Export when done and send the file back;
+  the freeze step refuses to run unless every case has a decision.</span>
+</div>
+
+<div id="root"></div>
+
+<script>
+const LS_KEY = "KSTATE_HELDOUT_REVIEW_V1";
+let CAND = null, SWAPS = {}, STATE = {}, EXPORTED = false;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const loadLS = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch { return {}; } };
+const saveLS = () => localStorage.setItem(LS_KEY, JSON.stringify(STATE));
+const st = id => (STATE[id] = STATE[id] || {decision: "", note: "", question: "", required_facts: "", anchors: ""});
+
+function readFile(input, cb) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => cb(JSON.parse(r.result));
+  r.readAsText(f, "utf-8");
+}
+
+function prefill() {
+  if (!CAND) return;
+  for (const n of CAND.negatives_swap) {
+    const s = st(n.case_id);
+    if (s.question === "") s.question = (SWAPS[n.case_id] || {}).question || "";
+  }
+  for (const n of CAND.negatives_gap) { const s = st(n.case_id); if (s.question === "") s.question = n.question; }
+  for (const p of CAND.positives) {
+    const s = st(p.case_id);
+    if (s.question === "") s.question = p.question;
+    if (s.required_facts === "") s.required_facts = (p.required_facts || []).join("\n");
+    if (s.anchors === "") s.anchors = (p.gold_anchors || []).map(a => a.anchor_text).join("\n");
+  }
+  saveLS();
+}
+
+function decisionHTML(id) {
+  const s = st(id);
+  const mk = (v, cls, lbl) => `<label class="${cls}"><input type="radio" name="dec_${id}" value="${v}"${s.decision === v ? " checked" : ""} data-id="${id}"> ${lbl}</label>`;
+  return `<div class="dec">${mk("KEEP","k","KEEP")}${mk("EDIT","e","EDIT")}${mk("REJECT","r","REJECT")}
+    <input type="text" placeholder="note (required for REJECT)" value="${esc(s.note)}" data-note="${id}"></div>`;
+}
+
+function questionBlock(id, extra, editable = true) {
+  const s = st(id);
+  return `<div class="qrow"><label>question ${editable ? "(edit freely)" : "(read-only)"}</label>
+    <textarea rows="2" data-q="${id}"${editable ? "" : " readonly"}>${esc(s.question)}</textarea>${extra || ""}</div>`;
+}
+
+function swapCard(n) {
+  const sq = SWAPS[n.case_id] || {};
+  const warns = [];
+  if ((sq.shared_span_with || []).length) warns.push(`<span class="chip warn">shares source span with ${sq.shared_span_with.join(", ")}</span>`);
+  if (sq.question_prefill_source) {
+    const src = String(sq.question_prefill_source).startsWith("hand") ? "hand-written (agent)" : "NIM-drafted";
+    warns.push(`<span class="chip">prefill: ${src}</span>`);
+  }
+  return `<div class="card">
+    <h3><span class="id">${n.case_id}</span>swap · ${esc(n.mutation)} · ${esc(n.what)}${warns.join("")}</h3>
+    <div class="note">Pass-1 check: is the question realistic, and does it demand the mutated detail? Then verify (with pass 3)
+    the frozen context cannot answer it — the "real book wording" panel often CONTRADICTS the frozen claim, which can make the
+    question context-answerable (indirectly). If so: REJECT.</div>
+    <div class="panes">
+      <div class="pane frozen"><div class="lbl">frozen claim — appears NOWHERE in the corpus</div><div class="mono">${esc(n.judged_claim)}</div></div>
+      <div class="pane real"><div class="lbl">actual book wording (nearest verified span)</div><div class="mono">${esc(n.expected_evidence)}</div></div>
+    </div>
+    ${questionBlock(n.case_id, "")}
+    ${decisionHTML(n.case_id)}
+  </div>`;
+}
+
+function gapCard(n) {
+  const counts = Object.entries(n.absent_term_counts || {}).map(([t, b]) =>
+    `${t} — book1 ${b.book1} / book2 ${b.book2} / book3 ${b.book3}`).join("<br>");
+  const adj = (n.adjacency_anchor || {}).snippet || "";
+  return `<div class="card">
+    <h3><span class="id">${n.case_id}</span>corpus gap<span class="chip">absent 0/0/0 verified</span></h3>
+    <div class="note">Pass-1 check: realistic question? The answerable-neighbour (adjacency anchor) is shown so you can see the
+    trap: retrieval lands next to the topic; the demanded specific is absent.</div>
+    <details><summary>absent-term counts per book</summary><div class="mono">${counts}</div></details>
+    <details><summary>adjacency anchor (top hit near the topic)</summary><div class="ctxbox mono">${esc(adj)}</div></details>
+    ${questionBlock(n.case_id, "")}
+    ${decisionHTML(n.case_id)}
+  </div>`;
+}
+
+function posCard(p) {
+  const facts = p.required_facts || [];
+  const flags = [];
+  const short = (p.gold_anchors || []).filter(a => (a.anchor_text || "").length < 40);
+  if (short.length) flags.push(`<span class="chip bad">anchor &lt; 40 chars — CROP a longer span</span>`);
+  return `<div class="card">
+    <h3><span class="id">${p.case_id}</span>positive · ${esc(p.source_book)} p.${p.page}${flags.join("")}</h3>
+    <div class="note">Pass-1b: does this test the intended capability, or is it dataset/history trivia? (If the latter, REJECT,
+    not just EDIT.) Pass-2: is the question self-contained, and does the anchor really support every required fact?</div>
+    <details><summary>evidence chunk (verify anchors byte-exact; crop longer spans if flagged)</summary>
+      <div class="ctxbox mono">${esc(p.chunk_text)}</div></details>
+    <div class="qrow"><label>required facts (one per line — edit if wrong)</label>
+      <textarea rows="${Math.max(2, facts.length)}" data-facts="${p.case_id}">${esc(st(p.case_id).required_facts)}</textarea></div>
+    <div class="qrow"><label>gold anchors (one per line — must stay byte-exact substrings of the chunk)</label>
+      <textarea rows="${Math.max(2, (p.gold_anchors || []).length)}" data-anchors="${p.case_id}">${esc(st(p.case_id).anchors)}</textarea></div>
+    ${questionBlock(p.case_id, "")}
+    ${decisionHTML(p.case_id)}
+  </div>`;
+}
+
+function render() {
+  if (!CAND) return;
+  prefill();
+  const root = document.getElementById("root");
+  root.innerHTML =
+    `<div class="sect">1 · Negatives — typed swaps (${CAND.negatives_swap.length}) — pay particular attention to hs003</div>` +
+    CAND.negatives_swap.map(swapCard).join("") +
+    `<div class="sect">2 · Negatives — corpus gaps (${CAND.negatives_gap.length})</div>` +
+    CAND.negatives_gap.map(gapCard).join("") +
+    `<div class="sect">3 · Positives (${CAND.positives.length})</div>` +
+    CAND.positives.map(posCard).join("");
+  updateProgress();
+}
+
+function updateProgress() {
+  const ids = allIds();
+  const d = {KEEP: 0, EDIT: 0, REJECT: 0, "": 0};
+  for (const id of ids) d[st(id).decision || ""]++;
+  const done = ids.length - d[""];
+  document.getElementById("progress").textContent =
+    `${done}/${ids.length} decided · KEEP ${d.KEEP} · EDIT ${d.EDIT} · REJECT ${d.REJECT}`;
+}
+
+function allIds() {
+  return [...CAND.negatives_swap, ...CAND.negatives_gap, ...CAND.positives].map(x => x.case_id);
+}
+
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.name && t.name.startsWith("dec_")) { st(t.dataset.id).decision = t.value; saveLS(); updateProgress(); }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.q) { st(t.dataset.q).question = t.value; saveLS(); }
+  if (t.dataset.facts) { st(t.dataset.facts).required_facts = t.value; saveLS(); }
+  if (t.dataset.anchors) { st(t.dataset.anchors).anchors = t.value; saveLS(); }
+  if (t.dataset.note) { st(t.dataset.note).note = t.value; saveLS(); }
+});
+
+document.getElementById("candFile").addEventListener("change", e => readFile(e.target, j => { CAND = j; render(); }));
+document.getElementById("swapFile").addEventListener("change", e => readFile(e.target, j => {
+  SWAPS = {}; for (const q of (j.questions || [])) SWAPS[q.case_id] = q; render();
+}));
+
+document.getElementById("export").addEventListener("click", () => {
+  if (!CAND) { alert("Load the candidates JSON first."); return; }
+  const missing = allIds().filter(id => !st(id).decision);
+  if (missing.length && !confirm(`${missing.length} case(s) undecided — export anyway?`)) return;
+  const undecidedRejects = allIds().filter(id => st(id).decision === "REJECT" && !st(id).note.trim());
+  if (undecidedRejects.length && !confirm(`${undecidedRejects.length} REJECT(s) without a note — export anyway?`)) return;
+  const payload = {
+    schema: "heldout_decisions_v1",
+    exported: new Date().toISOString(),
+    candidates_file: document.getElementById("candFile").files[0]?.name || null,
+    swap_questions_file: document.getElementById("swapFile").files[0]?.name || null,
+    n_cases: allIds().length,
+    decisions: {}
+  };
+  for (const id of allIds()) {
+    const s = st(id);
+    payload.decisions[id] = {
+      decision: s.decision, note: s.note,
+      question: s.question,
+      required_facts: s.required_facts ? s.required_facts.split("\n").map(x => x.trim()).filter(Boolean) : null,
+      anchors: s.anchors ? s.anchors.split("\n").map(x => x.trim()).filter(Boolean) : null
+    };
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 1)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "heldout_decisions.json";
+  a.click(); EXPORTED = true;
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  if (confirm("Delete all saved review state from this browser?")) { localStorage.removeItem(LS_KEY); STATE = {}; render(); }
+});
+
+window.addEventListener("beforeunload", e => {
+  if (CAND && !EXPORTED && allIds().some(id => st(id).decision)) { e.preventDefault(); e.returnValue = ""; }
+});
+</script>
+</body>
+</html>

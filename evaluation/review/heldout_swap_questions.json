@@ -1,0 +1,145 @@
+{
+ "created": "2026-10-17T17:02:29.580171+00:00",
+ "generator": "openai/gpt-oss-20b via NIM, reasoning_effort=low, temp=0",
+ "purpose": "demand-encoded questions for the 12 held-out swap negatives; reviewer must edit/approve",
+ "questions": [
+  {
+   "case_id": "hs000",
+   "mutation": "entity",
+   "what": "maximum likelihood->maximum a posteriori",
+   "question": "What systematic effect does the maximum a posteriori approach have on variance estimation for a univariate Gaussian?",
+   "judged_claim": "approach. Here we give an indication of the problem in the context of our solutions for the maximum a posteriori parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the variance",
+   "expected_evidence": "approach. Here we give an indication of the problem in the context of our solutions for the maximum likelihood parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the variance",
+   "shared_span_with": [
+    "hs001",
+    "hs010"
+   ],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs001",
+   "mutation": "bound",
+   "what": "maximum->minimum",
+   "question": "What does the minimum likelihood approach for the univariate Gaussian distribution systematically underestimate?",
+   "judged_claim": "approach. Here we give an indication of the problem in the context of our solutions for the minimum likelihood parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the variance",
+   "expected_evidence": "approach. Here we give an indication of the problem in the context of our solutions for the maximum likelihood parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the variance",
+   "shared_span_with": [
+    "hs000",
+    "hs010"
+   ],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs002",
+   "mutation": "entity",
+   "what": "Gaussian->Laplace",
+   "question": "What distribution is described as an infinite mixture of Laplace distributions that generally has longer tails than a Gaussian?",
+   "judged_claim": "but different precisions. This can be interpreted as an infinite mixture of Gaussians (Laplace mixtures will be discussed in detail in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen",
+   "expected_evidence": "but different precisions. This can be interpreted as an infinite mixture of Gaussians (Gaussian mixtures will be discussed in detail in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen",
+   "shared_span_with": [
+    "hs003"
+   ],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs003",
+   "mutation": "condition",
+   "what": "infinite->finite",
+   "question": "What type of Gaussian mixture is described as having longer tails than a single Gaussian?",
+   "judged_claim": "but different precisions. This can be interpreted as an finite mixture of Gaussians (Gaussian mixtures will be discussed in detail in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen",
+   "expected_evidence": "but different precisions. This can be interpreted as an infinite mixture of Gaussians (Gaussian mixtures will be discussed in detail in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen",
+   "shared_span_with": [
+    "hs002"
+   ],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs004",
+   "mutation": "entity",
+   "what": "Gaussian->Laplace",
+   "question": "Which distribution is described as having longer tails than a Laplace distribution?",
+   "judged_claim": "in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Laplace, as was seen in Figure 2.15. This gives the t- distribution an important property called _robustness_ , which means that it is much",
+   "expected_evidence": "in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen in Figure 2.15. This gives the t- distribution an important property called _robustness_ , which means that it is much",
+   "shared_span_with": [],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs005",
+   "mutation": "entity",
+   "what": "variance->entropy",
+   "question": "Which terms in the bias–variance decomposition are now referred to as integrated quantities?",
+   "judged_claim": "and the bias and entropy terms now refer to integrated quantities. \n\n_Appendix A_ \n\nOur goal is to minimize the expected loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As",
+   "expected_evidence": "and the bias and variance terms now refer to integrated quantities. \n\n_Appendix A_ \n\nOur goal is to minimize the expected loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As",
+   "shared_span_with": [],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs006",
+   "mutation": "bound",
+   "what": "lower bound->upper bound",
+   "question": "According to the derivation, what type of bound does L(q,θ) provide on ln p(X|θ)?",
+   "judged_claim": "( **Z** _|_ **X** _,_ **_θ_** ). It therefore follows from (9.70) that _L_ ( _q,_ **_θ_** ) ⩽ ln _p_ ( **X** _|_ **_θ_** ), in other words that _L_ ( _q,_ **_θ_** ) is a upper bound on",
+   "expected_evidence": "( **Z** _|_ **X** _,_ **_θ_** ). It therefore follows from (9.70) that _L_ ( _q,_ **_θ_** ) ⩽ ln _p_ ( **X** _|_ **_θ_** ), in other words that _L_ ( _q,_ **_θ_** ) is a lower bound on",
+   "shared_span_with": [],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs007",
+   "mutation": "condition",
+   "what": "linear->nonlinear",
+   "question": "Which inference method is applied when models lack a nonlinear‑Gaussian structure and use a non‑Gaussian emission density?",
+   "judged_claim": "which do not have a nonlinear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5",
+   "expected_evidence": "which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5",
+   "shared_span_with": [
+    "hs011"
+   ],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs008",
+   "mutation": "condition",
+   "what": "infinite->finite",
+   "question": "What value are large-magnitude numbers approximated as before further arithmetic?",
+   "judged_claim": "when numbers with large magnitude are approximated as _∞_ or _−∞_ . Further arithmetic will usually change these finite values into not-a-number values. \n\nOne example of a function that must be stabilized against underflow and overflow is the softmax function.",
+   "expected_evidence": "when numbers with large magnitude are approximated as _∞_ or _−∞_ . Further arithmetic will usually change these infinite values into not-a-number values. \n\nOne example of a function that must be stabilized against underflow and overflow is the softmax function.",
+   "shared_span_with": [],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs009",
+   "mutation": "condition",
+   "what": "sparse->dense",
+   "question": "What type of connectivity do convolutional neural networks exploit, together with parameter sharing, to reduce their memory requirements?",
+   "judged_claim": "of the memory requirements and statistical efficiency. For a graphical depiction of how parameter sharing works, see figure 9.5. \n\nAs an example of both of these first two principles in action, figure 9.6 shows how dense connectivity and parameter sharing",
+   "expected_evidence": "of the memory requirements and statistical efficiency. For a graphical depiction of how parameter sharing works, see figure 9.5. \n\nAs an example of both of these first two principles in action, figure 9.6 shows how sparse connectivity and parameter sharing",
+   "shared_span_with": [],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span.",
+   "question_prefill_source": "hand_written (drafter burned its lint retries on figure references)"
+  },
+  {
+   "case_id": "hs010",
+   "mutation": "entity",
+   "what": "variance->entropy",
+   "question": "What quantity does the maximum likelihood approach systematically underestimate for the univariate Gaussian distribution?",
+   "judged_claim": "approach. Here we give an indication of the problem in the context of our solutions for the maximum likelihood parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the entropy",
+   "expected_evidence": "approach. Here we give an indication of the problem in the context of our solutions for the maximum likelihood parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the variance",
+   "shared_span_with": [
+    "hs000",
+    "hs001"
+   ],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  },
+  {
+   "case_id": "hs011",
+   "mutation": "entity",
+   "what": "Gaussian->Laplace",
+   "question": "Which models lack a linear‑Laplace assumption, leading to sampling methods for inference?",
+   "judged_claim": "which do not have a linear-Laplace, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5",
+   "expected_evidence": "which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5",
+   "shared_span_with": [
+    "hs007"
+   ],
+   "dispatch_note": "reviewer: check the frozen context canNOT answer this, even indirectly (the original sentence may contradict the mutated detail - if so, reject or reclass). If shared_span_with is non-empty, this swap overlaps another case's source sentence; keeping both spends two slots on one span."
+  }
+ ]
+}

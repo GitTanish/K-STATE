@@ -78,6 +78,17 @@ def apply_decisions(
     for decision in decisions:
         qid = decision["case_id"]
         question = by_id[qid]
+        if "set" in decision:
+            # Declarative overlay (2026-10-12). The hand-applied corrections - R3's
+            # g055/g077 rewrites, the g059 Option A adjudication, the g065-f03 reword -
+            # were previously applied by bespoke scripts that the replay could not
+            # reproduce, so verify_dataset_pipeline.py reported them as unexplained
+            # drift. They are now recorded as data and applied here.
+            for key, value in decision["set"].items():
+                question[key] = value
+            question["adjudication_note"] = decision["decision"]
+            applied.append(qid)
+            continue
         apply_fact_anchors(question, decision, chunks, mapping)
         if qid == "g069":
             question["reference_answer"] = "The DAE draws a corrupted input x-tilde from C(x~|x) and trains to predict the original uncorrupted x."

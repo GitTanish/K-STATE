@@ -11,7 +11,6 @@ books/book2.pdf
 books/book3.pdf
 UserInterface/
 UserInterface/k_state_lab.html
-config.py
 metrics/
 /img/*
 # Generated indexes
@@ -64,3 +63,51 @@ evaluation/results/_*.log
 
 # Large generated design doc, not source of truth. Kept locally only.
 WORKFLOW_MAP.md
+
+# --- generated evaluation artifacts ----------------------------------------
+# Supersedes the "targeted patterns, NOT a blanket rule" policy above: the
+# directory had accumulated ~260 result JSONs and every run adds more. Result
+# JSONs are machine output, reproducible from the suite scripts; the *written*
+# findings live in evaluation/results/*.md and EVALUATION.md, which stay tracked.
+# Hand-authored probe sets stay tracked too - they are source data, not output.
+# `**/` not `*/`: gitignore `*` does not cross a directory separator, so the plain
+# `*/` form silently missed every subdirectory tree (_ctx_mode/, _repeat/, ...)
+# which is where the multi-megabyte artifacts actually live.
+evaluation/results/**/*.json
+evaluation/results/**/*.npz
+evaluation/results/**/*.log.err
+evaluation/results/**/*.calls.jsonl
+!evaluation/results/unanswerable_probes_*.json
+!evaluation/results/probe_absence_manual.json
+
+# Dataset rollback snapshots from the anchor-fix pass
+evaluation/datasets/*.bak
+# Index variant whose suffix the *.pkl rule does not match
+chunks.pkl.pre_pagebase
+
+# Tool caches
+.cache/
+.opencode/
+
+# --- project documentation, kept local -------------------------------------
+# Workflow: experiment on `test`, promote only what works to `main`. The long-form
+# record (EVALUATION, PROBLEM_LOG, decision log, audit reports, per-experiment
+# write-ups under evaluation/) is working material, not a deliverable, so it stays
+# out of the pushed tree. README.md is the exception - it is the project's front door.
+*.md
+!**/README.md
+
+# Extracted textbook text cache (derived from books/*.pdf, rebuilt by source_search.py --build)
+books/source_pages.json
+
+# --- working-tree hygiene (2026-10-18) --------------------------------------
+# Timestamped rollback snapshots (*.bak_g059, *.bak_phase4, ...) - the plain
+# *.bak rule only ever matched a bare ".bak" suffix.
+*.bak_*
+# opencode "understand" tool scratch (intermediate/, tmp/)
+.ua/
+# Raw per-arm rows from live gate runs: machine output like the other results
+# JSONs (the main run artifact already matches evaluation/results/**/*.json);
+# the written findings live in EVALUATION.md.
+evaluation/results/*.cases.jsonl
+evaluation/results/*.smoke.jsonl

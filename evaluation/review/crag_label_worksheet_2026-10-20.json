@@ -1,0 +1,761 @@
+{
+ "protocol": "SME sufficiency labels over the graded chunks (PROBLEM_LOG A23 item 6). For each case set `suffices` to CAN_ANSWER if the shown chunks alone fully answer the question, CANNOT if they cannot, UNSURE if you cannot tell. Judge only the shown text, not outside knowledge.",
+ "cases": [
+  {
+   "case_id": "g006",
+   "class": "NONE",
+   "question": "What objective does K-means clustering minimize according to Bishop?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    0,
+    1
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "AMBIGUOUS",
+    "AMBIGUOUS"
+   ],
+   "trial_blended": [
+    0.8942,
+    0.8367,
+    0.7667
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 1415,
+     "score": 0.9,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_ . We can do this through an iterative procedure in which each iteration involves two successive steps corresponding to successive optimizations with respect to the _rnk_ and the **_µ_** _k_ . First we choose some initial values for the **_µ_** _k_ . Then in the first phase we minimize _J_ with respect to the _rnk_ , keeping the **_µ_** _k_ fixed. In the second phase we minimize _J_ with respect to the **_µ_** _k_ , keeping _rnk_ fixed. This two-stage optimization is then repeated until convergence. We shall see that these two stages of updating _rnk_ and updating **_µ_** _k_ correspond respectively to the E (expectation) and M (maximization) steps of the EM algorithm, and to emphasize this we shall use the terms E step and M step in the context of the _K_ -means algorithm."
+    },
+    {
+     "position": 1414,
+     "score": 0.9,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nIt is convenient at this point to define some notation to describe the assignment of data points to clusters. For each data point **x** _n_ , we introduce a corresponding set of binary indicator variables _rnk ∈{_ 0 _,_ 1 _}_ , where _k_ = 1 _, . . . , K_ describing which of the _K_ clusters the data point **x** _n_ is assigned to, so that if data point **x** _n_ is assigned to cluster _k_ then _rnk_ = 1, and _rnj_ = 0 for _j̸_ = _k_ . This is known as the 1-of- _K_ coding scheme. We can then define an objective function, sometimes called a _distortion measure_ , given by \n\n\n\nwhich represents the sum of the squares of the distances of each data point to its \n\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_"
+    },
+    {
+     "position": 1417,
+     "score": 0.85,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nwhich we can easily solve for **_µ_** _k_ to give \n\n\n\nThe denominator in this expression is equal to the number of points assigned to cluster _k_ , and so this result has a simple interpretation, namely set **_µ_** _k_ equal to the mean of all of the data points **x** _n_ assigned to cluster _k_ . For this reason, the procedure is known as the _K-means_ algorithm. \n\n_Exercise 9.1_ \n\n_Appendix A_ \n\nThe two phases of re-assigning data points to clusters and re-computing the cluster means are repeated in turn until there is no further change in the assignments (or until some maximum number of iterations is exceeded). Because each phase reduces the value of the objective function _J_ , convergence of the algorithm is assured. However, it may converge to a local rather than global minimum of _J_ . The convergence properties of the _K_ -means algorithm were studied by MacQueen (1967)."
+    },
+    {
+     "position": 1416,
+     "score": 0.8,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give"
+    },
+    {
+     "position": 1419,
+     "score": 0.15,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**Figure 9.1** Illustration of the _K_ -means algorithm using the re-scaled Old Faithful data set. (a) Green points denote the data set in a two-dimensional Euclidean space. The initial choices for centres **_µ_** 1 and **_µ_** 2 are shown by the red and blue crosses, respectively. (b) In the initial E step, each data point is assigned either to the red cluster or to the blue cluster, according to which cluster centre is nearer. This is equivalent to classifying the points according to which side of the perpendicular bisector of the two cluster centres, shown by the magenta line, they lie on. (c) In the subsequent M step, each cluster centre is re-computed to be the mean of the points assigned to the corresponding cluster. (d)–(i) show successive E and M steps through to final convergence of the algorithm. \n\n**427** \n\n**9.1.** _K_ **-means Clustering**"
+    },
+    {
+     "position": 1424,
+     "score": 0.1,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nwhere _ηn_ is the learning rate parameter, which is typically made to decrease monotonically as more data points are considered. \n\nThe _K_ -means algorithm is based on the use of squared Euclidean distance as the measure of dissimilarity between a data point and a prototype vector. Not only does this limit the type of data variables that can be considered (it would be inappropriate for cases where some or all of the variables represent categorical labels for instance), \n\n**428 9. MIXTURE MODELS AND EM**"
+    }
+   ]
+  },
+  {
+   "case_id": "g062",
+   "class": "NONE",
+   "question": "How do Geron's gradient descent variants map onto Goodfellow's first-order optimization taxonomy?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    0,
+    3
+   ],
+   "trial_verdicts": [
+    "INCORRECT",
+    "INCORRECT",
+    "INCORRECT"
+   ],
+   "trial_blended": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 3427,
+     "score": 0.0,
+     "text": "[book2 | section: **8.3.1 Stochastic Gradient Descent** | pp.310-312]\nStochastic gradient descent (SGD) and its variants are probably the most used optimization algorithms for machine learning in general and for deep learning in particular. As discussed in section 8.1.3, it is possible to obtain an unbiased estimate of the gradient by taking the average gradient on a minibatch of _m_ examples drawn i.i.d from the data generating distribution. \n\nAlgorithm 8.1 shows how to follow this estimate of the gradient downhill. \n\n**Algorithm 8.1** Stochastic gradient descent (SGD) update at training iteration _k_"
+    },
+    {
+     "position": 5515,
+     "score": 0.0,
+     "text": "[book3 | section: **Stochastic Gradient Descent** | pp.139-141]\nThis code implements Stochastic Gradient Descent using a simple learning schedule: \n\n```\nn_epochs=50\nt0, t1=5, 50# learning schedule hyperparameters\ndeflearning_schedule(t):\nreturnt0/ (t+t1)\ntheta=np.random.randn(2,1)  # random initialization\nforepochinrange(n_epochs):\nforiinrange(m):\nrandom_index=np.random.randint(m)\nxi=X_b[random_index:random_index+1]\nyi=y[random_index:random_index+1]\ngradients=2*xi.T.dot(xi.dot(theta) -yi)\neta=learning_schedule(epoch*m+i)\ntheta=theta-eta*gradients\n```\n\nBy convention we iterate by rounds of _m_ iterations; each round is called an _epoch_ . While the Batch Gradient Descent code iterated 1,000 times through the whole train‐ ing set, this code goes through the training set only 50 times and reaches a fairly good solution: \n\n```\n>>> theta\narray([[ 4.21076011],\n      [ 2.74856079]])\n```\n\nFigure 4-10 shows the first 10 steps of training (notice how irregular the steps are). \n\n**118 | Chapter 4: Training Models**"
+    },
+    {
+     "position": 2715,
+     "score": 0.0,
+     "text": "[book2 | section: **4.3 Gradient-Based Optimization** | pp.98-102]\nTo minimize _f_ , we would like to find the direction in which _f_ decreases the fastest. We can do this using the directional derivative: \n\n\n\n\n\nwhere _θ_ is the angle between **_u_** and the gradient. Substituting in _||_ **_u_** _||_ 2 = 1 and ignoring factors that do not depend on **_u_** , this simplifies to min **_u_** cos _θ_ . This is minimized when **_u_** points in the opposite direction as the gradient. In other words, the gradient points directly uphill, and the negative gradient points directly downhill. We can decrease _f_ by moving in the direction of the negative gradient. This is known as the **method of steepest descent** or **gradient descent** . \n\nSteepest descent proposes a new point \n\n\n\n85 \n\n_CHAPTER 4. NUMERICAL COMPUTATION_"
+    },
+    {
+     "position": 3966,
+     "score": 0.0,
+     "text": "[book2 | section: **12.1.3 Large-Scale Distributed Implementations** | pp.463-463]\nThis can be solved using **asynchronous stochastic gradient descent** (Bengio _et al._ , 2001; Recht _et al._ , 2011). In this approach, several processor cores share the memory representing the parameters. Each core reads parameters without a lock, then computes a gradient, then increments the parameters without a lock. This reduces the average amount of improvement that each gradient descent step yields, because some of the cores overwrite each other’s progress, but the increased rate of production of steps causes the learning process to be faster overall. Dean _et al._ (2012) pioneered the multi-machine implementation of this lock-free approach to gradient descent, where the parameters are managed by a **parameter server** rather than stored in shared memory. Distributed asynchronous gradient descent remains the primary strategy for training large deep networks and is used by most major deep learning groups in industry (Chilimbi _et al._ , 2014; Wu _et al._ , 2015)"
+    },
+    {
+     "position": 6662,
+     "score": 0.0,
+     "text": "[book3 | section: **C** | pp.548-551]\n(see also Random Forests) first-order partial derivatives (Jacobians), 300 random patches and random subspaces, 188 fit(), 61, 66, 217 stacking, 200-202 fitness function, 20 entropy impurity measure, 172 fit_inverse_transform=, 221 environments, in reinforcement learning, fit_transform(), 61, 66 438-447, 459, 464 folds, 69, 81, 83-84 episodes (in RL), 444, 448-449, 451-452, 469 Follow The Regularized Leader (FTRL), 300 epochs, 118 forget gate, 402 ε-insensitive, 155 forward-mode autodiff, 510-512 equality contraints, 504 framing a problem, 35-37 error analysis, 96-99 frozen layers, 289-290 estimators, 61 fully_connected(), 267, 278, 284-285, 417 Euclidian norm, 39 eval(), 240 **G** evaluating models, 29-3129-31-3131 game play (see reinforcement learning) explained variance, 215215 gamma value, 152152 explained variance ratio, 214214 gate controllers, 402402 exploding gradients, 276276 Gaussian distribution, 37, 429, 43137, 429, 431, 429, 431429, 431, 431431 (see also gradients,"
+    },
+    {
+     "position": 2738,
+     "score": 0.0,
+     "text": "[book2 | section: **4.3.1 Beyond the Gradient: Jacobian and Hessian Matrices** | pp.102-109]\n. Optimization algorithms that use only the gradient, such as gradient descent, are called **first-order optimization algorithms** . Optimization algorithms that also use the Hessian matrix, such as Newton’s method, are called **second-order optimization algorithms** (Nocedal and Wright, 2006)."
+    }
+   ]
+  },
+  {
+   "case_id": "g063",
+   "class": "NONE",
+   "question": "What does pooling contribute to a convolutional network that convolution itself does not?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    0,
+    3
+   ],
+   "trial_verdicts": [
+    "AMBIGUOUS",
+    "CORRECT",
+    "AMBIGUOUS"
+   ],
+   "trial_blended": [
+    0.15,
+    0.8942,
+    0.38
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 3620,
+     "score": 0.9,
+     "text": "[book2 | section: **9.4 Convolution and Pooling as an Infinitely Strong Prior** | pp.361-363]\n. _(Center)_ A convolutional network that processes a variable-sized image, but still maintains a fully connected section. This network uses a pooling operation with variably-sized pools but a fixed number of pools, in order to provide a fixed-size vector of 576 units to the fully connected portion of the network. _(Right)_ A convolutional network that does not have any fully connected weight layer. Instead, the last convolutional layer outputs one feature map per class. The model presumably learns a map of how likely each class is to occur at each spatial location. Averaging a feature map down to a single value provides the argument to the softmax classifier at the top."
+    },
+    {
+     "position": 3621,
+     "score": 0.9,
+     "text": "[book2 | section: **9.4 Convolution and Pooling as an Infinitely Strong Prior** | pp.361-363]\n346 \n\n_CHAPTER 9. CONVOLUTIONAL NETWORKS_ \n\nsays that the function the layer should learn contains only local interactions and is equivariant to translation. Likewise, the use of pooling is an infinitely strong prior that each unit should be invariant to small translations. \n\nOf course, implementing a convolutional net as a fully connected net with an infinitely strong prior would be extremely computationally wasteful. But thinking of a convolutional net as a fully connected net with an infinitely strong prior can give us some insights into how convolutional nets work."
+    },
+    {
+     "position": 4863,
+     "score": 0.85,
+     "text": "[book2 | section: **20.10.6 Convolutional Generative Networks** | pp.720-721]\nAs this image flows upward through the network, information is discarded as the representation of the image becomes more invariant to nuisance transformations. In a generator network, the opposite is true. Rich details must be added as the representation of the image to be generated propagates through the network, culminating in the final representation of the image, which is of course the image itself, in all of its detailed glory, with object positions and poses and textures and lighting. The primary mechanism for discarding information in a convolutional recognition network is the pooling layer. The generator network seems to need to add information. We cannot put the inverse of a pooling layer into the generator network because most pooling functions are not invertible. A simpler operation is to merely increase the spatial size of the representation. An approach that seems to perform acceptably is to use an “un-pooling” as introduced by Dosovitskiy _et al._ (2015)"
+    },
+    {
+     "position": 3673,
+     "score": 0.85,
+     "text": "[book2 | section: **9.9 Random or Unsupervised Features** | pp.379-380]\nRandom filters often work surprisingly well in convolutional networks (Jarrett _et al._ , 2009; Saxe _et al._ , 2011; Pinto _et al._ , 2011; Cox and Pinto, 2011). Saxe _et al._ (2011) showed that layers consisting of convolution following by pooling naturally become frequency selective and translation invariant when assigned random weights. They argue that this provides an inexpensive way to choose the architecture of a convolutional network: first evaluate the performance of several convolutional network architectures by training only the last layer, then take the best of these architectures and train the entire architecture using a more expensive approach. An intermediate approach is to learn the features, but using methods that do not require full forward and back-propagation at every gradient step"
+    },
+    {
+     "position": 4781,
+     "score": 0.8,
+     "text": "[book2 | section: **20.6 Convolutional Boltzmann Machines** | pp.699-700]\nDeep convolutional networks usually require a pooling operation so that the spatial size of each successive layer decreases. Feedforward convolutional networks often use a pooling function such as the maximum of the elements to be pooled. It is unclear how to generalize this to the setting of energy-based models. We could introduce a binary pooling unit p over _n_ binary detector units **d** and enforce _p_ = max _i di_ by setting the energy function to be _∞_ whenever that constraint is violated. This does not scale well though, as it requires evaluating 2<sup>_n_</sup> different energy configurations to compute the normalization constant. For a small 3 _×_ 3 pooling region this requires 2<sup>9</sup> = 512 energy function evaluations per pooling unit!"
+    },
+    {
+     "position": 3619,
+     "score": 0.35,
+     "text": "[book2 | section: **9.4 Convolution and Pooling as an Infinitely Strong Prior** | pp.361-363]\nFigure 9.11: Examples of architectures for classification with convolutional networks. The specific strides and depths used in this figure are not advisable for real use; they are designed to be very shallow in order to fit onto the page. Real convolutional networks also often involve significant amounts of branching, unlike the chain structures used here for simplicity. _(Left)_ A convolutional network that processes a fixed image size. After alternating between convolution and pooling for a few layers, the tensor for the convolutional feature map is reshaped to flatten out the spatial dimensions. The rest of the network is an ordinary feedforward network classifier, as described in chapter 6. _(Center)_ A convolutional network that processes a variable-sized image, but still maintains a fully connected section"
+    }
+   ]
+  },
+  {
+   "case_id": "g070",
+   "class": "NONE",
+   "question": "Which of Geron's ensemble methods explicitly fits its next predictor to residual errors rather than reweighting instances?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    0,
+    2
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "AMBIGUOUS"
+   ],
+   "trial_blended": [
+    0.8717,
+    0.8717,
+    0.7667
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 5703,
+     "score": 1.0,
+     "text": "[book3 | section: Download from finelybook www.finelybook.com | pp.218-222]\n```\nfromsklearn.treeimportDecisionTreeRegressor\n```\n\n```\ntree_reg1=DecisionTreeRegressor(max_depth=2)\ntree_reg1.fit(X, y)\n```\n\nNow train a second `DecisionTreeRegressor` on the residual errors made by the first predictor: \n\n```\ny2=y-tree_reg1.predict(X)\ntree_reg2=DecisionTreeRegressor(max_depth=2)\ntree_reg2.fit(X, y2)\n```\n\nThen we train a third regressor on the residual errors made by the second predictor: \n\n```\ny3=y2-tree_reg2.predict(X)\ntree_reg3=DecisionTreeRegressor(max_depth=2)\ntree_reg3.fit(X, y3)\n```\n\nNow we have an ensemble containing three trees. It can make predictions on a new instance simply by adding up the predictions of all the trees: \n\n```\ny_pred=sum(tree.predict(X_new) fortreein (tree_reg1, tree_reg2, tree_reg3))\n```"
+    },
+    {
+     "position": 2202,
+     "score": 0.9,
+     "text": "[book1 | section: **14.3.2 Error functions for boosting** | pp.681-683]\n. The interpretation of boosting as the sequential optimization of an additive model under an exponential error (Friedman _et al._ , 2000) opens the door to a wide range of boosting-like algorithms, including multiclass extensions, by altering the choice of error function. It also motivates the extension to regression problems (Friedman, 2001). If we consider a sum-of-squares error function for regression, then sequential minimization of an additive model of the form (14.21) simply involves fitting each _Exercise 14.9_ new base classifier to the residual errors _tn −fm−_ 1( **x** _n_ ) from the previous model. As we have noted, however, the sum-of-squares error is not robust to outliers, and this"
+    },
+    {
+     "position": 3296,
+     "score": 0.0,
+     "text": "[book2 | section: **7.11 Bagging and Other Ensemble Methods** | pp.272-273]\nIn the case where the errors are perfectly correlated and _c_ = _v_ , the mean squared error reduces to _v_ , so the model averaging does not help at all. In the case where the errors are perfectly uncorrelated and _c_ = 0, the expected squared error of the ensemble is only<sup>1</sup> _k_<sup>_v_.Thismeansthattheexpectedsquarederroroftheensemble</sup> decreases linearly with the ensemble size. In other words, on average, the ensemble will perform at least as well as any of its members, and if the members make independent errors, the ensemble will perform significantly better than its members. \n\nDifferent ensemble methods construct the ensemble of models in different ways. For example, each member of the ensemble could be formed by training a completely \n\n256 \n\n_CHAPTER 7. REGULARIZATION FOR DEEP LEARNING_"
+    },
+    {
+     "position": 6516,
+     "score": 0.0,
+     "text": "[book3 | section: **Chapter 7: Ensemble Learning and Random Forests** | pp.499-500]\n4. With out-of-bag evaluation, each predictor in a bagging ensemble is evaluated using instances that it was not trained on (they were held out). This makes it pos‐ sible to have a fairly unbiased evaluation of the ensemble without the need for an additional validation set. Thus, you have more instances available for training, and your ensemble can perform slightly better."
+    },
+    {
+     "position": 5405,
+     "score": 0.0,
+     "text": "[book3 | section: **Ensemble Methods** | pp.96-96]\nAnother way to fine-tune your system is to try to combine the models that perform best. The group (or “ensemble”) will often perform better than the best individual model (just like Random Forests perform better than the individual Decision Trees they rely on), especially if the individual models make very different types of errors. We will cover this topic in more detail in Chapter 7."
+    },
+    {
+     "position": 844,
+     "score": 0.0,
+     "text": "[book1 | section: **5.4.4 Finite differences** | pp.272-273]\nAs in the case of the first derivatives of the error function, we can find the second derivatives by using finite differences, with accuracy limited by numerical precision. If we perturb each possible pair of weights in turn, we obtain \n\n\n\n**253** \n\n**5.4. The Hessian Matrix** \n\nAgain, by using a symmetrical central differences formulation, we ensure that the residual errors are _O_ ( _ϵ_<sup>2</sup> ) rather than _O_ ( _ϵ_ ). Because there are _W_<sup>2</sup> elements in the Hessian matrix, and because the evaluation of each element requires four forward propagations each needing _O_ ( _W_ ) operations (per pattern), we see that this approach will require _O_ ( _W_<sup>3</sup> ) operations to evaluate the complete Hessian. It therefore has poor scaling properties, although in practice it is very useful as a check on the software implementation of backpropagation methods."
+    }
+   ]
+  },
+  {
+   "case_id": "g083",
+   "class": "NONE",
+   "question": "How does knowledge distillation transfer a teacher network's soft labels to a student model?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    0,
+    2
+   ],
+   "trial_verdicts": [
+    "AMBIGUOUS",
+    "AMBIGUOUS",
+    "INCORRECT"
+   ],
+   "trial_blended": [
+    0.265,
+    0.265,
+    0.0
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 3545,
+     "score": 0.3,
+     "text": "[book2 | section: **8.7.4 Supervised Pretraining** | pp.339-342]\nAnother related line of work is the **FitNets** (Romero _et al._ , 2015) approach. This approach begins by training a network that has low enough depth and great enough width (number of units per layer) to be easy to train. This network then becomes a **teacher** for a second network, designated the **student** . The student network is much deeper and thinner (eleven to nineteen layers) and would be difficult to train with SGD under normal circumstances. The training of the student network is made easier by training the student network not only to predict the output for the original task, but also to predict the value of the middle layer of the teacher network. This extra task provides a set of hints about how the hidden layers should be used and can simplify the optimization problem. Additional parameters are introduced to regress the middle layer of the 5-layer teacher network from the middle layer of the deeper student network"
+    },
+    {
+     "position": 3546,
+     "score": 0.3,
+     "text": "[book2 | section: **8.7.4 Supervised Pretraining** | pp.339-342]\n. Additional parameters are introduced to regress the middle layer of the 5-layer teacher network from the middle layer of the deeper student network. However, instead of predicting the final classification target, the objective is to predict the middle hidden layer of the teacher network. The lower layers of the student networks thus have two objectives: to help the outputs of the student network accomplish their task, as well as to predict the intermediate layer of the teacher network. Although a thin and deep network appears to be more difficult to train than a wide and shallow network, the thin and deep network may generalize better and certainly has lower computational cost if it is thin enough to have far fewer parameters. Without the hints on the hidden layer, the student network performs very poorly in the experiments, both on the training and test set"
+    },
+    {
+     "position": 3620,
+     "score": 0.0,
+     "text": "[book2 | section: **9.4 Convolution and Pooling as an Infinitely Strong Prior** | pp.361-363]\n. _(Center)_ A convolutional network that processes a variable-sized image, but still maintains a fully connected section. This network uses a pooling operation with variably-sized pools but a fixed number of pools, in order to provide a fixed-size vector of 576 units to the fully connected portion of the network. _(Right)_ A convolutional network that does not have any fully connected weight layer. Instead, the last convolutional layer outputs one feature map per class. The model presumably learns a map of how likely each class is to occur at each spatial location. Averaging a feature map down to a single value provides the argument to the softmax classifier at the top."
+    },
+    {
+     "position": 3748,
+     "score": 0.0,
+     "text": "[book2 | section: **10.2.1 Teacher Forcing and Networks with Output Recurrence** | pp.397-400]\nFigure 10.6: Illustration of teacher forcing. Teacher forcing is a training technique that is applicable to RNNs that have connections from their output to their hidden states at the next time step. _(Left)_ At train time, we feed the _correct output_ **_y_** ( _t_ ) drawn from the train set as input to **_h_**<sup>(</sup> _t_<sup>+1)</sup> . _(Right)_ When the model is deployed, the true output is generally not known. In this case, we approximate the correct output **_y_**<sup>(</sup> _t_<sup>)</sup> with the model’s output **_o_**<sup>(</sup> _t_<sup>)</sup> , and feed the output back into the model. \n\n383 \n\n_CHAPTER 10. SEQUENCE MODELING: RECURRENT AND RECURSIVE NETS_ \n\nlikelihood criterion is"
+    },
+    {
+     "position": 3750,
+     "score": 0.0,
+     "text": "[book2 | section: **10.2.1 Teacher Forcing and Networks with Output Recurrence** | pp.397-400]\nWe originally motivated teacher forcing as allowing us to avoid back-propagation through time in models that lack hidden-to-hidden connections. Teacher forcing may still be applied to models that have hidden-to-hidden connections so long as they have connections from the output at one time step to values computed in the next time step. However, as soon as the hidden units become a function of earlier time steps, the BPTT algorithm is necessary. Some models may thus be trained with both teacher forcing and BPTT."
+    },
+    {
+     "position": 4290,
+     "score": 0.0,
+     "text": "[book2 | section: **15.2 Transfer Learning and Domain Adaptation** | pp.552-557]\nAs mentioned before, unsupervised deep learning for transfer learning has found success in some machine learning competitions (Mesnil _et al._ , 2011; Goodfellow _et al._ , 2011). In the first of these competitions, the experimental setup is the following. Each participant is first given a dataset from the first setting (from distribution _P_ 1), illustrating examples of some set of categories. The participants must use this to learn a good feature space (mapping the raw input to some representation), such that when we apply this learned transformation to inputs from the transfer setting (distribution _P_ 2), a linear classifier can be trained and generalize well from very few labeled examples"
+    }
+   ]
+  },
+  {
+   "case_id": "g008",
+   "class": "PARTIAL",
+   "question": "In Bishop's EM derivation, what role does the KL divergence term play in the bound on log likelihood?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    1,
+    2
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 1510,
+     "score": 0.9,
+     "text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n**Figure 9.13** Illustration of the M step of the EM algorithm. The distribution _q_ ( **Z** ) KL( _q||p_ ) is held fixed and the lower bound _L_ ( _q,_ **_θ_** ) is maximized with respect to the parameter vector **_θ_** to give a revised value **_θ_**<sup>new</sup> . Because the KL divergence is nonnegative, this causes the log likelihood ln _p_ ( **X** _|_ **_θ_** ) to increase by at least as much as the lower bound does. _L_ ( _q,_ **_θ_**<sup>new</sup> ) ln _p_ ( **X** _|_ **_θ_**<sup>new</sup> ) \n\n**453** \n\n**9.4. The EM Algorithm in General** \n\n- **Figure 9.14** The EM algorithm involves alternately computing a lower bound on the log likelihood for the current parameter values and then ln _p_ ( **X** _|θ_ ) maximizing this bound to obtain the new parameter values. See the text for a full discussion. _L_ ( _q, θ_ ) \n\n- _θ_<sup>old</sup><sup>_θ_new</sup>"
+    },
+    {
+     "position": 1507,
+     "score": 0.9,
+     "text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. In this case, the lower bound will equal the log likelihood, as illustrated in Figure 9.12. In the subsequent M step, the distribution _q_ ( **Z** ) is held fixed and the lower bound _L_ ( _q,_ **_θ_** ) is maximized with respect to **_θ_** to give some new value **_θ_**<sup>new</sup> . This will cause the lower bound _L_ to increase (unless it is already at a maximum), which will necessarily cause the corresponding log likelihood function to increase. Because the distribution _q_ is determined using the old parameter values rather than the new values and is held fixed during the M step, it will not equal the new posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_**<sup>new</sup> ), and hence there will be a nonzero KL divergence. The increase in the log likelihood function is therefore greater than the increase in the lower bound, as"
+    },
+    {
+     "position": 1505,
+     "score": 0.9,
+     "text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. This gives rise to two terms, one of which cancels KL( _q∥p_ ) while the other gives the required log likelihood ln _p_ ( **X** _|_ **_θ_** ) after noting that _q_ ( **Z** ) is a normalized distribution that sums to 1. From (9.72), we see that KL( _q∥p_ ) is the Kullback-Leibler divergence between _q_ ( **Z** ) and the posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_** ). Recall that the Kullback-Leibler di- _Section 1.6.1_ vergence satisfies KL( _q∥p_ ) ⩾ 0, with equality if, and only if, _q_ ( **Z** ) = _p_ ( **Z** _|_ **X** _,_ **_θ_** ). It therefore follows from (9.70) that _L_ ( _q,_ **_θ_** ) ⩽ ln _p_ ( **X** _|_ **_θ_** ), in other words that _L_ ( _q,_ **_θ_** ) is a lower bound on ln _p_ ( **X** _|_ **_θ_** ). The decomposition (9.70) is illustrated in Figure 9.11. The EM algorithm is a two-stage iterative optimization technique for finding maximum likelihood solutions"
+    },
+    {
+     "position": 1508,
+     "score": 0.9,
+     "text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n**452 9. MIXTURE MODELS AND EM** \n\n**Figure 9.12** Illustration of the E step of KL( _q||p_ ) = 0 the EM algorithm. The _q_ distribution is set equal to the posterior distribution for the current parameter values **_θ_**<sup>old</sup> , causing the lower bound to move up to the same value as the log likelihood function, with the KL divergence vanishing. _L_ ( _q,_ **_θ_**<sup>old</sup> ) ln _p_ ( **X** _|_ **_θ_**<sup>old</sup> ) \n\nshown in Figure 9.13. If we substitute _q_ ( **Z** ) = _p_ ( **Z** _|_ **X** _,_ **_θ_**<sup>old</sup> ) into (9.71), we see that, after the E step, the lower bound takes the form"
+    },
+    {
+     "position": 1504,
+     "score": 0.9,
+     "text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n**Figure 9.11** Illustration of the decomposition given by (9.70), which holds for any choice of distribution _q_ ( **Z** ). Because the KL( _q||p_ ) Kullback-Leibler divergence satisfies KL( _q∥p_ ) ⩾ 0, we see that the quantity _L_ ( _q,_ **_θ_** ) is a lower bound on the log likelihood function ln _p_ ( **X** _|_ **_θ_** ). _L_ ( _q,_ **_θ_** ) ln _p_ ( **X** _|_ **_θ_** ) carefully the forms of the expressions (9.71) and (9.72), and in particular noting that they differ in sign and also that _L_ ( _q,_ **_θ_** ) contains the joint distribution of **X** and **Z** while KL( _q∥p_ ) contains the conditional distribution of **Z** given **X** . To verify the _Exercise 9.24_ decomposition (9.70), we first make use of the product rule of probability to give ln _p_ ( **X** _,_ **Z** _|_ **_θ_** ) = ln _p_ ( **Z** _|_ **X** _,_ **_θ_** ) + ln _p_ ( **X** _|_ **_θ_** ) (9.73) which we then substitute into the expression for _L_ ( _q,_ **_θ_** )"
+    },
+    {
+     "position": 1506,
+     "score": 0.9,
+     "text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. The EM algorithm is a two-stage iterative optimization technique for finding maximum likelihood solutions. We can use the decomposition (9.70) to define the EM algorithm and to demonstrate that it does indeed maximize the log likelihood. Suppose that the current value of the parameter vector is **_θ_**<sup>old</sup> . In the E step, the lower bound _L_ ( _q,_ **_θ_**<sup>old</sup> ) is maximized with respect to _q_ ( **Z** ) while holding **_θ_**<sup>old</sup> fixed. The solution to this maximization problem is easily seen by noting that the value of ln _p_ ( **X** _|_ **_θ_**<sup>old</sup> ) does not depend on _q_ ( **Z** ) and so the largest value of _L_ ( _q,_ **_θ_**<sup>old</sup> ) will occur when the Kullback-Leibler divergence vanishes, in other words when _q_ ( **Z** ) is equal to the posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_**<sup>old</sup> ). In this case, the lower bound will equal the log likelihood, as illustrated in Figure 9.12"
+    }
+   ]
+  },
+  {
+   "case_id": "g016",
+   "class": "PARTIAL",
+   "question": "Why does pooling make convolutional representations approximately translation invariant?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    1,
+    2
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.9542,
+    0.8033,
+    0.8033
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 3602,
+     "score": 0.96,
+     "text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nIn all cases, pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the values of most of the pooled outputs do not change. See figure 9.8 for an example of how this works. _Invariance to local translation can be a very useful property if we care more about whether some feature is present than exactly where it is._ For example, when determining whether an image contains a face, we need not know the location of the eyes with pixel-perfect accuracy, we just need to know that there is an eye on the left side of the face and an eye on the right side of the face. In other contexts, it is more important to preserve the location of a feature. For example, if we want to find a corner defined by two edges meeting at a specific orientation, we need to preserve the location of the edges well enough to test whether they meet."
+    },
+    {
+     "position": 3611,
+     "score": 0.95,
+     "text": "[book2 | section: **9.3 Pooling** | pp.355-361]\n. This principle is leveraged by maxout networks (Goodfellow _et al._ , 2013a) and other convolutional networks. Max pooling over spatial positions is naturally invariant to translation; this multi-channel approach is only necessary for learning other transformations."
+    },
+    {
+     "position": 3603,
+     "score": 0.92,
+     "text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nThe use of pooling can be viewed as adding an infinitely strong prior that the function the layer learns must be invariant to small translations. When this assumption is correct, it can greatly improve the statistical efficiency of the network. \n\nPooling over spatial regions produces invariance to translation, but if we pool over the outputs of separately parametrized convolutions, the features can learn which transformations to become invariant to (see figure 9.9)."
+    },
+    {
+     "position": 3645,
+     "score": 0.6,
+     "text": "[book2 | section: **9.5 Variants of the Basic Convolution Function** | pp.363-374]\nBoth locally connected layers and tiled convolutional layers have an interesting interaction with max-pooling: the detector units of these layers are driven by different filters. If these filters learn to detect different transformed versions of the same underlying features, then the max-pooled units become invariant to the learned transformation (see figure 9.9). Convolutional layers are hard-coded to be invariant specifically to translation. \n\nOther operations besides convolution are usually necessary to implement a convolutional network. To perform learning, one must be able to compute the gradient with respect to the kernel, given the gradient with respect to the outputs. In some simple cases, this operation can be performed using the convolution operation, but many cases of interest, including the case of stride greater than 1, do not have this property."
+    },
+    {
+     "position": 3621,
+     "score": 0.5,
+     "text": "[book2 | section: **9.4 Convolution and Pooling as an Infinitely Strong Prior** | pp.361-363]\n346 \n\n_CHAPTER 9. CONVOLUTIONAL NETWORKS_ \n\nsays that the function the layer should learn contains only local interactions and is equivariant to translation. Likewise, the use of pooling is an infinitely strong prior that each unit should be invariant to small translations. \n\nOf course, implementing a convolutional net as a fully connected net with an infinitely strong prior would be extremely computationally wasteful. But thinking of a convolutional net as a fully connected net with an infinitely strong prior can give us some insights into how convolutional nets work."
+    },
+    {
+     "position": 3673,
+     "score": 0.5,
+     "text": "[book2 | section: **9.9 Random or Unsupervised Features** | pp.379-380]\nRandom filters often work surprisingly well in convolutional networks (Jarrett _et al._ , 2009; Saxe _et al._ , 2011; Pinto _et al._ , 2011; Cox and Pinto, 2011). Saxe _et al._ (2011) showed that layers consisting of convolution following by pooling naturally become frequency selective and translation invariant when assigned random weights. They argue that this provides an inexpensive way to choose the architecture of a convolutional network: first evaluate the performance of several convolutional network architectures by training only the last layer, then take the best of these architectures and train the entire architecture using a more expensive approach. An intermediate approach is to learn the features, but using methods that do not require full forward and back-propagation at every gradient step"
+    }
+   ]
+  },
+  {
+   "case_id": "g054",
+   "class": "PARTIAL",
+   "question": "Why does the short-list trick limit a neural language model's generalization advantage, and what alternative does hierarchical softmax offer?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    2,
+    3
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.8417,
+    0.8358,
+    0.831
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 4041,
+     "score": 0.9,
+     "text": "[book2 | section: **12.4.3.1 Use of a Short List** | pp.482-483]\nwhere _P_ ( _y_ = _i | C, i ∈_ L) is provided by the neural language model and _P_ ( _y_ = _i | C, i ∈_ T) is provided by the _n_ -gram model. With slight modification, this approach can also work using an extra output value in the neural language model’s softmax layer, rather than a separate sigmoid unit. \n\nAn obvious disadvantage of the short list approach is that the potential generalization advantage of the neural language models is limited to the most frequent \n\n466 \n\n_CHAPTER 12. APPLICATIONS_ \n\nwords, where, arguably, it is the least useful. This disadvantage has stimulated the exploration of alternative methods to deal with high-dimensional outputs, described below."
+    },
+    {
+     "position": 4040,
+     "score": 0.85,
+     "text": "[book2 | section: **12.4.3.1 Use of a Short List** | pp.482-483]\nThe first neural language models (Bengio _et al._ , 2001, 2003) dealt with the high cost of using a softmax over a large number of output words by limiting the vocabulary size to 10,000 or 20,000 words. Schwenk and Gauvain (2002) and Schwenk (2007) built upon this approach by splitting the vocabulary V into a **shortlist** L of most frequent words (handled by the neural net) and a tail T = V _\\_ L of more rare words (handled by an _n_ -gram model). To be able to combine the two predictions, the neural net also has to predict the probability that a word appearing after context _C_ belongs to the tail list. This may be achieved by adding an extra sigmoid output unit to provide an estimate of _P_ ( _i ∈_ T _| C_ ). The extra output can then be used to achieve an estimate of the probability distribution over all words in V as follows:"
+    },
+    {
+     "position": 4042,
+     "score": 0.45,
+     "text": "[book2 | section: **12.4.3.2 Hierarchical Softmax** | pp.483-485]\nA classical approach (Goodman, 2001) to reducing the computational burden of high-dimensional output layers over large vocabulary sets V is to decompose probabilities hierarchically. Instead of necessitating a number of computations proportional to _|_ V _|_ (and also proportional to the number of hidden units, _nh_ ), the _|_ V _|_ factor can be reduced to as low as log _|_ V . _|_ Bengio (2002) and Morin and Bengio (2005) introduced this factorized approach to the context of neural language models."
+    },
+    {
+     "position": 4051,
+     "score": 0.4,
+     "text": "[book2 | section: **12.4.3.2 Hierarchical Softmax** | pp.483-485]\nAn important advantage of the hierarchical softmax is that it brings computational benefits both at training time and at test time, if at test time we want to compute the probability of specific words. \n\nOf course, computing the probability of all _|_ V _|_ words will remain expensive even with the hierarchical softmax. Another important operation is selecting the most likely word in a given context. Unfortunately the tree structure does not provide an efficient and exact solution to this problem. \n\nA disadvantage is that in practice the hierarchical softmax tends to give worse test results than sampling-based methods we will describe next. This may be due to a poor choice of word classes."
+    },
+    {
+     "position": 4050,
+     "score": 0.3,
+     "text": "[book2 | section: **12.4.3.2 Hierarchical Softmax** | pp.483-485]\n. Rather than carefully optimizing a tree with a branching factor of 2, one can instead define a tree with depth two and a branching factor of  _|_ V . _|_ Such a tree corresponds to simply defining a set of mutually exclusive word classes. The simple approach based on a tree of depth two captures most of the computational benefit of the hierarchical strategy. One question that remains somewhat open is how to best define these word classes, or how to define the word hierarchy in general. Early work used existing hierarchies (Morin and Bengio, 2005) but the hierarchy can also be learned, ideally jointly with the neural language model. Learning the hierarchy is difficult. An exact optimization of the log-likelihood appears intractable because the choice of a word hierarchy is a discrete one, not amenable to gradient-based optimization. However, one could use discrete optimization to approximately optimize the partition of words into word classes."
+    },
+    {
+     "position": 4963,
+     "score": 0.1,
+     "text": "[book2 | section: **Bibliography** | pp.737-793]\n- El Hihi, S. and Bengio, Y. (1996). Hierarchical recurrent neural networks for long-term dependencies. In _NIPS’1995_ . 398, 407, 408 \n\n- Elkahky, A. M., Song, Y., and He, X. (2015). A multi-view deep learning approach for cross domain user modeling in recommendation systems. In _Proceedings of the 24th International Conference on World Wide Web_ , pages 278–288. 480 \n\n- Elman, J. L. (1993). Learning and development in neural networks: The importance of starting small. _Cognition_ , **48** , 781–799. 328 \n\n- Erhan, D., Manzagol, P.-A., Bengio, Y., Bengio, S., and Vincent, P. (2009). The difficulty of training deep architectures and the effect of unsupervised pre-training. In _Proceedings of AISTATS’2009_ . 201 \n\n- Erhan, D., Bengio, Y., Courville, A., Manzagol, P., Vincent, P., and Bengio, S. (2010). Why does unsupervised pre-training help deep learning? _J. Machine Learning Res._ 529, 533, 534"
+    }
+   ]
+  },
+  {
+   "case_id": "g059",
+   "class": "PARTIAL",
+   "question": "How does Bishop derive the K-means algorithm as a limit of EM for Gaussian mixtures?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    1,
+    2
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.913,
+    0.8825,
+    0.8825
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 1482,
+     "score": 0.92,
+     "text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\nComparison of the _K_ -means algorithm with the EM algorithm for Gaussian mixtures shows that there is a close similarity. Whereas the _K_ -means algorithm performs a _hard_ assignment of data points to clusters, in which each data point is associated uniquely with one cluster, the EM algorithm makes a _soft_ assignment based on the posterior probabilities. In fact, we can derive the _K_ -means algorithm as a particular limit of EM for Gaussian mixtures as follows. \n\nConsider a Gaussian mixture model in which the covariance matrices of the mixture components are given by _ϵ_ **I** , where _ϵ_ is a variance parameter that is shared \n\n**444 9. MIXTURE MODELS AND EM** \n\nby all of the components, and **I** is the identity matrix, so that"
+    },
+    {
+     "position": 1485,
+     "score": 0.9,
+     "text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\nThe EM re-estimation equation for the **_µ_** _k_ , given by (9.17), then reduces to the _K_ -means result (9.4). Note that the re-estimation formula for the mixing coefficients (9.22) simply re-sets the value of _πk_ to be equal to the fraction of data points assigned to cluster _k_ , although these parameters no longer play an active role in the algorithm. \n\n_Exercise 9.11_ \n\nFinally, in the limit _ϵ →_ 0 the expected complete-data log likelihood, given by (9.40), becomes \n\n\n\nThus we see that in this limit, maximizing the expected complete-data log likelihood is equivalent to minimizing the distortion measure _J_ for the _K_ -means algorithm given by (9.1). \n\nNote that the _K_ -means algorithm does not estimate the covariances of the clusters but only the cluster means. A hard-assignment version of the Gaussian mixture model with general covariance matrices, known as the _elliptical K-means_ algorithm, has been considered by Sung and Poggio (1994)."
+    },
+    {
+     "position": 1483,
+     "score": 0.88,
+     "text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\n**444 9. MIXTURE MODELS AND EM** \n\nby all of the components, and **I** is the identity matrix, so that \n\n\n\nWe now consider the EM algorithm for a mixture of _K_ Gaussians of this form in which we treat _ϵ_ as a fixed constant, instead of a parameter to be re-estimated. From (9.13) the posterior probabilities, or responsibilities, for a particular data point **x** _n_ , are given by"
+    },
+    {
+     "position": 1527,
+     "score": 0.42,
+     "text": "[book1 | section: **Exercises** | pp.475-479]\n**Exercises 457** \n\n- **9.11 (** _⋆_ **)** In Section 9.3.2, we obtained a relationship between _K_ means and EM for Gaussian mixtures by considering a mixture model in which all components have covariance _ϵ_ **I** . Show that in the limit _ϵ →_ 0, maximizing the expected completedata log likelihood for this model, given by (9.40), is equivalent to minimizing the distortion measure _J_ for the _K_ -means algorithm given by (9.1). \n\n- **9.12 (** _⋆_ **)** **~~www~~** Consider a mixture distribution of the form \n\n\n\nwhere the elements of **x** could be discrete or continuous or a combination of these. Denote the mean and covariance of _p_ ( **x** _|k_ ) by **_µ_** _k_ and **Σ** _k_ , respectively. Show that the mean and covariance of the mixture distribution are given by (9.49) and (9.50)."
+    },
+    {
+     "position": 1410,
+     "score": 0.34,
+     "text": "[book1 | section: **Exercises** | pp.438-444]\n_Section 9.1_ \n\n**423** \n\n**424 9. MIXTURE MODELS AND EM** \n\n_Section 9.2_ \n\n_Section 9.3_ \n\n_Section 9.4_ \n\nview of mixture distributions in which the discrete latent variables can be interpreted as defining assignments of data points to specific components of the mixture. A general technique for finding maximum likelihood estimators in latent variable models is the expectation-maximization (EM) algorithm. We first of all use the Gaussian mixture distribution to motivate the EM algorithm in a fairly informal way, and then we give a more careful treatment based on the latent variable viewpoint. We shall see that the _K_ -means algorithm corresponds to a particular nonprobabilistic limit of EM applied to mixtures of Gaussians. Finally, we discuss EM in some generality."
+    },
+    {
+     "position": 1481,
+     "score": 0.3,
+     "text": "[book1 | section: **9.3.1 Gaussian mixtures revisited** | pp.461-463]\nwhich is just the responsibility of component _k_ for data point **x** _n_ . The expected value of the complete-data log likelihood function is therefore given by \n\n\n\n_Exercise 9.8_ \n\nWe can now proceed as follows. First we choose some initial values for the parameters **_µ_**<sup>old</sup> , **Σ**<sup>old</sup> and **_π_**<sup>old</sup> , and use these to evaluate the responsibilities (the E step). We then keep the responsibilities fixed and maximize (9.40) with respect to **_µ_** _k_ , **Σ** _k_ and _πk_ (the M step). This leads to closed form solutions for **_µ_**<sup>new</sup> , **Σ**<sup>new</sup> and **_π_**<sup>new</sup> given by (9.17), (9.19), and (9.22) as before. This is precisely the EM algorithm for Gaussian mixtures as derived earlier. We shall gain more insight into the role of the expected complete-data log likelihood function when we give a proof of convergence of the EM algorithm in Section 9.4."
+    }
+   ]
+  },
+  {
+   "case_id": "g060",
+   "class": "PARTIAL",
+   "question": "How do the three books' treatments of bias-variance/no-free-lunch connect model selection to generalization error?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    1,
+    4
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.8033,
+    0.85,
+    0.8033
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 5534,
+     "score": 0.85,
+     "text": "[book3 | section: **The Bias/Variance Tradeoff** | pp.148-148]\nAn important theoretical result of statistics and Machine Learning is the fact that a model’s generalization error can be expressed as the sum of three very different errors: \n\n_Bias_ \n\nThis part of the generalization error is due to wrong assumptions, such as assum‐ ing that the data is linear when it is actually quadratic. A high-bias model is most likely to underfit the training data.<sup>10</sup> \n\n_Variance_ \n\nThis part is due to the model’s excessive sensitivity to small variations in the training data. A model with many degrees of freedom (such as a high-degree pol‐ ynomial model) is likely to have high variance, and thus to overfit the training data. \n\n> 10 This notion of bias is not to be confused with the bias term of linear models. \n\n**126 | Chapter 4: Training Models**"
+    },
+    {
+     "position": 2863,
+     "score": 0.85,
+     "text": "[book2 | section: **5.4.4 Trading off Bias and Variance to Minimize Mean Squared Error** | pp.145-146]\nFigure 5.6: As capacity increases ( _x_ -axis), bias (dotted) tends to decrease and variance (dashed) tends to increase, yielding another U-shaped curve for generalization error (bold curve). If we vary capacity along one axis, there is an optimal capacity, with underfitting when the capacity is below this optimum and overfitting when it is above. This relationship is similar to the relationship between capacity, underfitting, and overfitting, discussed in section 5.2 and figure 5.3. \n\nThe relationship between bias and variance is tightly linked to the machine learning concepts of capacity, underfitting and overfitting. In the case where generalization error is measured by the MSE (where bias and variance are meaningful components of generalization error), increasing capacity tends to increase variance and decrease bias. This is illustrated in figure 5.6, where we see again the U-shaped curve of generalization error as a function of capacity."
+    },
+    {
+     "position": 2861,
+     "score": 0.85,
+     "text": "[book2 | section: **5.4.4 Trading off Bias and Variance to Minimize Mean Squared Error** | pp.145-146]\nBias and variance measure two different sources of error in an estimator. Bias measures the expected deviation from the true value of the function or parameter. Variance on the other hand, provides a measure of the deviation from the expected estimator value that any particular sampling of the data is likely to cause. \n\nWhat happens when we are given a choice between two estimators, one with more bias and one with more variance? How do we choose between them? For example, imagine that we are interested in approximating the function shown in figure 5.2 and we are only offered the choice between a model with large bias and one that suffers from large variance. How do we choose between them? \n\nThe most common way to negotiate this trade-off is to use cross-validation. Empirically, cross-validation is highly successful on many real-world tasks. Alternatively, we can also compare the **mean squared error** (MSE) of the estimates: \n\n\n\n_CHAPTER 5. MACHINE LEARNING BASICS_"
+    },
+    {
+     "position": 2843,
+     "score": 0.45,
+     "text": "[book2 | section: **5.4 Estimators, Bias and Variance** | pp.138-138]\nThe field of statistics gives us many tools that can be used to achieve the machine learning goal of solving a task not only on the training set but also to generalize. Foundational concepts such as parameter estimation, bias and variance are useful to formally characterize notions of generalization, underfitting and overfitting."
+    },
+    {
+     "position": 2821,
+     "score": 0.45,
+     "text": "[book2 | section: **5.2 Capacity, Overfitting and Underfitting** | pp.126-132]\nTraining and generalization error vary as the size of the training set varies. Expected generalization error can never increase as the number of training examples increases. For non-parametric models, more data yields better generalization until the best possible error is achieved. Any fixed parametric model with less than optimal capacity will asymptote to an error value that exceeds the Bayes error. See figure 5.4 for an illustration. Note that it is possible for the model to have optimal capacity and yet still have a large gap between training and generalization error. In this situation, we may be able to reduce this gap by gathering more training examples."
+    },
+    {
+     "position": 527,
+     "score": 0.45,
+     "text": "[book1 | section: **3.2. The Bias-Variance Decomposition** | pp.169-172]\ndata set leading to large variance. Conversely, a large value of _λ_ pulls the weight parameters towards zero leading to large bias. \n\nAlthough the bias-variance decomposition may provide some interesting insights into the model complexity issue from a frequentist perspective, it is of limited practical value, because the bias-variance decomposition is based on averages with respect to ensembles of data sets, whereas in practice we have only the single observed data set. If we had a large number of independent training sets of a given size, we would be better off combining them into a single large training set, which of course would reduce the level of over-fitting for a given model complexity. \n\nGiven these limitations, we turn in the next section to a Bayesian treatment of linear basis function models, which not only provides powerful insights into the issues of over-fitting but which also leads to practical techniques for addressing the question model complexity."
+    }
+   ]
+  },
+  {
+   "case_id": "g065",
+   "class": "PARTIAL",
+   "question": "Does Bishop's K-means section describe assigning points by nearest prototype or by probabilistic responsibilities?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    1,
+    3
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.9407,
+    0.85,
+    0.9325
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 1427,
+     "score": 0.95,
+     "text": "[book1 | section: _Section 2.3.7_ | pp.448-448]\nOne notable feature of the _K_ -means algorithm is that at each iteration, every data point is assigned uniquely to one, and only one, of the clusters. Whereas some data points will be much closer to a particular centre **_µ_** _k_ than to any other centre, there may be other data points that lie roughly midway between cluster centres. In the latter case, it is not clear that the hard assignment to the nearest cluster is the most appropriate. We shall see in the next section that by adopting a probabilistic approach, we obtain ‘soft’ assignments of data points to clusters in a way that reflects the level of uncertainty over the most appropriate assignment. This probabilistic formulation brings with it numerous benefits."
+    },
+    {
+     "position": 1417,
+     "score": 0.92,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nwhich we can easily solve for **_µ_** _k_ to give \n\n\n\nThe denominator in this expression is equal to the number of points assigned to cluster _k_ , and so this result has a simple interpretation, namely set **_µ_** _k_ equal to the mean of all of the data points **x** _n_ assigned to cluster _k_ . For this reason, the procedure is known as the _K-means_ algorithm. \n\n_Exercise 9.1_ \n\n_Appendix A_ \n\nThe two phases of re-assigning data points to clusters and re-computing the cluster means are repeated in turn until there is no further change in the assignments (or until some maximum number of iterations is exceeded). Because each phase reduces the value of the objective function _J_ , convergence of the algorithm is assured. However, it may converge to a local rather than global minimum of _J_ . The convergence properties of the _K_ -means algorithm were studied by MacQueen (1967)."
+    },
+    {
+     "position": 1423,
+     "score": 0.9,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n_Section 2.3.5_ \n\n_Exercise 9.2_ \n\nSo far, we have considered a batch version of _K_ -means in which the whole data set is used together to update the prototype vectors. We can also derive an on-line stochastic algorithm (MacQueen, 1967) by applying the Robbins-Monro procedure to the problem of finding the roots of the regression function given by the derivatives of _J_ in (9.1) with respect to **_µ_** _k_ . This leads to a sequential update in which, for each data point **x** _n_ in turn, we update the nearest prototype **_µ_** _k_ using \n\n\n\nwhere _ηn_ is the learning rate parameter, which is typically made to decrease monotonically as more data points are considered."
+    },
+    {
+     "position": 1426,
+     "score": 0.88,
+     "text": "[book1 | section: _Section 2.3.7_ | pp.448-448]\nwhich gives the _K_ - _medoids_ algorithm. The E step again involves, for given cluster prototypes **_µ_** _k_ , assigning each data point to the cluster for which the dissimilarity to the corresponding prototype is smallest. The computational cost of this is _O_ ( _KN_ ), as is the case for the standard _K_ -means algorithm. For a general choice of dissimilarity measure, the M step is potentially more complex than for _K_ -means, and so it is common to restrict each cluster prototype to be equal to one of the data vectors assigned to that cluster, as this allows the algorithm to be implemented for any choice of dissimilarity measure _V_ ( _·, ·_ ) so long as it can be readily evaluated. Thus the M step involves, for each cluster _k_ , a discrete search over the _Nk_ points assigned to that cluster, which requires _O_ ( _Nk_<sup>2) evaluations of</sup><sup>_V_(</sup><sup>_·, ·_).</sup>"
+    },
+    {
+     "position": 1420,
+     "score": 0.15,
+     "text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**427** \n\n**9.1.** _K_ **-means Clustering** \n\n- **Figure 9.2** Plot of the cost function _J_ given by (9.1) after each E step (blue points) 1000 and M step (red points) of the _K_ - means algorithm for the example shown in Figure 9.1. The algo- _J_ rithm has converged after the third M step, and the final EM cycle produces no changes in either the as500 signments or the prototype vectors. 0 1 2 3 4 \n\ncase, the assignment of each data point to the nearest cluster centre is equivalent to a classification of the data points according to which side they lie of the perpendicular bisector of the two cluster centres. A plot of the cost function _J_ given by (9.1) for the Old Faithful example is shown in Figure 9.2. \n\n_Section 9.2.2_"
+    },
+    {
+     "position": 447,
+     "score": 0.1,
+     "text": "[book1 | section: **2.5.2 Nearest-neighbour methods** | pp.144-147]\n<!-- Start of picture text -->\nx 2 x 2<br>x 1 x 1<br>(a) (b)<br><!-- End of picture text -->\n\nIf we wish to minimize the probability of misclassification, this is done by assigning the test point **x** to the class having the largest posterior probability, corresponding to the largest value of _Kk/K_ . Thus to classify a new point, we identify the _K_ nearest points from the training data set and then assign the new point to the class having the largest number of representatives amongst this set. Ties can be broken at random. The particular case of _K_ = 1 is called the _nearest-neighbour_ rule, because a test point is simply assigned to the same class as the nearest point from the training set. These concepts are illustrated in Figure 2.27."
+    }
+   ]
+  },
+  {
+   "case_id": "g073",
+   "class": "PARTIAL",
+   "question": "How does Bishop connect K-means assignments to EM responsibilities for Gaussian mixtures?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    1,
+    3
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.8033,
+    0.8452,
+    0.8033
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 1482,
+     "score": 0.9,
+     "text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\nComparison of the _K_ -means algorithm with the EM algorithm for Gaussian mixtures shows that there is a close similarity. Whereas the _K_ -means algorithm performs a _hard_ assignment of data points to clusters, in which each data point is associated uniquely with one cluster, the EM algorithm makes a _soft_ assignment based on the posterior probabilities. In fact, we can derive the _K_ -means algorithm as a particular limit of EM for Gaussian mixtures as follows. \n\nConsider a Gaussian mixture model in which the covariance matrices of the mixture components are given by _ϵ_ **I** , where _ϵ_ is a variance parameter that is shared \n\n**444 9. MIXTURE MODELS AND EM** \n\nby all of the components, and **I** is the identity matrix, so that"
+    },
+    {
+     "position": 1485,
+     "score": 0.88,
+     "text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\nThe EM re-estimation equation for the **_µ_** _k_ , given by (9.17), then reduces to the _K_ -means result (9.4). Note that the re-estimation formula for the mixing coefficients (9.22) simply re-sets the value of _πk_ to be equal to the fraction of data points assigned to cluster _k_ , although these parameters no longer play an active role in the algorithm. \n\n_Exercise 9.11_ \n\nFinally, in the limit _ϵ →_ 0 the expected complete-data log likelihood, given by (9.40), becomes \n\n\n\nThus we see that in this limit, maximizing the expected complete-data log likelihood is equivalent to minimizing the distortion measure _J_ for the _K_ -means algorithm given by (9.1). \n\nNote that the _K_ -means algorithm does not estimate the covariances of the clusters but only the cluster means. A hard-assignment version of the Gaussian mixture model with general covariance matrices, known as the _elliptical K-means_ algorithm, has been considered by Sung and Poggio (1994)."
+    },
+    {
+     "position": 1483,
+     "score": 0.45,
+     "text": "[book1 | section: **9.3.2 Relation to** _K_ **-means** | pp.463-464]\n**444 9. MIXTURE MODELS AND EM** \n\nby all of the components, and **I** is the identity matrix, so that \n\n\n\nWe now consider the EM algorithm for a mixture of _K_ Gaussians of this form in which we treat _ϵ_ as a fixed constant, instead of a parameter to be re-estimated. From (9.13) the posterior probabilities, or responsibilities, for a particular data point **x** _n_ , are given by"
+    },
+    {
+     "position": 1454,
+     "score": 0.35,
+     "text": "[book1 | section: **9.2.2 EM for Gaussian mixtures** | pp.455-456]\nwhere we have made use of the form (2.43) for the Gaussian distribution. Note that the posterior probabilities, or responsibilities, given by (9.13) appear naturally on the right-hand side. Multiplying by **Σ**<sup>_−_</sup> _k_<sup>1</sup> (which we assume to be nonsingular) and rearranging we obtain \n\n\n\nwhere we have defined \n\n\n\n**436 9. MIXTURE MODELS AND EM** \n\nWe can interpret _Nk_ as the effective number of points assigned to cluster _k_ . Note carefully the form of this solution. We see that the mean **_µ_** _k_ for the _k_<sup>th</sup> Gaussian component is obtained by taking a weighted mean of all of the points in the data set, in which the weighting factor for data point **x** _n_ is given by the posterior probability _γ_ ( _znk_ ) that component _k_ was responsible for generating **x** _n_ . \n\n_Section 2.3.4_"
+    },
+    {
+     "position": 1410,
+     "score": 0.3,
+     "text": "[book1 | section: **Exercises** | pp.438-444]\n_Section 9.1_ \n\n**423** \n\n**424 9. MIXTURE MODELS AND EM** \n\n_Section 9.2_ \n\n_Section 9.3_ \n\n_Section 9.4_ \n\nview of mixture distributions in which the discrete latent variables can be interpreted as defining assignments of data points to specific components of the mixture. A general technique for finding maximum likelihood estimators in latent variable models is the expectation-maximization (EM) algorithm. We first of all use the Gaussian mixture distribution to motivate the EM algorithm in a fairly informal way, and then we give a more careful treatment based on the latent variable viewpoint. We shall see that the _K_ -means algorithm corresponds to a particular nonprobabilistic limit of EM applied to mixtures of Gaussians. Finally, we discuss EM in some generality."
+    },
+    {
+     "position": 1464,
+     "score": 0.3,
+     "text": "[book1 | section: _Appendix E_ | pp.456-458]\nNote that the EM algorithm takes many more iterations to reach (approximate) convergence compared with the _K_ -means algorithm, and that each cycle requires significantly more computation. It is therefore common to run the _K_ -means algorithm in order to find a suitable initialization for a Gaussian mixture model that is subsequently adapted using EM. The covariance matrices can conveniently be initialized to the sample covariances of the clusters found by the _K_ -means algorithm, and the mixing coefficients can be set to the fractions of data points assigned to the respective clusters. As with gradient-based approaches for maximizing the log likelihood, techniques must be employed to avoid singularities of the likelihood function in which a Gaussian component collapses onto a particular data point. It should be emphasized that there will generally be multiple local maxima of the log likelihood function, and that EM is not guaranteed to find the largest of these maxima"
+    }
+   ]
+  },
+  {
+   "case_id": "g074",
+   "class": "PARTIAL",
+   "question": "How does MAP estimation connect priors to regularization, and where does Goodfellow state each half?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    2,
+    3
+   ],
+   "trial_verdicts": [
+    "CORRECT",
+    "CORRECT",
+    "CORRECT"
+   ],
+   "trial_blended": [
+    0.85,
+    0.8033,
+    0.85
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 2891,
+     "score": 0.85,
+     "text": "[book2 | section: **5.6.1 Maximum** **_A Posteriori_ (MAP) Estimation** | pp.154-156]\nAs with full Bayesian inference, MAP Bayesian inference has the advantage of leveraging information that is brought by the prior and cannot be found in the training data. This additional information helps to reduce the variance in the MAP point estimate (in comparison to the ML estimate). However, it does so at the price of increased bias. \n\nMany regularized estimation strategies, such as maximum likelihood learning regularized with weight decay, can be interpreted as making the MAP approximation to Bayesian inference. This view applies when the regularization consists of adding an extra term to the objective function that corresponds to log _p_ ( **_θ_** ). Not all regularization penalties correspond to MAP Bayesian inference. For example, some regularizer terms may not be the logarithm of a probability distribution. Other regularization terms depend on the data, which of course a prior probability distribution is not allowed to do."
+    },
+    {
+     "position": 2890,
+     "score": 0.85,
+     "text": "[book2 | section: **5.6.1 Maximum** **_A Posteriori_ (MAP) Estimation** | pp.154-156]\nWe recognize, above on the right hand side, log _p_ ( **_x_** _|_ **_θ_** ), i.e. the standard loglikelihood term, and log _p_ ( **_θ_** ), corresponding to the prior distribution. As an example, consider a linear regression model with a Gaussian prior on the weights **_w_** . If this prior is given by _N_ ( **_w_** ; **0** _,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the learning process. MAP Bayesian inference with a Gaussian prior on the weights thus corresponds to weight decay."
+    },
+    {
+     "position": 3227,
+     "score": 0.85,
+     "text": "[book2 | section: **7.1.2** _L_<sup>1</sup> **Regularization** | pp.250-253]\nIn section 5.6.1, we saw that many regularization strategies can be interpreted as MAP Bayesian inference, and that in particular, _L_<sup>2</sup> regularization is equivalent to MAP Bayesian inference with a Gaussian prior on the weights. For _L_<sup>1</sup> regularization, the penalty _α_ Ω( **_w_** ) = _α_<sup></sup> _i_<sup>_|wi|_usedtoregularizeacostfunctionis</sup> equivalent to the log-prior term that is maximized by MAP Bayesian inference when the prior is an isotropic Laplace distribution (equation 3.26) over **_w_** _∈_ R<sup>_n_</sup> : \n\n\n\n236 \n\n_CHAPTER 7. REGULARIZATION FOR DEEP LEARNING_ \n\nFrom the point of view of learning via maximization with respect to **_w_** , we can ignore the log _α −_ log 2 terms because they do not depend on **_w_** ."
+    },
+    {
+     "position": 2892,
+     "score": 0.45,
+     "text": "[book2 | section: **5.6.1 Maximum** **_A Posteriori_ (MAP) Estimation** | pp.154-156]\nMAP Bayesian inference provides a straightforward way to design complicated yet interpretable regularization terms. For example, a more complicated penalty term can be derived by using a mixture of Gaussians, rather than a single Gaussian distribution, as the prior (Nowlan and Hinton, 1992). \n\n139 \n\n_CHAPTER 5. MACHINE LEARNING BASICS_"
+    },
+    {
+     "position": 861,
+     "score": 0.15,
+     "text": "[book1 | section: **5.5.1 Consistent Gaussian priors** | pp.277-279]\nThe regularizer (5.121) corresponds to a prior of the form \n\n\n\nNote that priors of this form are _improper_ (they cannot be normalized) because the bias parameters are unconstrained. The use of improper priors can lead to difficulties in selecting regularization coefficients and in model comparison within the Bayesian framework, because the corresponding evidence is zero. It is therefore common to include separate priors for the biases (which then break shift invariance) having their own hyperparameters. We can illustrate the effect of the resulting four hyperparameters by drawing samples from the prior and plotting the corresponding network functions, as shown in Figure 5.11. \n\nMore generally, we can consider priors in which the weights are divided into any number of groups _Wk_ so that \n\n\n\nwhere"
+    },
+    {
+     "position": 2951,
+     "score": 0.15,
+     "text": "[book2 | section: **5.11.2 Local Constancy and Smoothness Regularization** | pp.173-177]\nAmong the most widely used of these implicit “priors” is the **smoothness prior** or **local constancy prior** . This prior states that the function we learn should not change very much within a small region. \n\nMany simpler algorithms rely exclusively on this prior to generalize well, and as a result they fail to scale to the statistical challenges involved in solving AIlevel tasks. Throughout this book, we will describe how deep learning introduces additional (explicit and implicit) priors in order to reduce the generalization error on sophisticated tasks. Here, we explain why the smoothness prior alone is insufficient for these tasks. \n\nThere are many different ways to implicitly or explicitly express a prior belief that the learned function should be smooth or locally constant. All of these different methods are designed to encourage the learning process to learn a function _f_<sup>_∗_</sup> that satisfies the condition"
+    }
+   ]
+  },
+  {
+   "case_id": "g076",
+   "class": "PARTIAL",
+   "question": "How do Goodfellow's attention weights and the encoder-decoder context vector fit together in neural machine translation?",
+   "expected_verdict": "CORRECT",
+   "n_facts_covered": [
+    1,
+    3
+   ],
+   "trial_verdicts": [
+    "AMBIGUOUS",
+    "AMBIGUOUS",
+    "AMBIGUOUS"
+   ],
+   "trial_blended": [
+    0.38,
+    0.7133,
+    0.7133
+   ],
+   "suffices": "",
+   "note": "",
+   "graded_chunks": [
+    {
+     "position": 3793,
+     "score": 0.9,
+     "text": "[book2 | section: **10.4 Encoder-Decoder Sequence-to-Sequence Architectures** | pp.412-414]\nIf the context _C_ is a vector, then the decoder RNN is simply a vector-tosequence RNN as described in section 10.2.4. As we have seen, there are at least two ways for a vector-to-sequence RNN to receive input. The input can be provided as the initial state of the RNN, or the input can be connected to the hidden units at each time step. These two ways can also be combined. \n\nThere is no constraint that the encoder must have the same size of hidden layer as the decoder. \n\nOne clear limitation of this architecture is when the context _C_ output by the encoder RNN has a dimension that is too small to properly summarize a long sequence. This phenomenon was observed by Bahdanau _et al._ (2015) in the context of machine translation. They proposed to make _C_ a variable-length sequence rather than a fixed-size vector. Additionally, they introduced an **attention mechanism** that learns to associate elements of the sequence _C_ to elements of the output \n\n397"
+    },
+    {
+     "position": 6307,
+     "score": 0.1,
+     "text": "[book3 | section: **An Encoder–Decoder Network for Machine Translation** | pp.429-432]\n- Third, the tutorial’s implementation uses an _attention mechanism_ that lets the decoder peek into the input sequence. Attention augmented RNNs are beyond the scope of this book, but if you are interested there are helpful papers about machine translation,<sup>13</sup> machine reading,<sup>14</sup> and image captions<sup>15</sup> using attention. \n\n- Finally, the tutorial’s implementation makes use of the `tf.nn.legacy_seq2seq` module, which provides tools to build various Encoder–Decoder models easily. \n\n> 11 The bucket sizes used in the tutorial are different. \n\n> 12 “On Using Very Large Target Vocabulary for Neural Machine Translation,” S. Jean et al. (2015). \n\n> 13 “Neural Machine Translation by Jointly Learning to Align and Translate,” D. Bahdanau et al. (2014). \n\n> 14 “Long Short-Term Memory-Networks for Machine Reading,” J. Cheng (2016). \n\n> 15 “Show, Attend and Tell: Neural Image Caption Generation with Visual Attention,” K. Xu et al. (2015)."
+    },
+    {
+     "position": 4948,
+     "score": 0.1,
+     "text": "[book2 | section: **Bibliography** | pp.737-793]\n- Cho, K., van Merriënboer, B., Gulcehre, C., Bougares, F., Schwenk, H., and Bengio, Y. (2014a). Learning phrase representations using RNN encoder-decoder for statistical machine translation. In _Proceedings of the Empiricial Methods in Natural Language Processing (EMNLP 2014)_ . 397, 474, 475 \n\n- Cho, K., Van Merriënboer, B., Bahdanau, D., and Bengio, Y. (2014b). On the properties of neural machine translation: Encoder-decoder approaches. _ArXiv e-prints_ , **abs/1409.1259** . 412 \n\n- Choromanska, A., Henaff, M., Mathieu, M., Arous, G. B., and LeCun, Y. (2014). The loss surface of multilayer networks. 285, 286 \n\n- Chorowski, J., Bahdanau, D., Cho, K., and Bengio, Y. (2014). End-to-end continuous speech recognition using attention-based recurrent NN: First results. arXiv:1412.1602. 461 \n\n- Christianson, B. (1992). Automatic Hessians by reverse accumulation. _IMA Journal of Numerical Analysis_ , **12** (2), 135–150. 224"
+    },
+    {
+     "position": 4070,
+     "score": 0.1,
+     "text": "[book2 | section: **12.4.5 Neural Machine Translation** | pp.489-491]\n. A second model, usually an RNN, then reads the context _C_ and generates a sentence in the target language. This general idea of an encoder-decoder framework for machine translation is illustrated in figure 12.5."
+    },
+    {
+     "position": 6308,
+     "score": 0.1,
+     "text": "[book3 | section: **An Encoder–Decoder Network for Machine Translation** | pp.429-432]\n> 15 “Show, Attend and Tell: Neural Image Caption Generation with Visual Attention,” K. Xu et al. (2015). \n\n**Natural Language Processing | 409** \n\nDownload from finelybook www.finelybook.com \n\nFor example, the `embedding_rnn_seq2seq()` function creates a simple Encoder– Decoder model that automatically takes care of word embeddings for you, just like the one represented in Figure 14-15. This code will likely be updated quickly to use the new `tf.nn.seq2seq` module. \n\nYou now have all the tools you need to understand the sequence-to-sequence tutor‐ ial’s implementation. Check it out and train your own English-to-French translator!"
+    },
+    {
+     "position": 4068,
+     "score": 0.1,
+     "text": "[book2 | section: **12.4.5 Neural Machine Translation** | pp.489-491]\n473 \n\n_CHAPTER 12. APPLICATIONS_ \n\n\n\n<!-- Start of picture text -->\nOutput object (English<br>sentence)<br>Decoder<br>Intermediate, semantic representation<br>Encoder<br>Source object (French sentence or image)<br><!-- End of picture text -->\n\nFigure 12.5: The encoder-decoder architecture to map back and forth between a surface representation (such as a sequence of words or an image) and a semantic representation. By using the output of an encoder of data from one modality (such as the encoder mapping from French sentences to hidden representations capturing the meaning of sentences) as the input to a decoder for another modality (such as the decoder mapping from hidden representations capturing the meaning of sentences to English), we can train systems that translate from one modality to another. This idea has been applied successfully not just to machine translation but also to caption generation from images."
+    }
+   ]
+  }
+ ]
+}

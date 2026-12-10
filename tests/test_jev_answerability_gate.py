@@ -33,7 +33,8 @@ class _StubJev:
         r.api_failure = None if ok else "simulated HTTP 500"
         r.parsing_failure = None
         r.response_json = self._response
-        r.meta = type("M", (), {"cost_usd": 0.0, "input_tokens": 0})()
+        r.meta = type("M", (), {"cost_usd": 0.0, "input_tokens": 0,
+                                "attempts": 1, "raw_status": 200})()
         return r
 
     def close(self):
@@ -134,6 +135,73 @@ def test_precheck_passes_on_yes_when_floor_allows(monkeypatch):
                         lambda: _StubJev(response=_answerable(0.05, "YES")))
     out = asyncio.run(evidence_gate.answerability_precheck("q", _docs()))
     assert out["decision"] == "PASS"
+
+
+# --- Stage 3: the collective-noul screen (the composed gate's judge) ---------
+#
+# The threshold is RELATIVE TO THIS RENDERER: it was measured on the frozen Step 2
+# state string ("Question: ...\n\nRetrieved evidence chunks:\n<stitched context>").
+# Re-rendering the context through a different shape (e.g. per-chunk index
+# headers) would move the input under the threshold without any test failing.
+
+def _collective(noul):
+    return {"answers": {"collective_noul": {"noul": noul}}}
+
+
+def test_collective_state_is_the_measured_renderer():
+    state = evidence_gate._collective_state("q?", "alpha\n\nbeta")
+    assert state == "Question: q?\n\nRetrieved evidence chunks:\nalpha\n\nbeta"
+
+
+def test_collective_noul_passes_at_threshold(monkeypatch):
+    """noul == tau passes: the sweep used >=, and 0.20 must not flip the arm."""
+    monkeypatch.setattr(evidence_gate, "_jev_client",
+                        lambda: _StubJev(response=_collective(0.20)))
+    out = asyncio.run(evidence_gate.collective_noul_precheck("q", "ctx"))
+    assert out["decision"] == "PASS"
+    assert out["jev_noul"] == 0.20
+    assert out["rule"] == "JEV_COLLECTIVE_NOUL"
+    assert out["jev_attempts"] == 1, "retries must travel with the decision, not stay silent"
+    assert out["jev_status"] == 200
+
+
+def test_collective_noul_abstains_below_threshold(monkeypatch):
+    monkeypatch.setattr(evidence_gate, "_jev_client",
+                        lambda: _StubJev(response=_collective(0.19)))
+    out = asyncio.run(evidence_gate.collective_noul_precheck("q", "ctx"))
+    assert out["decision"] == "ABSTAIN"
+
+
+def test_collective_noul_threshold_is_configurable(monkeypatch):
+    monkeypatch.setattr(evidence_gate, "JEV_NOUL_THRESHOLD", 0.5)
+    monkeypatch.setattr(evidence_gate, "_jev_client",
+                        lambda: _StubJev(response=_collective(0.4)))
+    out = asyncio.run(evidence_gate.collective_noul_precheck("q", "ctx"))
+    assert out["decision"] == "ABSTAIN"
+    assert out["threshold"] == 0.5
+
+
+def test_collective_noul_none_on_outage(monkeypatch):
+    """None is the operational-failure signal; the caller must never read it
+    as an abstention (see graph.answerability_gate)."""
+    monkeypatch.setattr(evidence_gate, "_jev_client",
+                        lambda: _StubJev(raise_exc=RuntimeError("outage")))
+    assert asyncio.run(evidence_gate.collective_noul_precheck("q", "ctx")) is None
+
+
+def test_collective_noul_none_on_api_error(monkeypatch):
+    monkeypatch.setattr(evidence_gate, "_jev_client", lambda: _StubJev(response=None))
+    assert asyncio.run(evidence_gate.collective_noul_precheck("q", "ctx")) is None
+
+
+def test_collective_noul_none_on_missing_noul(monkeypatch):
+    monkeypatch.setattr(evidence_gate, "_jev_client",
+                        lambda: _StubJev(response={"answers": {}}))
+    assert asyncio.run(evidence_gate.collective_noul_precheck("q", "ctx")) is None
+
+
+def test_collective_noul_none_on_empty_context():
+    assert asyncio.run(evidence_gate.collective_noul_precheck("q", "  ")) is None
 
 
 # --- it must run BEFORE fact derivation -------------------------------------

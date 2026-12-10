@@ -79,13 +79,14 @@ async def test_answerability_gate_abstains_before_generation(monkeypatch):
 
     calls = {"precheck": 0}
 
-    async def _fake_precheck(question, docs):
+    async def _fake_precheck(question, context):
         calls["precheck"] += 1
-        return {"decision": "ABSTAIN", "reason": "evidence insufficient (noul=0.02)"}
+        return {"decision": "ABSTAIN", "rule": "JEV_COLLECTIVE_NOUL",
+                "jev_noul": 0.05, "threshold": 0.20, "state_sha256": "ab"}
 
     monkeypatch.setenv("KSTATE_JEV_GATE", "1")
     monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
-    monkeypatch.setattr("evidence_gate.answerability_precheck", _fake_precheck)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _fake_precheck)
 
     state = {"question": "q", "refined_context": "chunk one\n\nchunk two",
              "verdict": "CORRECT"}
@@ -93,48 +94,102 @@ async def test_answerability_gate_abstains_before_generation(monkeypatch):
 
     assert calls["precheck"] == 1, "gate must actually call the judge"
     assert res["verdict"] == "UNSUPPORTED"
-    assert "insufficient_evidence" in res["reason"]
+    assert res["reason"] == "jev_collective_abstain"
     assert "reliably" in res["answer"]
+    assert res["answer_valid"] is True, "a classified refusal is a valid outcome"
+    assert res["gate_detail"]["state_sha256"] == "ab", \
+        "the full precheck detail (attempts/status) must ride along for provenance"
+    assert graph_mod.route_after_answerability_gate(res) == "refuse", \
+        "a refusal must halt downstream generation, not fall through to generate"
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("judge_returns", [None, {"decision": "PASS"}])
-async def test_answerability_gate_fails_open(monkeypatch, judge_returns):
-    """None (judge unreachable) and PASS must both fall through untouched.
-
-    Fail-OPEN here is deliberate and is the mirror image of check_domain_scope's
-    fail-CLOSED: an unreachable judge must not fabricate a refusal, and an
-    unreachable domain classifier must not fabricate a scope decision.
-    """
+async def test_answerability_gate_passes_noul_through(monkeypatch):
+    """PASS falls through untouched except for the audit trail (noul + sha)."""
     import graph as graph_mod
 
-    async def _fake_precheck(question, docs):
-        return judge_returns
+    async def _fake_precheck(question, context):
+        return {"decision": "PASS", "rule": "JEV_COLLECTIVE_NOUL",
+                "jev_noul": 0.87, "threshold": 0.20, "state_sha256": "cd"}
 
     monkeypatch.setenv("KSTATE_JEV_GATE", "1")
     monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
-    monkeypatch.setattr("evidence_gate.answerability_precheck", _fake_precheck)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _fake_precheck)
 
     state = {"question": "q", "refined_context": "evidence here", "verdict": "CORRECT"}
     res = await graph_mod.answerability_gate(state)
     assert res.get("reason") is None
     assert "answer" not in res
+    assert res["gate_noul"] == 0.87
+    assert res["gate_state_sha256"] == "cd"
+    assert res["gate_detail"]["rule"] == "JEV_COLLECTIVE_NOUL"
+    assert graph_mod.route_after_answerability_gate(res) == "generate"
+
+
+@pytest.mark.anyio
+async def test_answerability_gate_operational_error_is_not_a_refusal(monkeypatch):
+    """An unreachable judge must be classified as an operational failure.
+
+    Fail-open direction is unchanged (the run still proceeds to generate, as in
+    the pre-composed gate), but the row carries reason=jev_gate_operational_error
+    and answer_valid=False so it can never be scored as a policy refusal
+    (AGENTS: classify a verdict, never a default).
+    """
+    import graph as graph_mod
+
+    async def _none(question, context):
+        return None
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _none)
+
+    state = {"question": "q", "refined_context": "evidence here", "verdict": "CORRECT"}
+    res = await graph_mod.answerability_gate(state)
+
+    assert res["reason"] == "jev_gate_operational_error"
+    assert res["answer_valid"] is False
+    assert "answer" not in res, "operational failure must not fabricate a refusal"
+    assert graph_mod.route_after_answerability_gate(res) == "generate"
+
+
+@pytest.mark.anyio
+async def test_generate_must_not_relabel_operational_failure(monkeypatch):
+    """generate() succeeding after the Stage 3 judge failed must keep
+    answer_valid=False, or a judge outage is laundered into a valid answer."""
+    import graph as graph_mod
+
+    async def _stream(*a, **k):
+        yield "an answer"
+
+    monkeypatch.setattr(graph_mod.router, "astream_text", _stream)
+
+    res = await graph_mod.generate(
+        {"question": "q", "refined_context": "ctx",
+         "reason": "jev_gate_operational_error", "answer_valid": False}, MagicMock())
+    assert res["answer_valid"] is False
+
+    res2 = await graph_mod.generate(
+        {"question": "q", "refined_context": "ctx"}, MagicMock())
+    assert res2["answer_valid"] is True
 
 
 @pytest.mark.anyio
 async def test_answerability_gate_respects_opt_out(monkeypatch):
     import graph as graph_mod
 
-    async def _boom(question, docs):
+    async def _boom(question, context):
         raise AssertionError("judge must not be called when the gate is off")
 
     monkeypatch.setenv("KSTATE_JEV_GATE", "0")
     monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: False)
-    monkeypatch.setattr("evidence_gate.answerability_precheck", _boom)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _boom)
 
     state = {"question": "q", "refined_context": "evidence", "verdict": "CORRECT"}
     res = await graph_mod.answerability_gate(state)
     assert res.get("reason") is None
+    assert res.get("gate_noul") is None, \
+        "gate off must not add any metadata to the baseline path"
 
 
 @pytest.mark.anyio
@@ -142,15 +197,74 @@ async def test_answerability_gate_skips_empty_context(monkeypatch):
     """No evidence means generate()'s existing no-context path owns it."""
     import graph as graph_mod
 
-    async def _boom(question, docs):
+    async def _boom(question, context):
         raise AssertionError("must not judge an empty context")
 
     monkeypatch.setenv("KSTATE_JEV_GATE", "1")
     monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
-    monkeypatch.setattr("evidence_gate.answerability_precheck", _boom)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _boom)
 
     res = await graph_mod.answerability_gate({"question": "q", "refined_context": "   "})
     assert "answer" not in res
+
+
+@pytest.mark.anyio
+async def test_answerability_gate_local_only_judges_good_docs(monkeypatch):
+    """KSTATE_GATE_LOCAL_ONLY=1 must screen the local good_docs, not the
+    web-augmented refined_context (8.60: 7 of 8 false accepts were web-rescued)."""
+    import graph as graph_mod
+
+    seen = {}
+
+    async def _fake_precheck(question, context):
+        seen["context"] = context
+        return {"decision": "PASS", "rule": "JEV_COLLECTIVE_NOUL",
+                "jev_noul": 0.9, "threshold": 0.20, "state_sha256": "ef"}
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setenv("KSTATE_GATE_LOCAL_ONLY", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _fake_precheck)
+
+    state = {"question": "q", "verdict": "AMBIGUOUS",
+             "good_docs": [Document(page_content="LOCAL TEXT")],
+             "refined_context": "LOCAL TEXT\n\nWEB PAGE"}
+    res = await graph_mod.answerability_gate(state)
+    assert seen["context"] == "LOCAL TEXT", \
+        "closed-book mode must not let web_docs into the sufficiency screen"
+    assert res["gate_noul"] == 0.9
+
+    # Negative control: with the toggle off the post-web context is judged,
+    # as measured in 8.59 - the toggle must actually change the input.
+    monkeypatch.setenv("KSTATE_GATE_LOCAL_ONLY", "0")
+    await graph_mod.answerability_gate(state)
+    assert seen["context"] == "LOCAL TEXT\n\nWEB PAGE"
+
+
+@pytest.mark.anyio
+async def test_answerability_gate_local_only_refuses_without_local_evidence(monkeypatch):
+    """Corpus absence with only web evidence: closed-book mode refuses
+    deterministically - zero judge calls, same routing as an ABSTAIN verdict."""
+    import graph as graph_mod
+
+    async def _boom(question, context):
+        raise AssertionError("no local evidence must not reach the judge")
+
+    monkeypatch.setenv("KSTATE_JEV_GATE", "1")
+    monkeypatch.setenv("KSTATE_GATE_LOCAL_ONLY", "1")
+    monkeypatch.setattr("evidence_gate._answerability_enabled", lambda: True)
+    monkeypatch.setattr("evidence_gate.collective_noul_precheck", _boom)
+
+    state = {"question": "q", "verdict": "INCORRECT",
+             "good_docs": [], "refined_context": "WEB PAGE ONLY"}
+    res = await graph_mod.answerability_gate(state)
+
+    assert res["reason"] == "jev_collective_abstain"
+    assert res["verdict"] == "UNSUPPORTED"
+    assert "reliably" in res["answer"]
+    assert res["answer_valid"] is True, "a classified refusal is a valid outcome"
+    assert graph_mod.route_after_answerability_gate(res) == "refuse", \
+        "a deterministic closed-book refusal must halt generation too"
 
 
 def test_answerability_gate_is_wired_between_refine_and_generate():
@@ -167,6 +281,8 @@ def test_answerability_gate_is_wired_between_refine_and_generate():
     edges = {(e[0], e[1]) for e in g.edges}
     assert ("refine", "answerability_gate") in edges
     assert ("answerability_gate", "generate") in edges
+    assert ("answerability_gate", "__end__") in edges, \
+        "a Stage 3 refusal must be able to halt before generate (0 generation calls)"
     assert ("refine", "generate") not in edges, "gate must be on the path, not bypassable"
     assert ("generate", "__end__") in edges, "generate must still terminate the graph"
 
@@ -367,8 +483,8 @@ async def test_eval_each_doc_node(mock_ainvoke):
     
     mock_ainvoke.return_value = BatchedDocEval(
         evaluations=[
-            SingleDocScore(index=0, score=0.85, reason="good"),
-            SingleDocScore(index=1, score=0.05, reason="bad"),
+            SingleDocScore(index=0, score=0.9, reason="good"),
+            SingleDocScore(index=1, score=0.86, reason="also direct"),
         ]
     )
     
@@ -382,7 +498,7 @@ async def test_eval_each_doc_node(mock_ainvoke):
     res = await eval_each_doc_node(state, MagicMock())
     
     assert res["verdict"] == "CORRECT"
-    assert len(res["good_docs"]) == 1
+    assert len(res["good_docs"]) == 2
     assert res["good_docs"][0] == doc1
 
 @pytest.mark.anyio
@@ -626,6 +742,17 @@ async def test_fetch_page_text_under_cap_is_untouched():
         graph_mod.httpx.AsyncClient = original
 
     assert "short page" in text
+
+def test_snippet_docs_clips_long_ddg_body():
+    # Regression: DDG bodies passed through unbounded, so an occasional long
+    # body (~4.6k chars observed in the stage-2 web smoke) exceeded the per-doc
+    # ceiling the smoke check enforces. EVALUATION.md 8.15.
+    import graph as graph_mod
+
+    body = "long ddg body text " * 800
+    docs = graph_mod._snippet_docs([{"title": "T", "href": "https://e.test", "body": body}])
+    header = "[SOURCE: T]\nURL: https://e.test\n\n"
+    assert len(docs[0].page_content) <= len(header) + graph_mod.config.web_page_chars
 
 def test_routes():
     assert route_by_domain({"domain": "OUT_OF_SCOPE"}) == "out_of_domain"
@@ -911,6 +1038,29 @@ async def test_generate_incorrect_empty_web_context_skips_llm():
         )
     assert mock_stream.call_count == 0
     assert "no matching context" in res["answer"]
+
+
+def test_doc_verdict_guard_rejects_single_witness():
+    # The g077 shape: one DIRECT chunk, everything else at zero.
+    import graph as graph_mod
+
+    verdict, blended = graph_mod._derive_doc_verdict([1.0, 0.0, 0.0, 0.0], 0.1, 0.7, 0.95)
+    assert verdict == "AMBIGUOUS"
+    assert abs(blended - 0.7667) < 0.001
+
+
+def test_doc_verdict_accepts_two_direct_chunks():
+    import graph as graph_mod
+
+    verdict, _ = graph_mod._derive_doc_verdict([0.95, 0.9, 0.0], 0.1, 0.7, 0.95)
+    assert verdict == "CORRECT"
+
+
+def test_doc_verdict_empty_scores_incorrect():
+    import graph as graph_mod
+
+    verdict, blended = graph_mod._derive_doc_verdict([], 0.1, 0.7, 0.0)
+    assert verdict == "INCORRECT" and blended == 0.0
 
 
 

@@ -118,12 +118,29 @@ async def _ddg_text(query: str, max_results: int, timelimit: str, backend: str) 
       2. Isolate the thread in a dedicated executor, so a leak can never reach
          the shared pool that retrieval runs on. `wait_for` is kept only as an
          outer bound.
+
+    The query is sanitized before it leaves: a pasted credential or contact
+    detail must not be transmitted to a third-party search engine. Secrets,
+    emails and phone numbers are redacted; person names are not, for the same
+    reason as the LLM boundary.
     """
+    from pii_guard import sanitize_for_outbound
+
+    search_query, findings = sanitize_for_outbound(query)
+    if findings:
+        kinds: dict = {}
+        for f in findings:
+            kinds[f["kind"]] = kinds.get(f["kind"], 0) + 1
+        logger.warning(
+            "PII guard redacted web-search query: %s",
+            ", ".join(f"{k}={v}" for k, v in sorted(kinds.items())),
+        )
+
     def _run() -> List[dict]:
         with DDGS(timeout=config.web_timeout_s) as ddgs:
             return list(
                 ddgs.text(
-                    query,
+                    search_query,
                     region="wt-wt",
                     safesearch="moderate",
                     timelimit=timelimit or None,
@@ -264,7 +281,12 @@ def _snippet_docs(results: List[dict]) -> List[Document]:
     for r in results:
         title = r.get("title") or "N/A"
         url = r.get("href") or r.get("link") or ""
-        body = r.get("body") or r.get("snippet") or "No content"
+        # DDG bodies are external input and occasionally long (~4.6k chars
+        # observed). Clip to the page budget so one rogue body cannot blow the
+        # per-doc ceiling the web smoke check enforces.
+        body = (r.get("body") or r.get("snippet") or "No content")[
+            : config.web_page_chars
+        ]
         docs.append(
             Document(
                 page_content=f"[SOURCE: {title}]\nURL: {url or 'N/A'}\n\n{body}",
@@ -838,6 +860,33 @@ async def execute_agentic_turn_node(state: State, config: RunnableConfig) -> Sta
     }
 
 
+DIRECT_SCORE_BAND = 0.85   # the doc_eval_prompt's DIRECT band lower edge
+PARTIAL_SCORE_BAND = 0.45  # the doc_eval_prompt's PARTIAL band lower edge
+
+
+def _derive_doc_verdict(scores: list, lower_th: float, upper_th: float,
+                        certainty: float) -> tuple:
+    """Verdict + blended confidence from per-chunk scores.
+
+    Extracted so the decision is testable without a live call. 2026-10-18
+    diagnostic (A23): a lone DIRECT chunk with everything else at zero cannot
+    distinguish an exact answer from a near-miss witness (g077 scored
+    [1.0, 0, 0, ...] and was stamped CORRECT 3/3), so CORRECT now requires two
+    DIRECT-band chunks, or one with a blend >= 0.9. Bands follow the prompt.
+    """
+    max_s = max(scores) if scores else 0.0
+    top_k = sorted(scores, reverse=True)[: min(3, len(scores))]
+    aggregate = sum(top_k) / len(top_k) if top_k else 0.0
+    blended = 0.65 * max_s + 0.35 * aggregate
+    n_direct = sum(1 for s in scores if s >= DIRECT_SCORE_BAND)
+    guarded = n_direct >= 2 or (n_direct >= 1 and blended >= 0.9)
+    if blended > upper_th and guarded and certainty >= 0.55:
+        return "CORRECT", blended
+    if blended > lower_th or max_s > lower_th * 3:
+        return "AMBIGUOUS", blended
+    return "INCORRECT", blended
+
+
 async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
     # NOTE: the `config` param is LangGraph's injected RunnableConfig dict
     # (matched BY NAME) - it shadows the settings module inside this scope.
@@ -875,30 +924,16 @@ async def eval_each_doc_node(state: State, config: RunnableConfig) -> State:
                 if item.score > state["lower_th"]:
                     good.append(docs_to_eval[item.index])
 
-        # Aggregate confidence (RESEARCH.md B1): blend the strongest single
-        # anchor with the top-k mean so one spurious spike cannot alone
-        # declare CORRECT, while a lone excellent chunk still scores well.
-        max_s = max(scores) if scores else 0.0
-        top_k = sorted(scores, reverse=True)[: min(3, len(scores))]
-        aggregate = sum(top_k) / len(top_k) if top_k else 0.0
-        blended = 0.65 * max_s + 0.35 * aggregate
-
         certainty = float(getattr(batch_res, "certainty", 0.75))
     except Exception:
         logger.warning("Batched doc grading failed; degrading to INCORRECT.", exc_info=True)
         scores = [0.0] * len(docs_to_eval)
         good = []
-        max_s = 0.0
-        blended = 0.0
         certainty = 0.0
 
-    verdict = "INCORRECT"
-    if blended > state["upper_th"]:
-        # Confidence floor (selective prediction): an uncertain grader may not
-        # claim CORRECT - it drops to AMBIGUOUS and triggers corrective merge.
-        verdict = "CORRECT" if certainty >= 0.55 else "AMBIGUOUS"
-    elif blended > state["lower_th"] or max_s > state["lower_th"] * 3:
-        verdict = "AMBIGUOUS"
+    verdict, blended = _derive_doc_verdict(
+        scores, state["lower_th"], state["upper_th"], certainty
+    )
 
     return {**state, "good_docs": good, "doc_scores": scores,
             "verdict": verdict,
@@ -914,6 +949,39 @@ async def rewrite_query_node(state: State, config: RunnableConfig) -> State:
         return {**state, "web_query": res.query}
     except Exception:
         return {**state, "web_query": state["question"]}
+
+
+_BOOK_SOURCES = {
+    "bishop": "book1",
+    "prml": "book1",
+    "pattern recognition": "book1",
+    "goodfellow": "book2",
+    "deep learning book": "book2",
+    "geron": "book3",
+    "hands-on": "book3",
+    "hands on": "book3",
+    "hands‑on": "book3",
+}
+
+
+def _named_source(question: str) -> "str | None":
+    """Which textbook does the question name, if any?
+
+    Deterministic, not an LLM call. Used by the web provenance gate: the open
+    web does not contain these books' text (EVALUATION.md 8.6 measured 0/26
+    verbatim anchor hits), so a book-specific question that reaches the
+    web-only path is guaranteed to be answered from a general substitute.
+    """
+    q = question.lower()
+    for name, book in _BOOK_SOURCES.items():
+        if name in q:
+            return book
+    return None
+
+
+def _doc_book(doc) -> str:
+    """Which book a chunk came from, e.g. 'book1'. '' when unknown."""
+    return os.path.basename(str(doc.metadata.get("source", ""))).replace(".pdf", "").lower()
 
 
 async def web_search(state: State) -> State:
@@ -933,6 +1001,36 @@ async def refine(state: State, config: RunnableConfig) -> State:
     # (good_docs / agentic_context) is discarded and the answer comes from web
     # search only. AMBIGUOUS keeps local evidence and augments it with web docs.
     web_only = state.get("verdict") == "INCORRECT"
+
+    # Provenance gate (EVALUATION.md 8.35).
+    #
+    # A question naming a source must not receive an answer presented as grounded
+    # in that source unless the evidence actually comes from it. The open web does
+    # not contain these books' text (8.6 measured 0/26 verbatim anchor hits), and
+    # local retrieval can just as easily surface the wrong book.
+    #
+    # Three retrieval paths, all covered:
+    #   INCORRECT (web only)  - web_docs replace local; never from the named source
+    #   AMBIGUOUS (merged)    - good_docs + web_docs; blocked unless good_docs
+    #                          themselves carry the named source
+    #   CORRECT (local only)  - blocked if the surviving chunks are the wrong book
+    #
+    # Deterministic: no LLM call, no threshold. An empty refined_context makes
+    # `generate` emit its no-context refusal without spending a generation call.
+    _source = _named_source(state["question"])
+    if _source:
+        _evidence_from_source = (
+            False if web_only
+            else any(_doc_book(d) == _source for d in state.get("good_docs", []))
+        )
+        if not _evidence_from_source:
+            logger.info(
+                "Provenance gate: question names %s but the evidence to be used is "
+                "not from it (web_only=%s); refusing rather than presenting a "
+                "general substitute as grounded in the named book.",
+                _source, web_only,
+            )
+            return {**state, "refined_context": "", "reason": "provenance_refusal"}
 
     # Curated evidence first; the raw agentic_context blob is only a fallback
     # and must be truncated - unbounded context kills downstream TPM budgets.
@@ -982,13 +1080,13 @@ async def refine(state: State, config: RunnableConfig) -> State:
 
 
 async def answerability_gate(state: State) -> State:
-    """Jev answerability pre-check on the FINAL evidence set.
+    """Stage 3 of the composed gate: collective sufficiency noul on the refined context.
 
     PLACEMENT IS THE WHOLE DECISION, and it is forced by a conflict between two
     mechanisms that both fire on "local evidence is insufficient":
 
       * CRAG routing says the answer is not here, so go SEARCH THE WEB.
-      * The F2 answerability gate says the evidence is insufficient, so REFUSE.
+      * The answerability gate says the evidence is insufficient, so REFUSE.
 
     Wiring this before `route_by_evaluation_verdict` would refuse instead of
     searching, deleting the web rescue that EVALUATION.md 8.6 measured as
@@ -996,42 +1094,38 @@ async def answerability_gate(state: State) -> State:
     evidence survived - local only, or local plus web. It governs the answer we are
     about to give, not the decision to look for more.
 
-    MEASURED AT THIS PLACEMENT, and it does not ship. Exp B measured 6/6 refusal on
-    unanswerable probes and 6/44 false abstains on answerable ones, but it ran against
-    the FROZEN LOCAL WINDOW. Here the window may also contain web documents, which
-    strictly increases the evidence available, so Jev should have abstained LESS than
-    it did in Exp B. It abstained 3x MORE:
+    THE CRITERION IS THE COLLECTIVE NOUL, tau=0.20 (KSTATE_JEV_NOUL_THRESHOLD),
+    not the retired choice+sufficiency precheck nor the retired per-fact-min arm.
+    Measured on all 56 frozen contexts (Step 2, jev-1.13.0; reconciled
+    2026-10-16): A2 55/56 = 0.9821, A3 2/44 = 4.55% (g062, g083), A4 1/12 = 8.33%
+    (n001 only), and tau 0.20/0.25 are the passing points of the pre-registered
+    A3<=10% / A4<=15% criteria. The older criteria asked "does this window fully
+    determine the answer" and refused 40.9% of answerable cases at this placement
+    (EVALUATION.md 8.21) because multi_hop / cross_document evidence is spread
+    across chunks BY DEFINITION; the collective noul asks "is there enough here to
+    answer", which is the property the dataset's `answerable` label tracks.
 
-        answerable refused      18 of 44 = 40.9%
-        unanswerable refused     4 of  6 = 66.7%
-        by category: direct 6% | discrimination 50% | synthesis 50% |
-                     cross_document 80% | multi_hop 83%
+    OPERATIONAL FAILURES ARE NOT ABSTENTIONS. If the judge is unreachable the run
+    proceeds (fail-open, as before) but carries reason="jev_gate_operational_error"
+    and answer_valid=False, so the failure can never be scored as a policy refusal
+    (AGENTS: classify a verdict, never a default). A genuine refusal sets
+    reason="jev_collective_abstain" and routes to END - a non-empty context would
+    otherwise buy a real completion and overwrite the refusal at generate().
 
-    So Exp B's 13.6% was never a valid estimate of this placement, and the inference
-    that more evidence would mean fewer refusals was wrong. The cause is structural,
-    not a threshold miss: the criteria ask whether the evidence FULLY DETERMINES the
-    answer, and evidence for a multi_hop or cross_document question is spread across
-    chunks by definition - those are answerable precisely because they synthesise.
-    No threshold on these criteria separates the classes.
+    Opt in with KSTATE_JEV_GATE=1 (default OFF). Measured by
+    evaluation/suite/reconcile_cohorts_and_calibration.py section 4 and the
+    paired Step 5 run; see EVALUATION.md 8.42-8.43, 8.54.
 
-    Therefore DEFAULT OFF (KSTATE_JEV_GATE=1 to opt in). The WIRING is kept because
-    the placement reasoning above is sound; only the criterion is unfit. A redesign
-    should judge whether there is enough to *attempt* an answer, and be re-measured
-    per category. Measured by evaluation/suite/gate_wired_placement.py; see
-    EVALUATION.md 8.21 and PROBLEM_LOG.md A16.
-
-    Fail-open by construction, via evidence_gate.answerability_precheck: any
-    transport, parse or configuration error returns None and the request proceeds to
-    generation. A gate that silently stops refusing because its judge was
-    unreachable would be worse than no gate, and the same reasoning that keeps
-    check_domain_scope fail-CLOSED keeps this one fail-OPEN: an unreachable judge
-    must not fabricate a refusal, and an unreachable domain classifier must not
-    fabricate a scope decision.
-
-    Opt in with KSTATE_JEV_GATE=1. Default is OFF as of 2026-10-04 (it was briefly
-    on that date and reverted the same day on the 40.9% measurement above).
+    PREDICATE TOGGLE - CLOSED-BOOK MODE. The screen above judges the post-refine
+    (possibly web-supplemented) context. Set KSTATE_GATE_LOCAL_ONLY=1 to judge the
+    local good_docs only; with no local evidence the gate refuses deterministically
+    (zero judge calls). EVALUATION.md 8.60 measured why the open-web default leaks
+    on the negative class (7 of 8 false accepts were web-rescued); the closed-book
+    predicate is re-measured on the held-out set before either default moves.
     """
-    from evidence_gate import _answerability_enabled, answerability_precheck
+    from config import config as settings
+    from evidence_gate import (_answerability_enabled, _gate_local_only,
+                               collective_noul_precheck)
 
     if not _answerability_enabled():
         return state
@@ -1041,21 +1135,68 @@ async def answerability_gate(state: State) -> State:
     if not refined.strip():
         return state  # nothing to judge; generate() already handles the empty case
 
-    # Judge the evidence the answer will actually be written from, split back into
-    # document-sized units so the judge sees the same shape it saw in Exp B.
-    docs = [Document(page_content=part, metadata={"source": "refined"})
-            for part in refined.split("\n\n") if part.strip()]
+    judge_text = refined
+    if _gate_local_only():
+        # Closed-book predicate (EVALUATION.md 8.60): screen LOCAL evidence only,
+        # so a web-rescued context cannot buy a pass on the negative class. Same
+        # deterministic join refine() builds, capped for the judge's input budget.
+        judge_text = "\n\n".join(
+            d.page_content for d in state.get("good_docs") or []
+        )[: settings.max_refined_chars]
+        if not judge_text.strip():
+            logger.info(
+                "Closed-book screen: no local good_docs for case %s; refusing "
+                "(KSTATE_GATE_LOCAL_ONLY=1)",
+                state.get("case_id"),
+            )
+            return {**state,
+                    "verdict": "UNSUPPORTED",
+                    "reason": "jev_collective_abstain",
+                    "gate_noul": None,
+                    "gate_state_sha256": None,
+                    "gate_detail": {"rule": "JEV_COLLECTIVE_NOUL",
+                                    "decision": "ABSTAIN",
+                                    "reason": "no local evidence",
+                                    "mode": "local_only_pre_web"},
+                    "answer": ("I don't have enough supporting evidence in the sources to "
+                               "answer that reliably."),
+                    "answer_valid": True}
 
-    verdict = await answerability_precheck(question, docs)
-    if not verdict or verdict.get("decision") != "ABSTAIN":
-        return state
+    verdict = await collective_noul_precheck(question, judge_text)
+    if verdict is None:
+        logger.warning(
+            "Jev collective-noul screen unavailable for case %s; proceeding to "
+            "generation with answer_valid=False (operational, NOT a refusal)",
+            state.get("case_id"),
+        )
+        return {**state, "reason": "jev_gate_operational_error", "answer_valid": False}
 
-    logger.info("Answerability gate abstained: %s", verdict.get("reason"))
+    if verdict.get("decision") != "ABSTAIN":
+        return {**state, "gate_noul": verdict.get("jev_noul"),
+                "gate_state_sha256": verdict.get("state_sha256"),
+                "gate_detail": verdict}
+
+    logger.info("Collective-noul screen abstained (noul=%s < %s) for case %s",
+                verdict.get("jev_noul"), verdict.get("threshold"), state.get("case_id"))
     return {**state,
             "verdict": "UNSUPPORTED",
-            "reason": f"insufficient_evidence: {verdict.get('reason', '')[:180]}",
+            "reason": "jev_collective_abstain",
+            "gate_noul": verdict.get("jev_noul"),
+            "gate_state_sha256": verdict.get("state_sha256"),
+            "gate_detail": verdict,
             "answer": ("I don't have enough supporting evidence in the sources to "
-                       "answer that reliably.")}
+                       "answer that reliably."),
+            "answer_valid": True}
+
+
+def route_after_answerability_gate(state: State) -> str:
+    """A policy refusal under the composed gate halts generation: the refusal
+    answer is already set and a real completion would overwrite it. Operational
+    errors are not refusals - they fall through to generation with
+    answer_valid=False stamped (fail-open, classified, never counted as refusal)."""
+    if state.get("reason") == "jev_collective_abstain":
+        return "refuse"
+    return "generate"
 
 
 async def generate(state: State, config: RunnableConfig) -> State:
@@ -1088,10 +1229,18 @@ async def generate(state: State, config: RunnableConfig) -> State:
             pieces.append(piece)
         answer = "".join(pieces).strip()
         if not answer:
-            return {**state, "answer": "Generation error fallback channel triggered."}
-        return {**state, "answer": answer}
-    except Exception:
-        return {**state, "answer": "Generation error fallback channel triggered."}
+            logger.error("Generation produced no content for case %s", state.get("case_id"))
+            return {**state, "answer": "Generation error fallback channel triggered.",
+                    "answer_valid": False}
+        # Preserve an earlier False (e.g. the Stage 3 judge was unreachable): an
+        # operational failure must not be relabelled a valid answer by a later
+        # stage succeeding. In every gate-off path no flag is set, so this is
+        # True exactly as before.
+        return {**state, "answer": answer, "answer_valid": state.get("answer_valid", True)}
+    except Exception as exc:
+        logger.error("Generation failed for case %s: %s", state.get("case_id"), exc, exc_info=True)
+        return {**state, "answer": "Generation error fallback channel triggered.",
+                "answer_valid": False}
 
 
 async def fail_node(state: State) -> State:
@@ -1248,9 +1397,19 @@ def build_graph():
     # the final evidence set (local, or local plus web) and therefore governs the
     # answer we are about to give, while leaving the web rescue free to run first.
     g.add_edge("refine", "answerability_gate")
-    
+
     # 5. Safe System Enclosures Funneling through Unified Outputs
-    g.add_edge("answerability_gate", "generate")
+    # A Stage 3 refusal routes straight to END (0 generation calls); the refusal
+    # answer is already set. Operational errors and passes fall through to generate
+    # exactly as the pre-gate baseline did.
+    g.add_conditional_edges(
+        "answerability_gate",
+        route_after_answerability_gate,
+        {
+            "generate": "generate",
+            "refuse": END,
+        }
+    )
     g.add_edge("generate", END)
     g.add_edge("fail", END)
 

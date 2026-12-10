@@ -285,7 +285,40 @@ class HybridRetriever:
         tokenized_query = self._tokenize(query)
         bm25_scores = self.bm25.get_scores(tokenized_query)
         sparse_results = self._sparse_ranked(bm25_scores, target_k)
-        return self._rrf_fusion(dense_results, sparse_results, target_k=target_k)
+        splade_results = self._splade_ranked(query, target_k) if os.getenv("KSTATE_SPLADE") == "1" else []
+        return self._rrf_fusion(dense_results, sparse_results, target_k=target_k,
+                                splade_results=splade_results)
+
+    def _splade_ranked(self, query: str, k: int) -> List[int]:
+        import numpy as np
+        import scipy.sparse as sp
+        import torch
+        from transformers import AutoModelForMaskedLM, AutoTokenizer
+
+        if not hasattr(self, "_splade"):
+            cache = Path(__file__).resolve().parent / "evaluation" / "results" / "_splade_matrix.npz"
+            with np.load(cache) as data:
+                signature = hashlib.sha256("".join(get_doc_hash(d) for d in self.chunks).encode()).hexdigest()
+                if (str(data["signature"]) != signature or str(data["model"]) != "prithivida/Splade_PP_en_v1"
+                    or int(data["max_len"]) != 256 or int(data["top_terms"]) != 512):
+                    raise ValueError("SPLADE index does not match the corpus or model")
+                matrix = sp.csr_matrix((data["vals"], (data["rows"], data["cols"])),
+                                       shape=(len(self.chunks), int(data["vocab"])))
+            tokenizer = AutoTokenizer.from_pretrained("prithivida/Splade_PP_en_v1", local_files_only=True)
+            model = AutoModelForMaskedLM.from_pretrained("prithivida/Splade_PP_en_v1", local_files_only=True).eval()
+            self._splade = tokenizer, model, matrix
+
+        tokenizer, model, matrix = self._splade
+        encoded = tokenizer([query], padding=True, truncation=True, max_length=256, return_tensors="pt")
+        with torch.inference_mode():
+            logits = model(**encoded).logits
+            vector = (torch.log1p(torch.relu(logits)) * encoded["attention_mask"].unsqueeze(-1)).max(dim=1).values
+        scores = np.asarray(matrix @ vector[0].numpy()).ravel()
+        count = min(k, len(scores))
+        if not count:
+            return []
+        top = np.argpartition(-scores, count)[:count] if count < len(scores) else np.arange(count)
+        return [int(i) for i in top[np.argsort(-scores[top])] if scores[i] > 0]
 
     def _sparse_ranked(self, bm25_scores, target_k: int) -> List[Tuple[int, float]]:
         """Rank BM25 hits, excluding chunks with no lexical match.
@@ -326,6 +359,7 @@ class HybridRetriever:
         sparse_results: List[Tuple[int, float]],
         rrf_k: int = 60,
         target_k: int | None = None,
+        splade_results: List[int] | None = None,
     ) -> List[Document]:
         scores: Dict[str, float] = {}
         docs_by_id: Dict[str, Document] = {}
@@ -348,6 +382,12 @@ class HybridRetriever:
             sparse_rank += 1
             if doc_id not in docs_by_id:
                 docs_by_id[doc_id] = doc
+
+        for rank, idx in enumerate(splade_results or []):
+            doc = self.chunks[idx]
+            doc_id = get_doc_hash(doc)
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank + 1)
+            docs_by_id.setdefault(doc_id, doc)
 
         sorted_docs = sorted(
             [(docs_by_id[d_id], scores[d_id]) for d_id in scores.keys()],
