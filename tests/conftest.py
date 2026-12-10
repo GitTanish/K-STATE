@@ -6,7 +6,14 @@ entries: identical inputs would replay a success from a previous session and
 skip the failure paths under test. Every new ModelRouter therefore gets an
 isolated, config-faithful StageCache bound to a per-test temp directory.
 """
+import sys
+from pathlib import Path
+
 import pytest
+
+# Bare `pytest` (e.g. CI) does not put the repo root on sys.path the way
+# `python -m pytest` does; the root modules imported below need it there.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import model_router
 from stage_cache import StageCache
