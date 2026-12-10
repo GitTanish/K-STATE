@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 p = ROOT / "evaluation/datasets/citation_probe_prereg_2026-10-12.json"
 pre = json.loads(p.read_text(encoding="utf-8"))
 assert pre["prereg_sha256"].startswith("7d6e3d45"), "unexpected base sha"

@@ -1,3 +1,4 @@
+from pathlib import Path
 """Bake-off index builder: pymupdf_md backend -> alt persist locations.
 
 Run in background; writes progress to bakeoff_build.log
@@ -7,7 +8,7 @@ import sys
 import time
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
-sys.path.insert(0, r"C:\Users\Admin\Downloads\K-STATE")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from config import config as cfg
 

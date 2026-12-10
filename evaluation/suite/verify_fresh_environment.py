@@ -9,7 +9,7 @@ import platform
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "evaluation" / "requirements-phase1.full.lock.txt"
 BOOK = ROOT / "books" / "book1.pdf"
 

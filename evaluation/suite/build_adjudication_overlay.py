@@ -29,7 +29,7 @@ import shutil
 from pathlib import Path
 from typing import Any, Dict
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "evaluation/datasets"
 BV2 = D / "books_v2.json"
 PROP = D / "books_v2_case_adjudication_2026-09-23.json"

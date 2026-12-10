@@ -120,6 +120,13 @@ def test_query_global_generic_exception(mock_ainvoke):
     # Confirm error trace is masked from exposure
     assert json_data == {"error": "InternalServerError"}
 
+def test_ui_not_included_in_public_build():
+    # The console HTML is a local-only artifact; /ui must fail cleanly with a
+    # 503 JSON payload, not 404/500 on a file that is not shipped.
+    response = client.get("/ui")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "UI not included in public build"
+
 def test_query_stream_sse():
     with client.stream(
         "POST",

@@ -18,7 +18,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
 D = ROOT / "evaluation" / "datasets"
 MAN = D / "fact_manifest.json"
 BV2 = D / "books_v2.json"
@@ -42,7 +44,21 @@ def write(payload, path: Path) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def _anchor_text_scrubbed() -> bool:
+    """Public datasets ship anchor pointers only (source/page/chunk); the
+    verbatim anchor_text lives in the private copy. Tests that validate the
+    private copy skip rather than fail on the public build."""
+    man = json.loads(MAN.read_text(encoding="utf-8"))
+    for c in man["cases"]:
+        for f in c["required_facts"]:
+            for a in f.get("gold_anchors", []):
+                return "anchor_text" not in a
+    return True
+
+
 def test_live_dataset_passes():
+    if _anchor_text_scrubbed():
+        pytest.skip("anchor_text scrubbed in public build; validator requires the private anchor copy")
     r = run_validator(MAN, BV2)
     assert not r.get("crashed"), r.get("raw")
     assert r["passed"] is True, f"live dataset must pass, got errors {r['errors']}"
@@ -111,6 +127,9 @@ def test_g059_in_denominator():
 
 
 def test_mirror_in_sync():
+    mirror_path = D / "books_v2_fact_manifest.json"
+    if _anchor_text_scrubbed() or not mirror_path.exists():
+        pytest.skip("compatibility mirror is a private-copy artifact, not shipped in the public build")
     man = MAN.read_text(encoding="utf-8")
     mirror = (D / "books_v2_fact_manifest.json").read_text(encoding="utf-8")
     assert hashlib.sha256(man.encode()).hexdigest() == hashlib.sha256(mirror.encode()).hexdigest(), \
@@ -127,6 +146,11 @@ def main() -> int:
         except AssertionError as e:
             failed += 1
             print(f"  FAIL  {fn.__name__}: {e}")
+        except BaseException as e:
+            if type(e).__name__ == "Skipped":
+                print(f"  SKIP  {fn.__name__}: {e}")
+                continue
+            raise
         except Exception as e:
             failed += 1
             print(f"  ERROR {fn.__name__}: {type(e).__name__}: {e}")

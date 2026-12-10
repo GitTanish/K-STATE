@@ -22,7 +22,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 R = ROOT / "evaluation" / "results"
 rows = [json.loads(l) for l in (R / "citation_probe_gen_2026-10-12.calls.jsonl")
         .read_text(encoding="utf-8").splitlines() if l.strip()]

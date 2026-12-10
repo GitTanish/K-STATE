@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 MAN = ROOT / "evaluation/datasets/fact_manifest.json"
 
 EV = ("Whereas the K-means algorithm performs a hard assignment of data points to "

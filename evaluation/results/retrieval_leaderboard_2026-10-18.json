@@ -1,0 +1,1207 @@
+{
+ "created": "2026-10-18T18:09:17.492646+00:00",
+ "k": 10,
+ "dataset": "evaluation/datasets/books_v2.json",
+ "dataset_sha256": "c36991452a1d55eea53740189f0168b2cfb75462acddb452cc8c3f0459532672",
+ "population": {
+  "predicate": "books_v2 answerable AND has >=1 gold_chunk_ids",
+  "n_scored": 44,
+  "n_answerable": 44,
+  "excluded_no_gold": [],
+  "index_chunks": 6721,
+  "weak_predicate": "question-level first doc whose source stem contains expected_book (mirrors retrieval_metrics_v2.py:72)"
+ },
+ "notes": [
+  "zero LLM calls; deterministic local retrieval only",
+  "fact-level recall@k = mean per-question fraction of gold chunks in top-k",
+  "shipped retrieval leg is hybrid_search verbatim (graph.py:804); query-type classification does not alter docs, so no separate shipped number exists",
+  "KSTATE_SPLADE was not enabled for this run",
+  "retrieval-leg metrics do not predict answer quality at the measured resolution (EVALUATION.md 8.14-8.20, 8.34)"
+ ],
+ "aggregates": {
+  "dense": {
+   "n": 44,
+   "mrr@10": 0.5088,
+   "recall@1": 0.3087,
+   "recall@3": 0.4754,
+   "recall@5": 0.5549,
+   "recall@8": 0.6004,
+   "recall@10": 0.6364,
+   "p@1": 0.4091,
+   "hit@5": 0.6364,
+   "weak": {
+    "n": 44,
+    "recall@1": 0.8864,
+    "recall@3": 0.9773,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "mrr@10": 0.9337
+   }
+  },
+  "sparse": {
+   "n": 44,
+   "mrr@10": 0.5132,
+   "recall@1": 0.3201,
+   "recall@3": 0.4489,
+   "recall@5": 0.5473,
+   "recall@8": 0.608,
+   "recall@10": 0.6534,
+   "p@1": 0.4091,
+   "hit@5": 0.6591,
+   "weak": {
+    "n": 44,
+    "recall@1": 0.8636,
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "mrr@10": 0.9318
+   }
+  },
+  "rrf": {
+   "n": 44,
+   "mrr@10": 0.5222,
+   "recall@1": 0.2973,
+   "recall@3": 0.4754,
+   "recall@5": 0.6136,
+   "recall@8": 0.7235,
+   "recall@10": 0.7235,
+   "p@1": 0.3864,
+   "hit@5": 0.7273,
+   "weak": {
+    "n": 44,
+    "recall@1": 0.9091,
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "mrr@10": 0.9508
+   }
+  },
+  "shipped": {
+   "n": 44,
+   "mrr@10": 0.5222,
+   "recall@1": 0.2973,
+   "recall@3": 0.4754,
+   "recall@5": 0.6136,
+   "recall@8": 0.7235,
+   "recall@10": 0.7235,
+   "p@1": 0.3864,
+   "hit@5": 0.7273,
+   "weak": {
+    "n": 44,
+    "recall@1": 0.9091,
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "mrr@10": 0.9508
+   },
+   "identical_to": "rrf"
+  }
+ },
+ "per_case": {
+  "g001": {
+   "dense": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   }
+  },
+  "g002": {
+   "dense": {
+    "ranks": [
+     1,
+     2
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     1,
+     5
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     1,
+     5
+    ],
+    "n_gold": 2
+   }
+  },
+  "g003": {
+   "dense": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     9
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     5
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     5
+    ],
+    "n_gold": 1
+   }
+  },
+  "g004": {
+   "dense": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   }
+  },
+  "g005": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     7
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   }
+  },
+  "g006": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [],
+    "n_gold": 1
+   }
+  },
+  "g007": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g008": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     6
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 2
+   }
+  },
+  "g009": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g010": {
+   "dense": {
+    "ranks": [
+     1,
+     3,
+     9
+    ],
+    "n_gold": 3
+   },
+   "sparse": {
+    "ranks": [
+     1,
+     3,
+     4
+    ],
+    "n_gold": 3
+   },
+   "rrf": {
+    "ranks": [
+     1,
+     2,
+     6
+    ],
+    "n_gold": 3
+   },
+   "shipped": {
+    "ranks": [
+     1,
+     2,
+     6
+    ],
+    "n_gold": 3
+   }
+  },
+  "g011": {
+   "dense": {
+    "ranks": [
+     5
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   }
+  },
+  "g012": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g013": {
+   "dense": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 1
+   }
+  },
+  "g014": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     6
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     6
+    ],
+    "n_gold": 1
+   }
+  },
+  "g015": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g016": {
+   "dense": {
+    "ranks": [
+     7
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     5
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     6
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     6
+    ],
+    "n_gold": 2
+   }
+  },
+  "g049": {
+   "dense": {
+    "ranks": [
+     4,
+     5
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     1,
+     9
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     2,
+     4
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     2,
+     4
+    ],
+    "n_gold": 2
+   }
+  },
+  "g050": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     7
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     7
+    ],
+    "n_gold": 1
+   }
+  },
+  "g051": {
+   "dense": {
+    "ranks": [
+     2,
+     6
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     3,
+     5
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     2,
+     4
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     2,
+     4
+    ],
+    "n_gold": 2
+   }
+  },
+  "g052": {
+   "dense": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g053": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g054": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   }
+  },
+  "g055": {
+   "dense": {
+    "ranks": [
+     1,
+     2
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     1,
+     3
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     1,
+     3
+    ],
+    "n_gold": 2
+   }
+  },
+  "g056": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g057": {
+   "dense": {
+    "ranks": [
+     6,
+     8
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     2,
+     6
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     2,
+     4
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     2,
+     4
+    ],
+    "n_gold": 2
+   }
+  },
+  "g058": {
+   "dense": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     7
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 2
+   }
+  },
+  "g059": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 2
+   }
+  },
+  "g060": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 4
+   },
+   "sparse": {
+    "ranks": [
+     1,
+     9
+    ],
+    "n_gold": 4
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 4
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 4
+   }
+  },
+  "g062": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 6
+   },
+   "sparse": {
+    "ranks": [
+     8
+    ],
+    "n_gold": 6
+   },
+   "rrf": {
+    "ranks": [],
+    "n_gold": 6
+   },
+   "shipped": {
+    "ranks": [],
+    "n_gold": 6
+   }
+  },
+  "g063": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [],
+    "n_gold": 2
+   }
+  },
+  "g064": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     7
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     7
+    ],
+    "n_gold": 1
+   }
+  },
+  "g065": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 3
+   },
+   "sparse": {
+    "ranks": [
+     2
+    ],
+    "n_gold": 3
+   },
+   "rrf": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 3
+   },
+   "shipped": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 3
+   }
+  },
+  "g066": {
+   "dense": {
+    "ranks": [
+     1,
+     5
+    ],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     1,
+     3
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     1,
+     4
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     1,
+     4
+    ],
+    "n_gold": 2
+   }
+  },
+  "g067": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g068": {
+   "dense": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     8
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     8
+    ],
+    "n_gold": 1
+   }
+  },
+  "g069": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 1
+   }
+  },
+  "g070": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 3
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 3
+   },
+   "rrf": {
+    "ranks": [],
+    "n_gold": 3
+   },
+   "shipped": {
+    "ranks": [],
+    "n_gold": 3
+   }
+  },
+  "g071": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g072": {
+   "dense": {
+    "ranks": [
+     9
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [],
+    "n_gold": 1
+   }
+  },
+  "g073": {
+   "dense": {
+    "ranks": [
+     10
+    ],
+    "n_gold": 4
+   },
+   "sparse": {
+    "ranks": [
+     9
+    ],
+    "n_gold": 4
+   },
+   "rrf": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 4
+   },
+   "shipped": {
+    "ranks": [
+     4
+    ],
+    "n_gold": 4
+   }
+  },
+  "g074": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [
+     3
+    ],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [
+     5
+    ],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [
+     5
+    ],
+    "n_gold": 2
+   }
+  },
+  "g075": {
+   "dense": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "sparse": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "rrf": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   },
+   "shipped": {
+    "ranks": [
+     1
+    ],
+    "n_gold": 1
+   }
+  },
+  "g076": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [],
+    "n_gold": 2
+   }
+  },
+  "g083": {
+   "dense": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "sparse": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "rrf": {
+    "ranks": [],
+    "n_gold": 2
+   },
+   "shipped": {
+    "ranks": [],
+    "n_gold": 2
+   }
+  }
+ }
+}

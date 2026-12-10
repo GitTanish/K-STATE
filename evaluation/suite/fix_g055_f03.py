@@ -8,7 +8,7 @@ import argparse
 import json
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 MAN = ROOT / "evaluation/datasets/fact_manifest.json"
 BV2 = ROOT / "evaluation/datasets/books_v2.json"
 

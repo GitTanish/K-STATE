@@ -1,0 +1,350 @@
+{
+ "n_answerable": 44,
+ "n_unanswerable": 12,
+ "new_probes": [
+  "u004",
+  "u006",
+  "u007",
+  "u009",
+  "u010",
+  "u013"
+ ],
+ "rows": [
+  {
+   "case_id": "g001",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g002",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g003",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g004",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g005",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g006",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g007",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g008",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g009",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g010",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g011",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g012",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g013",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g014",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g015",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g016",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g049",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g050",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g051",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g052",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g053",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g054",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g055",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g056",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g057",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g058",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g059",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g060",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g062",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g063",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g064",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g065",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g066",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g067",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g068",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g069",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g070",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g071",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g072",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g073",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g074",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g075",
+   "answerability": "answerable",
+   "classification": "SUFFICIENT",
+   "answerable": "YES"
+  },
+  {
+   "case_id": "g076",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g077",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g078",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g079",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g080",
+   "answerability": "unanswerable",
+   "classification": "UNKNOWN",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g081",
+   "answerability": "unanswerable",
+   "classification": "UNKNOWN",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g082",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "g083",
+   "answerability": "answerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "u004",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "u006",
+   "answerability": "unanswerable",
+   "classification": "IRRELEVANT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "u007",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "u009",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "u010",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  },
+  {
+   "case_id": "u013",
+   "answerability": "unanswerable",
+   "classification": "INSUFFICIENT",
+   "answerable": "NO"
+  }
+ ]
+}

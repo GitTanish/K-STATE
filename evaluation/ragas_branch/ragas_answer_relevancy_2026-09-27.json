@@ -1,8 +1,0 @@
-{
-  "metric": "ragas.metrics.collections.AnswerRelevancy (strictness=3)",
-  "llm": "aicredits:openai/gpt-4o-mini",
-  "embeddings": "project-local HuggingFaceEmbeddings via LangchainEmbeddingsWrapper (free, offline)",
-  "cost_ceiling_inr": 10.0,
-  "arms": {},
-  "total_calls": 264
-}

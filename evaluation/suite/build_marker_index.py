@@ -1,10 +1,11 @@
+from pathlib import Path
 """Marker-tier index builder -> chunks_marker.pkl / bm25_index_marker.pkl / faiss_index_marker/"""
 import pickle
 import sys
 import time
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
-sys.path.insert(0, r"C:\Users\Admin\Downloads\K-STATE")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import os
 os.environ.setdefault("TORCH_DEVICE", "cpu")

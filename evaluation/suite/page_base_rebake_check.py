@@ -40,7 +40,7 @@ for extra in (ROOT, ROOT / "evaluation" / "suite"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-SCRATCH = Path("C:/Users/Admin/AppData/Local/Temp/opencode/chunks_new.pkl")
+SCRATCH = Path(__file__).resolve().parents[2] / "chunks_new.pkl"
 
 
 def main() -> int:

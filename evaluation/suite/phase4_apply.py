@@ -21,7 +21,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Dict
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "evaluation" / "suite"))
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")

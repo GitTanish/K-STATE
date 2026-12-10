@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "evaluation" / "suite"))
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")

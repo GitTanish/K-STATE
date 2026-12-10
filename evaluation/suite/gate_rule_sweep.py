@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-R = Path(r"C:\Users\Admin\Downloads\K-STATE\evaluation\results")
+R = Path(__file__).resolve().parents[2] / "evaluation" / "results"
 GATE = R / "production_gate_evaluation_2026-09-26.json"
 
 # rules that fired, and whether they are coverage-conditional

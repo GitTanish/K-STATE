@@ -1,8 +1,9 @@
+from pathlib import Path
 """Run retrieval_metrics against the ALTERNATE (pymupdf_md) index."""
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-sys.path.insert(0, r"C:\Users\Admin\Downloads\K-STATE")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 # Mutate the settings instance BEFORE graph import redirects index loading.
 from config import config as cfg

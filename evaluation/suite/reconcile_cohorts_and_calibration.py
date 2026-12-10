@@ -35,7 +35,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "evaluation/datasets"
 R = ROOT / "evaluation/results"
 OUT = R / "cohort_and_instrument_diag_2026-10-16.json"

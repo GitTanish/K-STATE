@@ -1,0 +1,507 @@
+{
+ "n_common_cases": 44,
+ "correlations": {
+  "recall_at_12": {
+   "fact_coverage": 0.2297,
+   "anchor_recall": 0.6002
+  },
+  "precision_at_12": {
+   "fact_coverage": 0.0766,
+   "anchor_recall": 0.3958
+  },
+  "reciprocal_rank": {
+   "fact_coverage": -0.0096,
+   "anchor_recall": 0.3432
+  },
+  "evidence_group_coverage": {
+   "fact_coverage": 0.2154,
+   "anchor_recall": 0.6197
+  }
+ },
+ "per_case": [
+  {
+   "case_id": "g001",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.5,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 1,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g002",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.1667,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g003",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.2,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g004",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.3333,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 1,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g005",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.5,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.0,
+   "fact_count": 1,
+   "supported": 0,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g006",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 1.0,
+   "fact_count": 1,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g007",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g008",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.3333,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g009",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g010",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.25,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.5,
+   "fact_count": 2,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g011",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.3333,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g012",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g013",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.25,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g014",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.1667,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g015",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 3,
+   "supported": 3,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g016",
+   "recall_at_12": 0.5,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.1667,
+   "evidence_group_coverage": 0.5,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 0.5
+  },
+  {
+   "case_id": "g049",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.1667,
+   "reciprocal_rank": 0.5,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.5,
+   "fact_count": 4,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g050",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.125,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g051",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.1667,
+   "reciprocal_rank": 0.5,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 3,
+   "supported": 3,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g052",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.5,
+   "fact_count": 4,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g053",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g054",
+   "recall_at_12": 0.5,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 0.6667,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g055",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.5,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.5,
+   "fact_count": 2,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g056",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g057",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.1667,
+   "reciprocal_rank": 0.5,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 3,
+   "supported": 3,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g058",
+   "recall_at_12": 0.5,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.1667,
+   "evidence_group_coverage": 0.3333,
+   "fact_coverage": 0.3333333333333333,
+   "fact_count": 3,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g059",
+   "recall_at_12": 0.5,
+   "precision_at_12": 0.1667,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.5,
+   "fact_count": 2,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g060",
+   "recall_at_12": 0.25,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 0.25,
+   "fact_coverage": 0.25,
+   "fact_count": 4,
+   "supported": 1,
+   "anchor_recall": 0.5
+  },
+  {
+   "case_id": "g062",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 0.6666666666666666
+  },
+  {
+   "case_id": "g063",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 0.3333333333333333,
+   "fact_count": 3,
+   "supported": 1,
+   "anchor_recall": 0.0
+  },
+  {
+   "case_id": "g064",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.1429,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 2,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g065",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 1.0,
+   "fact_count": 3,
+   "supported": 3,
+   "anchor_recall": 0.0
+  },
+  {
+   "case_id": "g066",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.1667,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g067",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g068",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.125,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.3333333333333333,
+   "fact_count": 3,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g069",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.3333,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.5,
+   "fact_count": 2,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g070",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 0.5,
+   "fact_count": 2,
+   "supported": 1,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g071",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.0,
+   "fact_count": 3,
+   "supported": 0,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g072",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 1.0,
+   "fact_count": 3,
+   "supported": 3,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g073",
+   "recall_at_12": 0.3333,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.1667,
+   "evidence_group_coverage": 0.3333,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 0.3333333333333333
+  },
+  {
+   "case_id": "g074",
+   "recall_at_12": 0.5,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 0.1667,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 0.6666666666666666,
+   "fact_count": 3,
+   "supported": 2,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g075",
+   "recall_at_12": 1.0,
+   "precision_at_12": 0.0833,
+   "reciprocal_rank": 1.0,
+   "evidence_group_coverage": 1.0,
+   "fact_coverage": 1.0,
+   "fact_count": 3,
+   "supported": 3,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g076",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 0.0,
+   "fact_count": 3,
+   "supported": 0,
+   "anchor_recall": 1.0
+  },
+  {
+   "case_id": "g083",
+   "recall_at_12": 0.0,
+   "precision_at_12": 0.0,
+   "reciprocal_rank": 0.0,
+   "evidence_group_coverage": 0.0,
+   "fact_coverage": 0.5,
+   "fact_count": 2,
+   "supported": 1,
+   "anchor_recall": 0.5
+  }
+ ]
+}

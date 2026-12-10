@@ -5,12 +5,11 @@ import os
 import time
 import uuid
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import AsyncGenerator
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import APIKeyHeader
 
 from caching import CacheTier, cache_manager
@@ -21,8 +20,6 @@ from models import QueryRequest, QueryResponse
 # Configure structured runtime logging
 logger = logging.getLogger("k_state.api")
 logging.basicConfig(level=logging.INFO)
-
-UI_DIR = Path(__file__).resolve().parent / "UserInterface"
 
 API_KEY_HEADER = APIKeyHeader(name="X-API-KEY", auto_error=False)
 
@@ -105,9 +102,12 @@ async def health():
 
 @app.get("/ui", include_in_schema=False)
 async def ui():
-    """Serve the bundled lab research console - same origin as the API, so no CORS
-    or file:// quirks can ever decouple frontend from backend again."""
-    return FileResponse(UI_DIR / "k_state_lab_research_console.html")
+    """The interactive console is a local-only artifact and is not shipped in
+    the public build; say so cleanly instead of 404ing on a missing file."""
+    return JSONResponse(
+        status_code=503,
+        content={"error": "ServiceUnavailable", "detail": "UI not included in public build"},
+    )
 
 
 @app.post("/query", response_model=QueryResponse, dependencies=[Depends(verify_api_key)])

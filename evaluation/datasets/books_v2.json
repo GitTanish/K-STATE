@@ -49,7 +49,6 @@
        "page": 23,
        "chunk_id": "830cd741-498f-45aa-a39d-9055520df2dc",
        "chunk_position": 69,
-       "anchor_text": "value of **w** , and the training set data points. One simple choice of error function, which is widely used, is given by the sum of the squares of the errors between the predictions _y_ ( _xn,_ **w** ) for",
        "role": "positive"
       }
      ]
@@ -107,7 +106,6 @@
        "page": 43,
        "chunk_id": "c348de79-0df8-45e6-b17d-d689561f83f3",
        "chunk_position": 147,
-       "anchor_text": "approach. Here we give an indication of the problem in the context of our solutions for the maximum likelihood parameter settings for the univariate Gaussian distribution. In particular, we shall show that the maximum likelihood approach systematically underestimates the variance",
        "role": "positive"
       }
      ]
@@ -120,7 +118,6 @@
        "page": 43,
        "chunk_id": "be8f9419-e300-4601-9e5d-5788dd868db3",
        "chunk_position": 148,
-       "anchor_text": "[book1 | section: Pierre-Simon Laplace | pp.44-48]\nso that on average the maximum likelihood estimate will obtain the correct mean but will underestimate the true variance by a factor ( _N −_ 1) _/N_ . The intuition behind this result",
        "role": "positive"
       }
      ]
@@ -176,7 +173,6 @@
        "page": 121,
        "chunk_id": "58f24205-206c-4fc2-92f1-295ffa81fc46",
        "chunk_position": 380,
-       "anchor_text": "but different precisions. This can be interpreted as an infinite mixture of Gaussians (Gaussian mixtures will be discussed in detail in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen",
        "role": "positive"
       }
      ]
@@ -189,7 +185,6 @@
        "page": 121,
        "chunk_id": "58f24205-206c-4fc2-92f1-295ffa81fc46",
        "chunk_position": 380,
-       "anchor_text": "in Section 2.3.9. The result is a distribution that in general has longer ‘tails’ than a Gaussian, as was seen in Figure 2.15. This gives the t- distribution an important property called _robustness_ , which means that it is much",
        "role": "positive"
       }
      ]
@@ -244,7 +239,6 @@
        "page": 168,
        "chunk_id": "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
        "chunk_position": 521,
-       "anchor_text": "and the bias and variance terms now refer to integrated quantities. \n\n_Appendix A_ \n\nOur goal is to minimize the expected loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As",
        "role": "positive"
       }
      ]
@@ -299,7 +293,6 @@
        "page": 313,
        "chunk_id": "88f535ea-b27c-445e-bf15-398c30a386be",
        "chunk_position": 979,
-       "anchor_text": "[book1 | section: **6.2. Constructing Kernels** | pp.314-319]\n_Appendix C_ \n\nMore generally, however, we need a simple way to test whether a function constitutes a valid kernel without having to construct the function **_φ_** ( **x** ) explicitly. A necessary",
        "role": "positive"
       }
      ]
@@ -354,7 +347,6 @@
        "page": 443,
        "chunk_id": "f459247d-5229-401c-b5be-620b14de9231",
        "chunk_position": 1413,
-       "anchor_text": "goal is then to find an assignment of data points to clusters, as well as a set of vectors _{_ **_µ_** _k}_ , such that the sum of the squares of the distances of each data point to its closest",
        "role": "positive"
       }
      ]
@@ -410,7 +402,6 @@
        "page": 469,
        "chunk_id": "3a1838ba-a2a7-4bb7-837b-48864f7b3c29",
        "chunk_position": 1502,
-       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n_Section 10.1_ \n\nThe _expectation maximization_ algorithm, or EM algorithm, is a general technique for finding maximum likelihood solutions for probabilistic models having latent variables (Dempster _et al._ , 1977;",
        "role": "positive"
       }
      ]
@@ -423,7 +414,6 @@
        "page": 469,
        "chunk_id": "3a1838ba-a2a7-4bb7-837b-48864f7b3c29",
        "chunk_position": 1502,
-       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n_Section 10.1_ \n\nThe _expectation maximization_ algorithm, or EM algorithm, is a general technique for finding maximum likelihood solutions for probabilistic models having latent variables (Dempster _et al._ , 1977;",
        "role": "positive"
       }
      ]
@@ -481,7 +471,6 @@
        "page": 469,
        "chunk_id": "bb26aabe-7f4d-414a-8ef4-5f1141ae6223",
        "chunk_position": 1505,
-       "anchor_text": "( **Z** _|_ **X** _,_ **_θ_** ). It therefore follows from (9.70) that _L_ ( _q,_ **_θ_** ) ⩽ ln _p_ ( **X** _|_ **_θ_** ), in other words that _L_ ( _q,_ **_θ_** ) is a lower bound on",
        "role": "positive"
       }
      ]
@@ -494,7 +483,6 @@
        "page": 74,
        "chunk_id": "39d38983-e59f-47e5-9dbb-b24f49e5b059",
        "chunk_position": 245,
-       "anchor_text": "We now show that the Kullback-Leibler divergence satisfies KL(p||q) >= 0, with equality if and only if p(x) = q(x). Applying Jensen's inequality gives (1.118).",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -557,7 +545,6 @@
        "page": 664,
        "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
        "chunk_position": 2152,
-       "anchor_text": "methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5 to obtain a sequential Monte Carlo algorithm known as the particle filter. \n\nConsider the class of distributions represented by the",
        "role": "positive"
       }
      ]
@@ -570,7 +557,6 @@
        "page": 664,
        "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
        "chunk_position": 2152,
-       "anchor_text": "which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5",
        "role": "positive"
       }
      ]
@@ -630,7 +616,6 @@
        "page": 95,
        "chunk_id": "3ad08cea-e4bb-4f3e-bdac-5c21ccdac685",
        "chunk_position": 2701,
-       "anchor_text": "when numbers with large magnitude are approximated as _∞_ or _−∞_ . Further arithmetic will usually change these infinite values into not-a-number values. \n\nOne example of a function that must be stabilized against underflow and overflow is the softmax function.",
        "role": "positive"
       }
      ]
@@ -643,7 +628,6 @@
        "page": 95,
        "chunk_id": "3ba33581-80a9-4c59-b366-4097b1f519bf",
        "chunk_position": 2702,
-       "anchor_text": "_c_ ) will overflow, again resulting in the expression as a whole being undefined. Both of these difficulties can be resolved by instead evaluating softmax( **_z_** ) where **_z_** = **_x_** _−_ max _i_<sup>_x_</sup> _i_<sup>.Simple</sup> algebra shows that the value",
        "role": "positive"
       },
       {
@@ -651,7 +635,6 @@
        "page": 95,
        "chunk_id": "5130f559-501d-42b6-8ecf-7ad6d72a79c5",
        "chunk_position": 2703,
-       "anchor_text": "[book2 | section: **4.1 Overflow and Underflow** | pp.96-98]\n. Subtracting max _i xi_ results in the largest argument to exp being 0, which rules out the possibility of overflow. Likewise, at least one term in the denominator has a",
        "role": "positive"
       }
      ]
@@ -707,7 +690,6 @@
        "page": 101,
        "chunk_id": "91d6c041-df65-441b-b54d-597ecd9ca57e",
        "chunk_position": 2738,
-       "anchor_text": "[book2 | section: **4.3.1 Beyond the Gradient: Jacobian and Hessian Matrices** | pp.102-109]\n. Optimization algorithms that use only the gradient, such as gradient descent, are called **first-order optimization algorithms** . Optimization algorithms that also use the Hessian matrix, such",
        "role": "positive"
       }
      ]
@@ -720,7 +702,6 @@
        "page": 101,
        "chunk_id": "91d6c041-df65-441b-b54d-597ecd9ca57e",
        "chunk_position": 2738,
-       "anchor_text": "Matrices** | pp.102-109]\n. Optimization algorithms that use only the gradient, such as gradient descent, are called **first-order optimization algorithms** . Optimization algorithms that also use the Hessian matrix, such as Newton’s method, are called **second-order optimization algorithms** (Nocedal and",
        "role": "positive"
       }
      ]
@@ -776,7 +757,6 @@
        "page": 108,
        "chunk_id": "cbf109b5-6270-44ec-bfbe-04ff870b219a",
        "chunk_position": 2744,
-       "anchor_text": "sin _θ_ ] as the solution to the original problem. This approach requires creativity; the transformation between optimization problems must be designed specifically for each case we encounter. \n\nThe **Karush–Kuhn–Tucker** (KKT) approach<sup>1</sup> provides a very general solution to constrained optimization.",
        "role": "positive"
       }
      ]
@@ -789,7 +769,6 @@
        "page": 108,
        "chunk_id": "cbf109b5-6270-44ec-bfbe-04ff870b219a",
        "chunk_position": 2744,
-       "anchor_text": "[book2 | section: **4.4 Constrained Optimization** | pp.109-112]\n93 \n\n_CHAPTER 4. NUMERICAL COMPUTATION_ \n\n**_x_** _∈_ R<sup>2</sup> with **_x_** constrained to have exactly unit _L_<sup>2</sup> norm, we can instead minimize _g_ ( _θ_ ) = _f_ ([cos _θ,_ sin _θ_ ]<sup>__</sup> ) with respect to _θ_ , then return [cos _θ,_ sin _θ_ ] as the solution to the original problem. This approach requires creativity; the transformation between optimization problems must be designed specifically for each case we encounter. \n\nThe **Karush–Kuhn–Tucker** (KKT) approach<sup>1</sup> provides a very general solution to constrained optimization. With the KKT approach, we introduce a new function called the **generalized Lagrangian** or **generalized Lagrange function** .",
        "role": "positive"
       }
      ]
@@ -845,7 +824,6 @@
        "page": 133,
        "chunk_id": "df5995d2-7aef-4f7c-9cda-3be0a0c73291",
        "chunk_position": 2833,
-       "anchor_text": "preferences for different solutions, both implicitly and explicitly. Together, these different approaches are known as **regularization** . _Regularization is any modification we make to a learning algorithm that is intended to reduce its generalization error but not its training error._",
        "role": "positive"
       }
      ]
@@ -858,7 +836,6 @@
        "page": 133,
        "chunk_id": "df5995d2-7aef-4f7c-9cda-3be0a0c73291",
        "chunk_position": 2833,
-       "anchor_text": "preferences for different solutions, both implicitly and explicitly. Together, these different approaches are known as **regularization** . _Regularization is any modification we make to a learning algorithm that is intended to reduce its generalization error but not its training error._",
        "role": "positive"
       }
      ]
@@ -914,7 +891,6 @@
        "page": 273,
        "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
        "chunk_position": 3304,
-       "anchor_text": "into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling",
        "role": "positive"
       }
      ]
@@ -927,7 +903,6 @@
        "page": 273,
        "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
        "chunk_position": 3304,
-       "anchor_text": "into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling",
        "role": "positive"
       }
      ]
@@ -984,7 +959,6 @@
        "page": 350,
        "chunk_id": "b77609b2-9d0f-4a13-b238-b6c4a62a7451",
        "chunk_position": 3582,
-       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nConvolution leverages three important ideas that can help improve a machine learning system: **sparse interactions** , **parameter sharing** and **equivariant representations** . Moreover, convolution provides a means for working with inputs of variable",
        "role": "positive"
       }
      ]
@@ -997,7 +971,6 @@
        "page": 350,
        "chunk_id": "b77609b2-9d0f-4a13-b238-b6c4a62a7451",
        "chunk_position": 3582,
-       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nConvolution leverages three important ideas that can help improve a machine learning system: **sparse interactions** , **parameter sharing** and **equivariant representations** . Moreover, convolution provides a means for working with inputs of variable",
        "role": "positive"
       }
      ]
@@ -1010,7 +983,6 @@
        "page": 350,
        "chunk_id": "b77609b2-9d0f-4a13-b238-b6c4a62a7451",
        "chunk_position": 3582,
-       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nConvolution leverages three important ideas that can help improve a machine learning system: **sparse interactions** , **parameter sharing** and **equivariant representations** . Moreover, convolution provides a means for working with inputs of variable",
        "role": "positive"
       }
      ]
@@ -1068,7 +1040,6 @@
        "page": 354,
        "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
        "chunk_position": 3602,
-       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nIn all cases, pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the",
        "role": "positive"
       }
      ]
@@ -1081,7 +1052,6 @@
        "page": 354,
        "chunk_id": "c40b78f5-f644-42fa-acc7-1dff970f4c65",
        "chunk_position": 3604,
-       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nBecause pooling summarizes the responses over a whole neighborhood, it is possible to use fewer pooling units than detector units, by reporting summary statistics for pooling regions spaced _k_ pixels apart rather than",
        "role": "positive"
       }
      ]
@@ -1146,7 +1116,6 @@
        "page": 273,
        "chunk_id": "1c97d569-bebb-47b8-88ef-ec5f79b037e9",
        "chunk_position": 3307,
-       "anchor_text": "Instead, a tiny fraction of the possible sub-networks are each trained for a single step, and the parameter sharing causes the remaining sub-networks to arrive at good settings of the parameters. These are the only differences. Beyond these, dropout follows",
        "role": "positive"
       }
      ]
@@ -1159,7 +1128,6 @@
        "page": 273,
        "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
        "chunk_position": 3304,
-       "anchor_text": "as stochastic gradient descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units in the network. The mask for each unit is sampled",
        "role": "positive"
       }
      ]
@@ -1172,7 +1140,6 @@
        "page": 273,
        "chunk_id": "1c97d569-bebb-47b8-88ef-ec5f79b037e9",
        "chunk_position": 3307,
-       "anchor_text": "[book2 | section: **7.12 Dropout** | pp.274-284]\nDropout training is not quite the same as bagging training. In the case of bagging, the models are all independent. In the case of dropout, the models share parameters, with each model inheriting",
        "role": "positive"
       }
      ]
@@ -1185,7 +1152,6 @@
        "page": 273,
        "chunk_id": "1c97d569-bebb-47b8-88ef-ec5f79b037e9",
        "chunk_position": 3307,
-       "anchor_text": "typically most models are not explicitly trained at all—usually, the model is large enough that it would be infeasible to sample all possible subnetworks within the lifetime of the universe. Instead, a tiny fraction of the possible sub-networks are each",
        "role": "positive"
       }
      ]
@@ -1247,7 +1213,6 @@
        "page": 303,
        "chunk_id": "36428092-f18d-408e-9c3d-ae6b534af2e3",
        "chunk_position": 5932,
-       "anchor_text": "is a scaled and shifted version of the inputs. \n\nAt test time, there is no mini-batch to compute the empirical mean and standard deviation, so instead you simply use the whole training set’s mean and standard devi‐ ation. These are",
        "role": "positive"
       }
      ]
@@ -1260,7 +1225,6 @@
        "page": 303,
        "chunk_id": "36428092-f18d-408e-9c3d-ae6b534af2e3",
        "chunk_position": 5932,
-       "anchor_text": "test time, there is no mini-batch to compute the empirical mean and standard deviation, so instead you simply use the whole training set’s mean and standard devi‐ ation. These are typically efficiently computed during training using a moving aver‐ age.",
        "role": "positive"
       }
      ]
@@ -1273,7 +1237,6 @@
        "page": 303,
        "chunk_id": "36428092-f18d-408e-9c3d-ae6b534af2e3",
        "chunk_position": 5932,
-       "anchor_text": "whole training set’s mean and standard devi‐ ation. These are typically efficiently computed during training using a moving aver‐ age. So, in total, four parameters are learned for each batch-normalized layer: _γ_ (scale), _β_ (offset), _μ_ (mean), and _σ_ (standard",
        "role": "positive"
       }
      ]
@@ -1342,7 +1305,6 @@
        "page": 151,
        "chunk_id": "b030daa5-3e70-456a-944c-2a5d6da33cb9",
        "chunk_position": 5546,
-       "anchor_text": "[book3 | section: Download from finelybook www.finelybook.com **Lasso Regression** | pp.152-154]\nThe Lasso cost function is not differentiable at _θi_ = 0 (for _i_ = 1, 2, ⋯ , _n_ ), but Gradient Descent still works fine if you use",
        "role": "positive"
       }
      ]
@@ -1355,7 +1317,6 @@
        "page": 153,
        "chunk_id": "af402775-d0cb-4a09-8fff-57b033285c72",
        "chunk_position": 5548,
-       "anchor_text": "Net is preferred over Lasso since Lasso may behave erratically when the num‐ ber of features is greater than the number of training instances or when several fea‐ tures are strongly correlated. \n\nHere is a short example using Scikit-Learn’s `ElasticNet`",
        "role": "positive"
       }
      ]
@@ -1368,7 +1329,6 @@
        "page": 153,
        "chunk_id": "af402775-d0cb-4a09-8fff-57b033285c72",
        "chunk_position": 5548,
-       "anchor_text": "features are actually useful, you should prefer Lasso or Elastic Net since they tend to reduce the useless features’ weights down to zero as we have discussed. In general, Elastic Net is preferred over Lasso since Lasso may behave erratically",
        "role": "positive"
       }
      ]
@@ -1431,7 +1391,6 @@
        "page": 350,
        "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
        "chunk_position": 3591,
-       "anchor_text": "of the memory requirements and statistical efficiency. For a graphical depiction of how parameter sharing works, see figure 9.5. \n\nAs an example of both of these first two principles in action, figure 9.6 shows how sparse connectivity and parameter sharing",
        "role": "positive"
       }
      ]
@@ -1444,7 +1403,6 @@
        "page": 350,
        "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
        "chunk_position": 3591,
-       "anchor_text": "practically insignificant compared to _m × n_ . Convolution is thus dramatically more efficient than dense matrix multiplication in terms of the memory requirements and statistical efficiency. For a graphical depiction of how parameter sharing works, see figure 9.5. \n\nAs",
        "role": "positive"
       }
      ]
@@ -1457,7 +1415,6 @@
        "page": 350,
        "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
        "chunk_position": 3591,
-       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nfor every location, we learn only one set. This does not affect the runtime of forward propagation—it is still _O_ ( _k × n_ )—but it does further reduce the storage requirements of",
        "role": "positive"
       }
      ]
@@ -1470,7 +1427,6 @@
        "page": 350,
        "chunk_id": "681ab9a3-1181-4d4a-8e63-e1c459a95231",
        "chunk_position": 3591,
-       "anchor_text": "[book2 | section: **9.2 Motivation** | pp.351-355]\nfor every location, we learn only one set. This does not affect the runtime of forward propagation—it is still _O_ ( _k × n_ )—but it does further reduce the storage requirements of",
        "role": "positive"
       }
      ]
@@ -1532,7 +1488,6 @@
        "page": 469,
        "chunk_id": "1f26a43c-35a3-454e-bf4f-f89cea08522f",
        "chunk_position": 4007,
-       "anchor_text": "[book2 | section: **12.2.1.1 Contrast Normalization** | pp.470-474]\nAs with global contrast normalization, we typically need to regularize local contrast normalization to avoid division by zero. In fact, because local contrast normalization typically acts on smaller windows, it is even",
        "role": "positive"
       }
      ]
@@ -1545,7 +1500,6 @@
        "page": 469,
        "chunk_id": "1f26a43c-35a3-454e-bf4f-f89cea08522f",
        "chunk_position": 4007,
-       "anchor_text": "global contrast normalization, we typically need to regularize local contrast normalization to avoid division by zero. In fact, because local contrast normalization typically acts on smaller windows, it is even more important to regularize. Smaller windows are more likely to",
        "role": "positive"
       }
      ]
@@ -1558,7 +1512,6 @@
        "page": 469,
        "chunk_id": "1f26a43c-35a3-454e-bf4f-f89cea08522f",
        "chunk_position": 4007,
-       "anchor_text": "[book2 | section: **12.2.1.1 Contrast Normalization** | pp.470-474]\nAs with global contrast normalization, we typically need to regularize local contrast normalization to avoid division by zero. In fact, because local contrast normalization typically acts on smaller windows, it is even",
        "role": "positive"
       }
      ]
@@ -1622,7 +1575,6 @@
        "page": 481,
        "chunk_id": "8e17b9b9-98ab-4ae7-b312-dc86753d4de4",
        "chunk_position": 4041,
-       "anchor_text": "separate sigmoid unit. \n\nAn obvious disadvantage of the short list approach is that the potential generalization advantage of the neural language models is limited to the most frequent \n\n466 \n\n_CHAPTER 12. APPLICATIONS_ \n\nwords, where, arguably, it is the least useful.",
        "role": "positive"
       }
      ]
@@ -1635,7 +1587,6 @@
        "page": 481,
        "chunk_id": "8e17b9b9-98ab-4ae7-b312-dc86753d4de4",
        "chunk_position": 4041,
-       "anchor_text": "separate sigmoid unit. \n\nAn obvious disadvantage of the short list approach is that the potential generalization advantage of the neural language models is limited to the most frequent \n\n466 \n\n_CHAPTER 12. APPLICATIONS_ \n\nwords, where, arguably, it is the least useful.",
        "role": "positive"
       }
      ]
@@ -1648,7 +1599,6 @@
        "page": 482,
        "chunk_id": "b6e1c89b-c74c-4ef9-a915-16eac2959e84",
        "chunk_position": 4043,
-       "anchor_text": "[book2 | section: **12.4.3.2 Hierarchical Softmax** | pp.483-485]\nOne can think of this hierarchy as building categories of words, then categories of categories of words, then categories of categories of categories of words, etc. These nested categories form a tree,",
        "role": "positive"
       }
      ]
@@ -1707,7 +1657,6 @@
        "page": 255,
        "chunk_id": "bec95270-50c8-49d3-85ed-5badb8e29914",
        "chunk_position": 3241,
-       "anchor_text": "described in chapter 9. Many other operations such as rotating the image or scaling the image have also proven quite effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition",
        "role": "positive"
       }
      ]
@@ -1720,7 +1669,6 @@
        "page": 255,
        "chunk_id": "bec95270-50c8-49d3-85ed-5badb8e29914",
        "chunk_position": 3241,
-       "anchor_text": "effective. \n\nOne must be careful not to apply transformations that would change the correct class. For example, optical character recognition tasks require recognizing the difference between ‘b’ and ‘d’ and the difference between ‘6’ and ‘9’, so horizontal flips and",
        "role": "positive"
       }
      ]
@@ -1733,7 +1681,6 @@
        "page": 330,
        "chunk_id": "d1ebac6c-0091-42be-9c22-b68e9b7d8402",
        "chunk_position": 6018,
-       "anchor_text": "Assuming the mushrooms are symmetrical, you can also flip the pictures horizontally.",
        "role": "positive"
       }
      ]
@@ -1835,7 +1782,6 @@
        "page": 476,
        "chunk_id": "6ba51749-b4ad-4129-87c3-eb6232defc14",
        "chunk_position": 4028,
-       "anchor_text": "not occur in the training set. One way to view a classical _n_ -gram model is that it is performing nearest-neighbor lookup. In other words, it can be viewed as a local non-parametric predictor, similar to _k_ -nearest neighbors. The",
        "role": "positive"
       }
      ]
@@ -1848,7 +1794,6 @@
        "page": 476,
        "chunk_id": "6ba51749-b4ad-4129-87c3-eb6232defc14",
        "chunk_position": 4028,
-       "anchor_text": "statistical problems facing these extremely local predictors are described in section 5.11.2. The problem for a language model is even more severe than usual, because any two different words have the same distance from each other in one-hot vector space.",
        "role": "positive"
       }
      ]
@@ -1861,7 +1806,6 @@
        "page": 476,
        "chunk_id": "6ba51749-b4ad-4129-87c3-eb6232defc14",
        "chunk_position": 4028,
-       "anchor_text": "more severe than usual, because any two different words have the same distance from each other in one-hot vector space. It is thus difficult to leverage much information from any “neighbors”—only training examples that repeat literally the same context are",
        "role": "positive"
       }
      ]
@@ -1925,7 +1869,6 @@
        "page": 168,
        "chunk_id": "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
        "chunk_position": 521,
-       "anchor_text": "loss, which we have decomposed into the sum of a (squared) bias, a variance, and a constant noise term. As we shall see, there is a trade-off between bias and variance, with very flexible models having low bias and high",
        "role": "positive"
       }
      ]
@@ -1938,7 +1881,6 @@
        "page": 168,
        "chunk_id": "2ef5e48f-c49a-4f5e-a925-1db94cf9ec76",
        "chunk_position": 521,
-       "anchor_text": "(squared) bias, a variance, and a constant noise term. As we shall see, there is a trade-off between bias and variance, with very flexible models having low bias and high variance, and relatively rigid models having high bias and low",
        "role": "positive"
       }
      ]
@@ -1951,7 +1893,6 @@
        "page": 148,
        "chunk_id": "c1711a6f-34dc-4025-8f5f-5b8cfdefb6cc",
        "chunk_position": 5535,
-       "anchor_text": "the data sources, such as broken sensors, or detect and remove outliers). \n\nIncreasing a model’s complexity will typically increase its variance and reduce its bias. Conversely, reducing a model’s complexity increases its bias and reduces its variance. This is why",
        "role": "positive"
       }
      ]
@@ -2015,7 +1956,6 @@
        "page": 153,
        "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
        "chunk_position": 2890,
-       "anchor_text": "with a Gaussian prior on the weights **_w_** . If this prior is given by _N_ ( **_w_** ; **0** _,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that",
        "role": "positive"
       }
      ]
@@ -2028,7 +1968,6 @@
        "page": 153,
        "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
        "chunk_position": 2890,
-       "anchor_text": "_,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the learning process. MAP Bayesian inference with a Gaussian prior on",
        "role": "positive"
       }
      ]
@@ -2041,7 +1980,6 @@
        "page": 148,
        "chunk_id": "67f4fca4-b80e-44a9-b745-94a8056dd409",
        "chunk_position": 5537,
-       "anchor_text": "[book3 | section: **Ridge Regression** | pp.149-151]\n_Ridge Regression_ (also called _Tikhonov regularization_ ) is a regularized version of Lin‐ ear Regression: a _regularization term_ equal to _α_ ∑ _ni_ = 1 _θ_ 2 _i_ is added to the cost",
        "role": "positive"
       }
      ]
@@ -2103,7 +2041,6 @@
        "page": 462,
        "page_end": 463,
        "role": "positive",
-       "anchor_text": "in fact, we can derive the _k_ -means algorithm as a particular limit of EM for Gaussian mixtures as follows",
        "span_convention": "merged_pdf_pages_463_464",
        "verification": "source_search page 463 (1-based PDF)",
        "page_convention": "pdf_0based",
@@ -2121,7 +2058,6 @@
        "page": 462,
        "page_end": 463,
        "role": "positive",
-       "anchor_text": "Thus, in this limit, we obtain a hard assignment of data points to clusters, just as in the K-means algorithm, so that γ(znk) →rnk where rnk is defined by (9.2).",
        "span_convention": "merged_pdf_pages_463_464",
        "verification": "source_search page 464 (1-based PDF)",
        "page_convention": "pdf_0based",
@@ -2241,8 +2177,7 @@
        "page": 131,
        "chunk_position": 2823,
        "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
-       "role": "positive",
-       "anchor_text": "averaged over all possible data generating distributions, every classification algorithm has the same error rate"
+       "role": "positive"
       }
      ]
     },
@@ -2254,8 +2189,7 @@
        "page": 133,
        "chunk_position": 2827,
        "chunk_id": "19c8fb73-cee9-45ec-b1ca-d0056a579909",
-       "role": "positive",
-       "anchor_text": "we must design our machine learning algorithms to perform well on a specific task"
+       "role": "positive"
       }
      ]
     },
@@ -2267,8 +2201,7 @@
        "page": 168,
        "chunk_position": 520,
        "chunk_id": "39f47eff-6b30-4254-8ff3-0dd9e7bcfeec",
-       "role": "positive",
-       "anchor_text": "decomposition of the expected squared loss"
+       "role": "positive"
       }
      ]
     },
@@ -2280,8 +2213,7 @@
        "page": 147,
        "chunk_position": 5534,
        "chunk_id": "038e89f6-423d-4792-94d6-902fd6f7fff7",
-       "role": "positive",
-       "anchor_text": "A high-bias model is most likely to underfit the training data."
+       "role": "positive"
       }
      ]
     }
@@ -2352,7 +2284,6 @@
        "page": 126,
        "chunk_id": "aa9e4007-655e-4b33-a49a-df4a617ddbc2",
        "chunk_position": 5487,
-       "anchor_text": "We will look at a few variants of Gradient Descent that we will use again and again when we study neural networks in Part II: Batch GD, Mini-batch GD, and Stochastic GD.",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -2369,7 +2300,6 @@
        "page": 258,
        "chunk_id": "9d033c0b-fe81-449b-ab61-6cd3f107fa2f",
        "chunk_position": 804,
-       "anchor_text": "evaluation takes only _O_ ( _W_ ) steps and so the minimum can now be found in _O_ ( _W_<sup>2</sup> ) steps. For this reason, the use of gradient information forms the basis of practical algorithms for training neural networks.",
        "role": "positive"
       },
       {
@@ -2377,7 +2307,6 @@
        "page": 259,
        "chunk_id": "d991c96c-3796-464b-a0c7-2610d0666a14",
        "chunk_position": 806,
-       "anchor_text": "1981; Fletcher, 1987; Nocedal and Wright, 1999). Unlike gradient descent, these algorithms have the property that the error function always decreases at each iteration unless the weight vector has arrived at a local or global minimum. \n\nIn order to find",
        "role": "positive"
       }
      ]
@@ -2390,7 +2319,6 @@
        "page": 138,
        "chunk_id": "10d0cabc-368c-4556-8d7e-a594e57046c2",
        "chunk_position": 5512,
-       "anchor_text": "just picks a random instance in the training set at every step and computes the gradients based only on that single instance. Obviously this makes the algorithm much faster since it has very little data to manipulate at every iteration.",
        "role": "positive"
       },
       {
@@ -2398,7 +2326,6 @@
        "page": 140,
        "chunk_id": "afedc6f5-97e8-4b33-a4d1-c2751e5587d1",
        "chunk_position": 5518,
-       "anchor_text": "Gradient Descent algorithm we will look at is called _Mini-batch Gradient Descent_ . It is quite simple to understand once you know Batch and Stochastic Gradi‐ ent Descent: at each step, instead of computing the gradients based on the full",
        "role": "positive"
       },
       {
@@ -2406,7 +2333,6 @@
        "page": 140,
        "chunk_id": "2069a69d-b8f1-4921-8983-7a28578f4a4c",
        "chunk_position": 5519,
-       "anchor_text": "but Batch GD’s path actually stops at the minimum, while both Stochastic GD and Mini-batch GD continue to walk around. However, don’t forget that Batch GD takes a lot of time to take each step, and Stochas‐ tic GD and",
        "role": "positive"
       }
      ]
@@ -2465,7 +2391,6 @@
        "page": 354,
        "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
        "chunk_position": 3602,
-       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nIn all cases, pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the",
        "role": "positive"
       }
      ]
@@ -2478,7 +2403,6 @@
        "page": 354,
        "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
        "chunk_position": 3602,
-       "anchor_text": "pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the values of most of the pooled outputs do not change.",
        "role": "positive"
       }
      ]
@@ -2491,7 +2415,6 @@
        "page": 354,
        "chunk_id": "32550b1a-cbd2-47f7-8d36-1f84facccc31",
        "chunk_position": 3602,
-       "anchor_text": "[book2 | section: **9.3 Pooling** | pp.355-361]\nIn all cases, pooling helps to make the representation become approximately **invariant** to small translations of the input. Invariance to translation means that if we translate the input by a small amount, the",
        "role": "positive"
       },
       {
@@ -2499,7 +2422,6 @@
        "page": 354,
        "chunk_id": "c40b78f5-f644-42fa-acc7-1dff970f4c65",
        "chunk_position": 3604,
-       "anchor_text": "statistics for pooling regions spaced _k_ pixels apart rather than 1 pixel apart. See figure 9.10 for an example. This improves the computational efficiency of the network because the next layer has roughly _k_ times fewer inputs to process. When",
        "role": "positive"
       }
      ]
@@ -2555,7 +2477,6 @@
        "page": 193,
        "chunk_id": "c14a0b94-f3b5-43fb-84ae-9d74909d6d48",
        "chunk_position": 5649,
-       "anchor_text": "The truth is, most of the time it does not make a big difference: they lead to similar trees. Gini impurity is slightly faster to compute, so it is a good default. However, when they differ, Gini impurity tends to",
        "role": "positive"
       }
      ]
@@ -2568,7 +2489,6 @@
        "page": 193,
        "chunk_id": "c14a0b94-f3b5-43fb-84ae-9d74909d6d48",
        "chunk_position": 5649,
-       "anchor_text": "impurity is slightly faster to compute, so it is a good default. However, when they differ, Gini impurity tends to isolate the most frequent class in its own branch of the tree, while entropy tends to produce slightly more balanced",
        "role": "positive"
       }
      ]
@@ -2629,7 +2549,6 @@
        "page": 443,
        "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
        "chunk_position": 1416,
-       "anchor_text": "a corresponding set of binary indicator variables r_nk in {0,1}, where k=1,...,K describing which of the K clusters the data point x_n is assigned to, so that if data point x_n is assigned to cluster k then r_nk = 1, and r_nj = 0 for j != k. This is known as the 1-of-K coding scheme.",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -2646,7 +2565,6 @@
        "page": 446,
        "chunk_id": "378a081f-5a67-430a-abb7-63758ef9175e",
        "chunk_position": 1420,
-       "anchor_text": "the assignment of each data point to the nearest cluster centre is equivalent to a classification of the data points according to which side they lie of the perpendicular bisector of the two cluster centres",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -2663,7 +2581,6 @@
        "page": 443,
        "chunk_id": "c1c5ca04-e031-4519-b4f7-15c0c2c00d40",
        "chunk_position": 1416,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\nConsider first the determination of the _rnk_ . Because _J_ in (9.1) is a linear function of _rnk_ , this optimization can be performed easily to give a closed form solution. The terms involving different _n_ are independent and so we can optimize for each _n_ separately by choosing _rnk_ to be 1 for whichever value of _k_ gives the minimum value of _∥_ **x** _n −_ **_µ_** _k∥_<sup>2</sup> . In other words, we simply assign the _n_<sup>th</sup> data point to the closest cluster centre. More formally, this can be expressed as \n\n\n\nNow consider the optimization of the **_µ_** _k_ with the _rnk_ held fixed. The objective function _J_ is a quadratic function of **_µ_** _k_ , and it can be minimized by setting its derivative with respect to **_µ_** _k_ to zero giving \n\n\n\nwhich we can easily solve for **_µ_** _k_ to give",
        "role": "positive"
       },
       {
@@ -2671,7 +2588,6 @@
        "page": 454,
        "chunk_id": "ef60bb1e-0594-4d77-a607-e0449b7edce6",
        "chunk_position": 1454,
-       "anchor_text": "[book1 | section: **9.2.2 EM for Gaussian mixtures** | pp.455-456]\nwhere we have made use of the form (2.43) for the Gaussian distribution. Note that the posterior probabilities, or responsibilities, given by (9.13) appear naturally on the right-hand side. Multiplying",
        "role": "positive"
       }
      ]
@@ -2733,7 +2649,6 @@
        "page": 131,
        "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
        "chunk_position": 2823,
-       "anchor_text": "[book2 | section: **5.2.1 The No Free Lunch Theorem** | pp.132-134]\nUnfortunately, even this does not resolve the entire problem. The **no free lunch theorem** for machine learning (Wolpert, 1996) states that, averaged over all possible data generating distributions, every",
        "role": "positive"
       }
      ]
@@ -2746,7 +2661,6 @@
        "page": 131,
        "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
        "chunk_position": 2823,
-       "anchor_text": "pp.132-134]\nUnfortunately, even this does not resolve the entire problem. The **no free lunch theorem** for machine learning (Wolpert, 1996) states that, averaged over all possible data generating distributions, every classification algorithm has the same error rate when classifying previously",
        "role": "positive"
       }
      ]
@@ -2759,7 +2673,6 @@
        "page": 131,
        "chunk_id": "a6aa7653-02f9-468f-92e8-eb9600ce4ecb",
        "chunk_position": 2823,
-       "anchor_text": "[book2 | section: **5.2.1 The No Free Lunch Theorem** | pp.132-134]\nUnfortunately, even this does not resolve the entire problem. The **no free lunch theorem** for machine learning (Wolpert, 1996) states that, averaged over all possible data generating distributions, every classification algorithm has the same error rate when classifying previously unobserved points. In other words, in some sense, no machine learning algorithm is universally any better than any other. The most sophisticated algorithm we can conceive of has the same average \n\n116 \n\n_CHAPTER 5. MACHINE LEARNING BASICS_ \n\n\n\n<!-- Start of picture text -->\n<br> <br><br><br><br><br><br><br><br><br><br><br>           <br><br><br><br><br><br><br>           <br><br><br><br><!-- End of picture text -->",
        "role": "positive"
       },
       {
@@ -2767,7 +2680,6 @@
        "page": 131,
        "chunk_id": "3f7d67c8-2f4b-47ee-8738-88e8daeca546",
        "chunk_position": 2826,
-       "anchor_text": "the same class. \n\nFortunately, these results hold only when we average over _all_ possible data generating distributions. If we make assumptions about the kinds of probability distributions we encounter in real-world applications, then we can design learning algorithms that perform",
        "role": "positive"
       }
      ]
@@ -2829,7 +2741,6 @@
        "page": 151,
        "chunk_id": "34077fd8-c204-4ac8-b205-0c4e3d681c3a",
        "chunk_position": 5545,
-       "anchor_text": "www.finelybook.com reaches _θ_ 1 = 0, then rolls down a gutter until it reaches _θ_ 2 = 0. On the top-right plot, the contours represent the same cost function plus an ℓ1 penalty with _α_ = 0.5. The global minimum",
        "role": "positive"
       }
      ]
@@ -2842,7 +2753,6 @@
        "page": 151,
        "chunk_id": "34077fd8-c204-4ac8-b205-0c4e3d681c3a",
        "chunk_position": 5545,
-       "anchor_text": "show the same thing but uses an ℓ2 penalty instead. The regularized minimum is closer to _θ_ = 0 than the unregularized minimum, but the weights do not get fully eliminated. \n\n\n\n_Figure 4-19. Lasso versus Ridge regularization_ \n\n\n\nOn the Lasso",
        "role": "positive"
       }
      ]
@@ -2855,7 +2765,6 @@
        "page": 151,
        "chunk_id": "34077fd8-c204-4ac8-b205-0c4e3d681c3a",
        "chunk_position": 5545,
-       "anchor_text": "the unregularized minimum, but the weights do not get fully eliminated. \n\n\n\n_Figure 4-19. Lasso versus Ridge regularization_ \n\n\n\nOn the Lasso cost function, the BGD path tends to bounce across the gutter toward the end. This is because the slope changes",
        "role": "positive"
       }
      ]
@@ -2912,7 +2821,6 @@
        "page": 273,
        "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
        "chunk_position": 3304,
-       "anchor_text": "use a minibatch-based learning algorithm that makes small steps, such as stochastic gradient descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units",
        "role": "positive"
       }
      ]
@@ -2925,7 +2833,6 @@
        "page": 273,
        "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
        "chunk_position": 3304,
-       "anchor_text": "use a minibatch-based learning algorithm that makes small steps, such as stochastic gradient descent. Each time we load an example into a minibatch, we randomly sample a different binary mask to apply to all of the input and hidden units",
        "role": "positive"
       }
      ]
@@ -2938,7 +2845,6 @@
        "page": 273,
        "chunk_id": "b47040ef-8a3e-4689-b075-b1ae16b9517a",
        "chunk_position": 3304,
-       "anchor_text": "in the network. The mask for each unit is sampled independently from all of the others. The probability of sampling a mask value of one (causing a unit to be included) is a hyperparameter fixed before training begins. It is",
        "role": "positive"
       }
      ]
@@ -2998,8 +2904,7 @@
        "page": 525,
        "chunk_position": 4190,
        "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30",
-       "role": "positive",
-       "anchor_text": "receives a corrupted data point as input"
+       "role": "positive"
       }
      ]
     },
@@ -3011,8 +2916,7 @@
        "page": 525,
        "chunk_position": 4190,
        "chunk_id": "198aa1fa-eae6-4b29-8091-47a5e81edd30",
-       "role": "positive",
-       "anchor_text": "trained to predict the original, uncorrupted data point as its output"
+       "role": "positive"
       }
      ]
     }
@@ -3076,7 +2980,6 @@
        "page": 213,
        "chunk_id": "be2e3022-91a5-4827-8af9-3a93942eaa79",
        "chunk_position": 5694,
-       "anchor_text": "by Ada‐ Boost. \n\nFor example, to build an AdaBoost classifier, a first base classifier (such as a Decision Tree) is trained and used to make predictions on the training set. The relative weight of misclassified training instances is then increased.",
        "role": "positive"
       },
       {
@@ -3084,7 +2987,6 @@
        "page": 213,
        "chunk_id": "94047f55-52dd-4c94-ad47-8fc6f171cd77",
        "chunk_position": 5697,
-       "anchor_text": "[book3 | section: **AdaBoost** | pp.214-217]\nLet’s take a closer look at the AdaBoost algorithm. Each instance weight _w_<sup>_(i)_</sup> is initially 1 set to _m_<sup>. A first predictor is trained and its weighted error rate</sup><sup>_r_1 is computed on the</sup> training",
        "role": "positive"
       }
      ]
@@ -3097,7 +2999,6 @@
        "page": 216,
        "chunk_id": "886d9f6f-9ae8-4819-bc7f-644c5ce9c9b8",
        "chunk_position": 5702,
-       "anchor_text": "to fit the new predictor to the _residual errors_ made by the previous predictor. \n\nLet’s go through a simple regression example using Decision Trees as the base predic‐ tors (of course Gradient Boosting also works great with regression tasks). This",
        "role": "positive"
       }
      ]
@@ -3159,7 +3060,6 @@
        "page": 664,
        "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
        "chunk_position": 2152,
-       "anchor_text": "[book1 | section: _Chapter 11_ | pp.665-666]\nFor dynamical systems which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In",
        "role": "positive"
       }
      ]
@@ -3172,7 +3072,6 @@
        "page": 664,
        "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
        "chunk_position": 2152,
-       "anchor_text": "[book1 | section: _Chapter 11_ | pp.665-666]\nFor dynamical systems which do not have a linear-Gaussian, for example, if they use a non-Gaussian emission density, we can turn to sampling methods in order to find a tractable inference algorithm. In",
        "role": "positive"
       }
      ]
@@ -3185,7 +3084,6 @@
        "page": 664,
        "chunk_id": "00b0a642-4423-49cc-86ad-ed803d38aa97",
        "chunk_position": 2152,
-       "anchor_text": "methods in order to find a tractable inference algorithm. In particular, we can apply the samplingimportance-resampling formalism of Section 11.1.5 to obtain a sequential Monte Carlo algorithm known as the particle filter. \n\nConsider the class of distributions represented by the",
        "role": "positive"
       }
      ]
@@ -3247,7 +3145,6 @@
        "page": 469,
        "chunk_id": "c20c792b-25f9-42f5-afe6-47f4aa3e4c90",
        "chunk_position": 1507,
-       "anchor_text": "ln p(X|theta) = L(q,theta) + KL(q||p)  (equation 9.70)",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -3264,7 +3161,6 @@
        "page": 469,
        "chunk_id": "c20c792b-25f9-42f5-afe6-47f4aa3e4c90",
        "chunk_position": 1507,
-       "anchor_text": "increase. Because the distribution _q_ is determined using the old parameter values rather than the new values and is held fixed during the M step, it will not equal the new posterior distribution _p_ ( **Z** _|_ **X** _,_ **_θ_**<sup>new</sup>",
        "role": "positive"
       }
      ]
@@ -3277,7 +3173,6 @@
        "page": 469,
        "chunk_id": "c20c792b-25f9-42f5-afe6-47f4aa3e4c90",
        "chunk_position": 1507,
-       "anchor_text": "[book1 | section: **9.4. The EM Algorithm in General** | pp.470-473]\n. In this case, the lower bound will equal the log likelihood, as illustrated in Figure 9.12. In the subsequent M step, the distribution _q_ ( **Z** ) is",
        "role": "positive"
       }
      ]
@@ -3348,7 +3243,6 @@
        "page": 447,
        "chunk_id": "3bf376b9-8fb8-4ebc-ad9a-8b000e777b32",
        "chunk_position": 1427,
-       "anchor_text": "One notable feature of the K-means algorithm is that at each iteration, every data point is assigned uniquely to one, and only one, of the clusters.",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -3365,7 +3259,6 @@
        "page": 443,
        "chunk_id": "bb913789-f2e0-4a11-bec6-cb7f7e1f63d2",
        "chunk_position": 1415,
-       "anchor_text": "[book1 | section: **9.1.** _K_ **-means Clustering** | pp.444-448]\n**425** \n\n**9.1.** _K_ **-means Clustering** \n\n_Section 9.4_ \n\nassigned vector **_µ_** _k_ . Our goal is to find values for the _{rnk}_ and the _{_ **_µ_** _k}_ so as to minimize _J_ . We can do this through an iterative procedure in which each iteration involves two successive steps corresponding to successive optimizations with respect to the _rnk_ and the **_µ_** _k_ . First we choose some initial values for the **_µ_** _k_ . Then in the first phase we minimize _J_ with respect to the _rnk_ , keeping the **_µ_** _k_ fixed. In the second phase we minimize _J_ with respect to the **_µ_** _k_ , keeping _rnk_ fixed. This two-stage optimization is then repeated until convergence. We shall see that these two stages of updating _rnk_ and updating **_µ_** _k_ correspond respectively to the E (expectation) and M (maximization) steps of the EM algorithm, and to emphasize this we shall use the terms E step and M step in the context of the _K_ -means algorithm.",
        "role": "positive"
       },
       {
@@ -3373,7 +3266,6 @@
        "page": 454,
        "chunk_id": "ef60bb1e-0594-4d77-a607-e0449b7edce6",
        "chunk_position": 1454,
-       "anchor_text": "[book1 | section: **9.2.2 EM for Gaussian mixtures** | pp.455-456]\nwhere we have made use of the form (2.43) for the Gaussian distribution. Note that the posterior probabilities, or responsibilities, given by (9.13) appear naturally on the right-hand side. Multiplying",
        "role": "positive"
       }
      ]
@@ -3386,7 +3278,6 @@
        "page": 463,
        "chunk_id": "02c441f8-098a-4b7b-a803-2b1ab2064889",
        "chunk_position": 1484,
-       "anchor_text": "Thus, in this limit, we obtain a hard assignment of data points to clusters, just as in the K-means algorithm, so that gamma(z_nk) -> r_nk where r_nk is defined by (9.2).",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -3457,7 +3348,6 @@
        "page": 154,
        "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
        "chunk_position": 2890,
-       "anchor_text": "_,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that does not depend on **_w_** and does not affect the learning process. MAP Bayesian inference with a Gaussian prior on",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -3474,7 +3364,6 @@
        "page": 153,
        "chunk_id": "15551398-c8a0-4f31-aeeb-eb2dfdb3d539",
        "chunk_position": 2890,
-       "anchor_text": "with a Gaussian prior on the weights **_w_** . If this prior is given by _N_ ( **_w_** ; **0** _,_<sup>1</sup> _λ_<sup>**_I_**2),thenthe log-priortermin</sup> equation 5.79 is proportional to the familiar _λ_ **_w_**<sup>__</sup> **_w_** weight decay penalty, plus a term that",
        "role": "positive"
       }
      ]
@@ -3487,7 +3376,6 @@
        "page": 135,
        "chunk_id": "df5995d2-7aef-4f7c-9cda-3be0a0c73291",
        "chunk_position": 2833,
-       "anchor_text": "Regularization is any modification we make to a learning algorithm that is intended to reduce its generalization error but not its training error.",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -3556,7 +3444,6 @@
        "page": 463,
        "chunk_id": "28f3bf18-0d3b-4d6d-89f4-86a340d857e3",
        "chunk_position": 3974,
-       "anchor_text": "[book2 | section: **12.1.5 Dynamic Structure** | pp.464-467]\nA venerable strategy for accelerating inference in a classifier is to use a **cascade** of classifiers. The cascade strategy may be applied when the goal is to detect the presence of a",
        "role": "positive"
       }
      ]
@@ -3569,7 +3456,6 @@
        "page": 463,
        "chunk_id": "28f3bf18-0d3b-4d6d-89f4-86a340d857e3",
        "chunk_position": 3974,
-       "anchor_text": "to reject inputs as not containing the object. In these situations, we can train a sequence of classifiers. The first classifiers in the sequence have low capacity, and are trained to have high recall. In other words, they are trained",
        "role": "positive"
       }
      ]
@@ -3582,7 +3468,6 @@
        "page": 463,
        "chunk_id": "28f3bf18-0d3b-4d6d-89f4-86a340d857e3",
        "chunk_position": 3974,
-       "anchor_text": "classifiers in the sequence have low capacity, and are trained to have high recall. In other words, they are trained to make sure we do not wrongly reject an input when the object is present. The final classifier is trained",
        "role": "positive"
       }
      ]
@@ -3646,7 +3531,6 @@
        "page": 489,
        "chunk_id": "ecaf0799-cd49-4e86-a789-acd39721dc2a",
        "chunk_position": 4068,
-       "anchor_text": "Figure 12.5: the encoder-decoder architecture to map back and forth between a surface representation (such as a sequence of words or an image).",
        "role": "positive",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -3663,7 +3547,6 @@
        "page": 490,
        "chunk_id": "e090e5f5-0f3f-4b9b-825d-74a1440be4c8",
        "chunk_position": 4073,
-       "anchor_text": "intended to concentrate around just one **_h_**<sup>(</sup> _t_<sup>)</sup> so that the weighted average approximates reading that one specific time step precisely. The weights _α_<sup>(</sup> _t_<sup>)</sup> are usually produced by applying a softmax function to relevance scores emitted by another portion",
        "role": "positive"
       }
      ]
@@ -3676,7 +3559,6 @@
        "page": 490,
        "chunk_id": "e090e5f5-0f3f-4b9b-825d-74a1440be4c8",
        "chunk_position": 4073,
-       "anchor_text": "_α_<sup>(</sup> _t_<sup>)</sup> are produced by the model itself. They are usually values in the interval [0 _,_ 1] and are intended to concentrate around just one **_h_**<sup>(</sup> _t_<sup>)</sup> so that the weighted average approximates reading that one specific time step",
        "role": "positive"
       }
      ]
@@ -3731,7 +3613,6 @@
        "page": 303,
        "chunk_id": "ee8ca052-98e2-4413-bb34-a07378642e43",
        "chunk_position": 5934,
-       "anchor_text": "[book3 | section: _Equation 11-3. Batch Normalization algorithm_ | pp.304-305]\n. […] Using an ensemble of batch-normalized net‐ works, we improve upon the best published result on ImageNet classification: reach‐ ing 4.9% top-5 validation error (and 4.8% test error), exceeding",
        "role": "negative_probe"
       }
      ]
@@ -3744,7 +3625,6 @@
        "page": 303,
        "chunk_id": "ee8ca052-98e2-4413-bb34-a07378642e43",
        "chunk_position": 5934,
-       "anchor_text": "[book3 | section: _Equation 11-3. Batch Normalization algorithm_ | pp.304-305]\n. […] Using an ensemble of batch-normalized net‐ works, we improve upon the best published result on ImageNet classification: reach‐ ing 4.9% top-5 validation error (and 4.8% test error), exceeding",
        "role": "negative_probe"
       }
      ]
@@ -3807,7 +3687,6 @@
        "page": 332,
        "chunk_id": "7f13d1f3-4bc3-4e3c-9031-4361269d0b60",
        "chunk_position": 3513,
-       "anchor_text": "[book2 | section: **8.7.1 Batch Normalization** | pp.333-337]\nBatch normalization (Ioffe and Szegedy, 2015) is one of the most exciting recent innovations in optimizing deep neural networks and it is actually not an optimization algorithm at all. Instead, it is",
        "role": "negative_probe"
       }
      ]
@@ -3820,7 +3699,6 @@
        "page": 332,
        "chunk_id": "7f13d1f3-4bc3-4e3c-9031-4361269d0b60",
        "chunk_position": 3513,
-       "anchor_text": "[book2 | section: **8.7.1 Batch Normalization** | pp.333-337]\nBatch normalization (Ioffe and Szegedy, 2015) is one of the most exciting recent innovations in optimizing deep neural networks and it is actually not an optimization algorithm at all. Instead, it is",
        "role": "negative_probe"
       }
      ]
@@ -3874,7 +3752,6 @@
        "page": 411,
        "chunk_id": "2419811a-941e-471a-9849-ddece0fb8a40",
        "chunk_position": 3793,
-       "anchor_text": "each time step. These two ways can also be combined. \n\nThere is no constraint that the encoder must have the same size of hidden layer as the decoder. \n\nOne clear limitation of this architecture is when the context _C_ output",
        "role": "negative_probe"
       }
      ]
@@ -3887,7 +3764,6 @@
        "page": 411,
        "chunk_id": "2419811a-941e-471a-9849-ddece0fb8a40",
        "chunk_position": 3793,
-       "anchor_text": "small to properly summarize a long sequence. This phenomenon was observed by Bahdanau _et al._ (2015) in the context of machine translation. They proposed to make _C_ a variable-length sequence rather than a fixed-size vector. Additionally, they introduced an **attention",
        "role": "negative_probe"
       }
      ]
@@ -3900,7 +3776,6 @@
        "page": 411,
        "chunk_id": "2419811a-941e-471a-9849-ddece0fb8a40",
        "chunk_position": 3793,
-       "anchor_text": "small to properly summarize a long sequence. This phenomenon was observed by Bahdanau _et al._ (2015) in the context of machine translation. They proposed to make _C_ a variable-length sequence rather than a fixed-size vector. Additionally, they introduced an **attention",
        "role": "negative_probe"
       }
      ]
@@ -3953,7 +3828,6 @@
        "page": 186,
        "chunk_id": "dab41600-2652-4a2e-8549-6f5d4b5bd652",
        "chunk_position": 5631,
-       "anchor_text": "[book3 | section: **Exercises** | pp.187-189]\n9. Train an SVM classifier on the MNIST dataset. Since SVM classifiers are binary classifiers, you will need to use one-versus-all to classify all 10 digits. You may \n\n> 7 “Incremental and Decremental Support",
        "role": "negative_probe"
       }
      ]
@@ -3966,7 +3840,6 @@
        "page": 186,
        "chunk_id": "dab41600-2652-4a2e-8549-6f5d4b5bd652",
        "chunk_position": 5631,
-       "anchor_text": "S. Ertekin, J. Weston, L. Bottou (2005). \n\n**Exercises | 165** \n\nDownload from finelybook www.finelybook.com want to tune the hyperparameters using small validation sets to speed up the pro‐ cess. What accuracy can you reach? \n\n10. Train an SVM regressor on",
        "role": "negative_probe"
       }
      ]
@@ -4019,7 +3892,6 @@
        "page": 90,
        "chunk_id": "2da3b27b-4e0c-45a9-892c-0fc53d3dece0",
        "chunk_position": 5387,
-       "anchor_text": "it trains and evaluates the Decision Tree model 10 times, picking a different fold for evaluation every time and training on the other 9 folds. The result is an array containing the 10 evaluation scores: \n\n```\nfromsklearn.model_selectionimportcross_val_score\nscores=cross_val_score(tree_reg, housing_prepared, housing_labels,",
        "role": "negative_probe"
       }
      ]
@@ -4032,7 +3904,6 @@
        "page": 90,
        "chunk_id": "2da3b27b-4e0c-45a9-892c-0fc53d3dece0",
        "chunk_position": 5387,
-       "anchor_text": "it trains and evaluates the Decision Tree model 10 times, picking a different fold for evaluation every time and training on the other 9 folds. The result is an array containing the 10 evaluation scores: \n\n```\nfromsklearn.model_selectionimportcross_val_score\nscores=cross_val_score(tree_reg, housing_prepared, housing_labels,",
        "role": "negative_probe"
       }
      ]
@@ -4085,7 +3956,6 @@
        "page": 212,
        "chunk_id": "5a42168b-693c-4d97-b1e0-83b1579fb62d",
        "chunk_position": 5693,
-       "anchor_text": "There are many boosting methods available, but by far the most popular are AdaBoost (short for adaptive boosting) and Gradient Boosting.",
        "role": "negative_probe",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -4102,7 +3972,6 @@
        "page": 219,
        "chunk_id": "d75cc24c-7979-4629-894c-0474c132d3cf",
        "chunk_position": 5707,
-       "anchor_text": "in order to find the optimal number of trees, you can use early stopping (see Chapter 4). A simple way to implement this is to use the staged_predict() method",
        "role": "negative_probe",
        "page_convention": "pdf_0based",
        "verified_against": "source_search page extraction (not chunk metadata)",
@@ -4169,8 +4038,7 @@
        "page": 462,
        "chunk_position": 3970,
        "chunk_id": "8349d34b-1275-4be3-9cd7-5b149484ddac",
-       "role": "positive",
-       "anchor_text": "then train the new, smaller, model to match _f_ ( **_x_** ) on these points."
+       "role": "positive"
       }
      ]
     },
@@ -4182,8 +4050,7 @@
        "page": 462,
        "chunk_position": 3971,
        "chunk_id": "212de839-510e-40a9-8850-405664f116af",
-       "role": "positive",
-       "anchor_text": "posterior distribution over the incorrect classes"
+       "role": "positive"
       }
      ]
     }

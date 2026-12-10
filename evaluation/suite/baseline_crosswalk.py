@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 R = ROOT / "evaluation" / "results"
 D = ROOT / "evaluation/datasets"
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")

@@ -17,7 +17,7 @@ import json
 import shutil
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "evaluation" / "datasets"
 MAN = D / "fact_manifest.json"
 BV2 = D / "books_v2.json"

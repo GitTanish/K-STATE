@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List
 
-ROOT = Path(r"C:\Users\Admin\Downloads\K-STATE")
+ROOT = Path(__file__).resolve().parents[2]
 R = ROOT / "evaluation" / "results"
 D = ROOT / "evaluation/datasets"
 sys.path.insert(0, str(ROOT))

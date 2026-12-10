@@ -1,0 +1,199 @@
+{
+ "n_total": 50,
+ "n_named_source": 38,
+ "named": [
+  {
+   "case_id": "g002",
+   "source": "book1",
+   "question": "According to Bishop, what systematic bias does maximum likelihood introduce when estimating Gaussian variance?"
+  },
+  {
+   "case_id": "g004",
+   "source": "book1",
+   "question": "What three terms make up the expected squared loss decomposition in Bishop's bias-variance analysis?"
+  },
+  {
+   "case_id": "g005",
+   "source": "book1",
+   "question": "What property must a function satisfy to be a valid kernel in Bishop's kernel construction section?"
+  },
+  {
+   "case_id": "g006",
+   "source": "book1",
+   "question": "What objective does K-means clustering minimize according to Bishop?"
+  },
+  {
+   "case_id": "g007",
+   "source": "book1",
+   "question": "What kind of models is the EM algorithm designed to fit, in Bishop's general formulation?"
+  },
+  {
+   "case_id": "g008",
+   "source": "book1",
+   "question": "In Bishop's EM derivation, what role does the KL divergence term play in the bound on log likelihood?"
+  },
+  {
+   "case_id": "g009",
+   "source": "book1",
+   "question": "What sequential Monte Carlo algorithm does Bishop obtain by applying SIR to dynamical systems with non-Gaussian emissions?"
+  },
+  {
+   "case_id": "g010",
+   "source": "book2",
+   "question": "In Goodfellow's numerical computation chapter, which function does the book single out as needing protection from overflow and underflow?"
+  },
+  {
+   "case_id": "g011",
+   "source": "book2",
+   "question": "How does Goodfellow distinguish first-order from second-order optimization algorithms?"
+  },
+  {
+   "case_id": "g012",
+   "source": "book2",
+   "question": "What general approach does Goodfellow describe for solving constrained optimization problems?"
+  },
+  {
+   "case_id": "g013",
+   "source": "book2",
+   "question": "How does Goodfellow define regularization in general terms?"
+  },
+  {
+   "case_id": "g014",
+   "source": "book2",
+   "question": "What input and hidden unit inclusion probabilities does Goodfellow cite as typical for dropout?"
+  },
+  {
+   "case_id": "g015",
+   "source": "book2",
+   "question": "Which three ideas does Goodfellow say convolution leverages to improve ML systems?"
+  },
+  {
+   "case_id": "g049",
+   "source": "book2",
+   "question": "How does dropout approximate bagging, and what are the two key differences Goodfellow lists?"
+  },
+  {
+   "case_id": "g051",
+   "source": "book3",
+   "question": "Why does Lasso require a subgradient formulation, and what does Geron say about choosing between Lasso and Elastic Net?"
+  },
+  {
+   "case_id": "g052",
+   "source": "book2",
+   "question": "How do Goodfellow's sparse interactions and parameter sharing jointly make convolutions more efficient than dense layers?"
+  },
+  {
+   "case_id": "g055",
+   "source": "book2",
+   "question": "How do dataset augmentation guidelines from Goodfellow and Geron agree on transformations that change the class?"
+  },
+  {
+   "case_id": "g056",
+   "source": "book2",
+   "question": "Why does Goodfellow describe n-gram models as nearest-neighbor predictors, and what does this imply for their statistical efficiency?"
+  },
+  {
+   "case_id": "g057",
+   "source": "book1",
+   "question": "How do bias and variance trade off as model complexity grows, according to Geron and Bishop together?"
+  },
+  {
+   "case_id": "g058",
+   "source": "book2",
+   "question": "How do regularization-as-weight-decay (Goodfellow MAP view) and Geron's Ridge regression describe the same penalty?"
+  },
+  {
+   "case_id": "g059",
+   "source": "book1",
+   "question": "How do Bishop's EM view of K-means and Geron's k-means-style prototype clustering relate?"
+  },
+  {
+   "case_id": "g062",
+   "source": "book2",
+   "question": "How do Geron's gradient descent variants map onto Goodfellow's first-order optimization taxonomy?"
+  },
+  {
+   "case_id": "g064",
+   "source": "book3",
+   "question": "Which criterion does Geron say is the better default for CART splits, and when does the alternative differ?"
+  },
+  {
+   "case_id": "g065",
+   "source": "book1",
+   "question": "Does Bishop's K-means section describe assigning points by nearest prototype or by probabilistic responsibilities?"
+  },
+  {
+   "case_id": "g066",
+   "source": "book2",
+   "question": "In Goodfellow's ML-basics chapter, what does the no free lunch theorem actually average over?"
+  },
+  {
+   "case_id": "g067",
+   "source": "book3",
+   "question": "Which regularization path does Geron say bounces across the L1 'gutter', and why does that matter for Lasso vs Ridge?"
+  },
+  {
+   "case_id": "g069",
+   "source": "book2",
+   "question": "Which Goodfellow passage states what the DAE's corruption process actually feeds the network?"
+  },
+  {
+   "case_id": "g070",
+   "source": "book3",
+   "question": "Which of Geron's ensemble methods explicitly fits its next predictor to residual errors rather than reweighting instances?"
+  },
+  {
+   "case_id": "g071",
+   "source": "book1",
+   "question": "Why is a particle filter needed for non-Gaussian dynamical systems, and which earlier Bishop section supplies its sampling formalism?"
+  },
+  {
+   "case_id": "g072",
+   "source": "book1",
+   "question": "How do Bishop's E and M steps jointly guarantee monotonic improvement of the likelihood, and which bound does each step act on?"
+  },
+  {
+   "case_id": "g073",
+   "source": "book1",
+   "question": "How does Bishop connect K-means assignments to EM responsibilities for Gaussian mixtures?"
+  },
+  {
+   "case_id": "g074",
+   "source": "book2",
+   "question": "How does MAP estimation connect priors to regularization, and where does Goodfellow state each half?"
+  },
+  {
+   "case_id": "g075",
+   "source": "book2",
+   "question": "How does Goodfellow's cascade-of-classifiers strategy trade capacity for speed, and where is each half described?"
+  },
+  {
+   "case_id": "g076",
+   "source": "book2",
+   "question": "How do Goodfellow's attention weights and the encoder-decoder context vector fit together in neural machine translation?"
+  },
+  {
+   "case_id": "g077",
+   "source": "book3",
+   "question": "What exact top-5 validation error did the batch-normalized ImageNet ensemble in Geron's chapter reach beyond 4.9%, and what post-2017 record does it correspond to?"
+  },
+  {
+   "case_id": "g080",
+   "source": "book3",
+   "question": "What exact accuracy did the SVM-on-MNIST exercise in Geron's chapter 5 achieve with one-versus-all?"
+  },
+  {
+   "case_id": "g081",
+   "source": "book3",
+   "question": "What exact Kaggle competition score did Geron's housing-project model achieve in the end-to-end example?"
+  },
+  {
+   "case_id": "g082",
+   "source": "book3",
+   "question": "How does XGBoost's early-stopping rounds parameter work in Geron's boosting chapter?"
+  }
+ ],
+ "unnamed_count": 12,
+ "probes_total": 33,
+ "probes_blocked": 0
+}

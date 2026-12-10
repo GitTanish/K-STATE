@@ -82,17 +82,17 @@ START
 - `AMBIGUOUS` (partial) — rewrite, search the web, merge.
 - `INCORRECT` (zero density) — rewrite, search the web, discard local.
 
-We tested replacing this with a Jev noul router. It agrees with `eval_each_doc` on 93–98% of cases, but on the disagreements the frozen KB path wins or ties (web answers scored 0.000 vs KB's 0.667 on the worst case). **Denied** (`EVALUATION.md` §8.34).
+We tested replacing this with a Jev noul router. It agrees with `eval_each_doc` on 93–98% of cases, but on the disagreements the frozen KB path wins or ties (web answers scored 0.000 vs KB's 0.667 on the worst case). **Denied** (`EVALUATION.md` §8.12).
 
-**The provenance gate.** A question naming a source (Bishop / Goodfellow / Géron) must not get an answer presented as grounded in that book unless the evidence actually comes from it — on any retrieval path: web-only, merged, or local-with-wrong-book. Deterministic, no LLM call. Measured: **12/12** acceptance checks, **0/33** general-ML probes over-blocked, 95 existing tests pass (`EVALUATION.md` §8.35).
+**The provenance gate.** A question naming a source (Bishop / Goodfellow / Géron) must not get an answer presented as grounded in that book unless the evidence actually comes from it — on any retrieval path: web-only, merged, or local-with-wrong-book. Deterministic, no LLM call. Measured: **12/12** acceptance checks, **0/33** general-ML probes over-blocked (`evaluation/results/provenance_gate_coverage_2026-10-07.json`; verifier `evaluation/suite/verify_provenance_gate.py`).
 
-**The answerability pre-check — off by default.** General answerability and unfaithful generation remain open. The Jev 5-way choice conflated topical relevance with sufficiency; reframed as a noul router and denied. As wired, it refused **40.9% of answerable cases**, so it ships off (`EVALUATION.md` §8.31–§8.34, §8.21).
+**The answerability pre-check — off by default.** General answerability and unfaithful generation remain open. The Jev 5-way choice conflated topical relevance with sufficiency; reframed as a noul router and denied. As wired, it refused **40.9% of answerable cases**, so it ships off (`EVALUATION.md` §8.12, §8.21).
 
 **Unified output.** Every end-state funnels through its formatting node. `thread_id` flows across all endpoints.
 
 ## Core Components
 
-All figures below are measured from the shipped index and `chunks.pkl`, not asserted. Full verification: `AUDIT_REPORT.md`. The experiments behind each default: `EVALUATION.md`.
+All figures below are measured from the shipped index and `chunks.pkl`, not asserted. The experiments behind each default: `EVALUATION.md`.
 
 ### 1. Hybrid Retrieval (FAISS + BM25 + RRF)
 
@@ -128,7 +128,7 @@ Bounded by `asyncio.Semaphore` (`max_concurrent_subqueries`).
 
 ### 3. Sentence-Level Refinement — **disabled by default**
 
-When enabled (`KSTATE_REFINE=1`), retrieval output is decomposed into sentences, LLM-filtered, recomposed. It ships **off** because we measured it to be the most expensive and most lossy hop in the graph: it compressed context to a median of **6%** of original length and dropped **20.2% of required facts before generation** — the answerer was being scored on material it never received. Turning it off removed an LLM call and the loss: cheaper *and* better at matched context size. On failure it degrades to truncated raw sentences, never an unbounded blob (`EVALUATION.md` §8.7, §8.9).
+When enabled (`KSTATE_REFINE=1`), retrieval output is decomposed into sentences, LLM-filtered, recomposed. It ships **off** because we measured it to be the most expensive and most lossy hop in the graph: it compressed context to a median of **6%** of original length and dropped **20.2% of required facts before generation** — the answerer was being scored on material it never received. Turning it off removed an LLM call and the loss: cheaper *and* better at matched context size. (In the k=20 harness arm, no-refine + enumerate gained +0.2046 full-fact coverage over the frozen k=10 reference at ~23% lower cost; the shipped production delta was +0.1137, 0.4545 → 0.5682 — see `EVALUATION.md` §8.9–§8.10.) On failure it degrades to truncated raw sentences, never an unbounded blob (`EVALUATION.md` §8.7, §8.9).
 
 ### 4. Web Fallback — provenance-separated by verdict
 
@@ -152,6 +152,12 @@ The web prompt carries an explicit injection guard, because page text is attacke
 - Python 3.10+
 - Optional: Redis (caching)
 
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
 ### 2. Configuration
 
 Copy `.env.example` to `.env`:
@@ -159,10 +165,13 @@ Copy `.env.example` to `.env`:
 ```bash
 CRAG_SECRET_TOKEN=your-secure-internal-token
 
-# Groq keys - additional keys auto-discovered via numbered suffixes
-GROQ_API_KEY=gsk_...
-GROQ_API_KEY2=gsk_...
-GROQ_API_KEY3=gsk_...
+# Default provider (AICredits gateway, used by aicredits:* stages)
+OPENAI_API_KEY=sk-...
+
+# Groq keys (optional alternative - additional keys auto-discovered)
+# GROQ_API_KEY=gsk_...
+# GROQ_API_KEY2=gsk_...
+# GROQ_API_KEY3=gsk_...
 
 # Optional: OpenCode Zen gateway (free-tier models, e.g. x-preview-f-free)
 OPENCODE_API_KEY=...
@@ -189,6 +198,16 @@ KSTATE_DOMAIN_SCOPE=jev            # jev | prompt  (domain classifier)
 KSTATE_SCOPE_OOS_THRESHOLD=0.278   # refit on BOTH classes; do not reuse a one-class value
 KSTATE_JEV_GATE=1                  # answerability pre-check (off: measured 40.9% false refusal)
 ```
+
+### Corpus — Bring Your Own PDFs
+
+The measured corpus (6,721 chunks) is **not shipped**: the source PDFs are copyrighted texts and the built indexes (`chunks.pkl`, `bm25_index.pkl`, `faiss_index/`) are gitignored. To run locally:
+
+1. Place your own PDFs in `books/` (any `.pdf` files; `books/sample.txt` is just a placeholder).
+2. If you have indexes from another corpus, delete `chunks.pkl`, `bm25_index.pkl`, and `faiss_index/` first — stale indexes are loaded as-is.
+3. Start the server (below). On first boot `load_chunks()` ingests `books/` with the configured backend (`config.ingest_backend`, default `pymupdf_md`) and persists `chunks.pkl`; `load_vector_store()` then builds and saves the FAISS + BM25 indexes (`retrieval.py`).
+
+Chunk counts and every measured number in this README refer to the original (unshipped) corpus — expect different figures on your own books.
 
 ### 3. Running It
 
@@ -288,10 +307,10 @@ Declared in [config.py](config.py):
 ## Testing
 
 ```bash
-pytest -q          # 337 passed
+pytest -q          # 339 passed, 2 skipped (skips: dataset-authority gates needing the private anchor copy)
 ```
 
-`test_mistral_api.py` skips when `MISTRAL_API_KEY` is absent or rejected. It asserts on a 200 and fails only on 5xx, because "is this credential usable" is an environment property, not a code property.
+Run from the repository root so dataset and index paths resolve. Provider calls are mocked in the unit suite; live credential checks are manual scripts, not part of `pytest`.
 
 Focused runs while iterating:
 
@@ -317,7 +336,7 @@ Headline state (frozen baseline): 50-case golden set (44 answerable / 6 unanswer
 
 Safety is settled. Retrieval is **not** the bottleneck: 86% of multi-anchor questions never retrieve all anchors together, and answer correctness has been insensitive to every retrieval arm measured (0.70–0.75). The one question that matters is whether retrieval metrics predict answer quality **at all** here.
 
-We measured it. **The answer is no** (`PROBLEM_LOG.md` D1b): across the same 44 cases, `Recall@12` correlates with answer fact-coverage at **r=0.23, p=0.13 — not significant**; MRR at **r=−0.01**. All four retrieval metrics predict the *retrieval* label strongly (r=0.34–0.62) — the metrics work; they simply don't reach answers. Paired bootstrap CIs straddle zero at n=44. Read this as *no detectable relationship*, not *proven absent*.
+We measured it. **The answer is no** (`evaluation/results/d1b_correlation.json`, n=44): across the same 44 cases, `Recall@12` correlates with answer fact-coverage at **r=0.23, p=0.13 — not significant**; MRR at **r=−0.01**. All four retrieval metrics predict the *retrieval* label strongly (r=0.34–0.62) — the metrics work; they simply don't reach answers. Paired bootstrap CIs straddle zero at n=44. Read this as *no detectable relationship*, not *proven absent*.
 
 Do not read the old "6/6 unanswerable probes refused" line as a current safety claim: it came from the *answerability gate*, which refused **40.9% of answerable cases** at its wired placement. It's off by default (`EVALUATION.md` §8.21).
 
@@ -361,15 +380,15 @@ Every failure is typed (`router` / `filter` / `generation` / `coverage`) so tria
 | Claim pipeline + Jev (43 books_v2, real retrieval) | GPT-OSS quote-verified SUPPORTED | 17/43 (39.5%) — D-042 cutover bar (≥40/43) **not met** |
 | | Jev P1 CORRECT | 34/43 (79%) — Jev is *permissive*, not a conservative tripwire, on real retrieval |
 | Golden set (full pipeline) | Pass rate | 28–29 / 30 |
-| Stage cache | Cold → warm-resume wall time | ~103 min → ~15 min |
+| Stage cache | Cold → warm-resume wall time | ~103 min → ~15 min (warm resume, ~63% of stages cache-hit — not a cold run) |
 
-The evaluator row is the 26-case injected-failure benchmark (`evaluation/suite/evaluator_benchmark_v2.py`) rerun 2026-09-18 with the then-production model `groq:qwen/qwen3.8-27b` low-reasoning after `qwen3.6-27b` was decommissioned on Groq. It replaces legacy 100%/75% figures measured on an earlier (8-case) harness + model — no longer reproducible. Full run: `evaluation/results/evaluator_benchmark_v2_output.txt`. Read honestly: the CORRECT→AMBIGUOUS dropout (7 false-AMBIGUOUS) reflects qwen3.8's lower score distribution under the 0.7 blend threshold, not a retrieval change. FALSE-CORRECT stays 0% (no hallucination risk). Recalibrating verdict thresholds should be evidence-first, not eyeball-first.
+The evaluator row is the 26-case injected-failure benchmark (`evaluation/suite/evaluator_benchmark_v2.py`) rerun 2026-09-18 with the then-production model `groq:qwen/qwen3.8-27b` low-reasoning after `qwen3.6-27b` was decommissioned on Groq. It replaces legacy 100%/75% figures measured on an earlier (8-case) harness + model — no longer reproducible. Full run: `a private run artifact`. Read honestly: the CORRECT→AMBIGUOUS dropout (7 false-AMBIGUOUS) reflects qwen3.8's lower score distribution under the 0.7 blend threshold, not a retrieval change. FALSE-CORRECT stays 0% (no hallucination risk). Recalibrating verdict thresholds should be evidence-first, not eyeball-first.
 
-The claim-level row is the redesign experiment: `evaluation/suite/claim_evaluator.py` replaces continuous score→threshold judgment with narrow per-fact LLM verification plus deterministic aggregation (no confidence thresholds; every verdict returns its rule + per-claim evidence quote). Same 26 cases: 65.4% for gpt-oss-120b, 30.8% for qwen3.8-27b, 0% FALSE-CORRECT for both. Deterministic rules pin the INCORRECT/AMBIGUOUS boundary identically across models; the CORRECT boundary still depends on the verifier returning a verbatim-quoted support claim (gpt-oss does, qwen does not). Production is **not** rewired. Analysis: `evaluation/results/claim_evaluator_vs_legacy_2026-09-18.md`.
+The claim-level row is the redesign experiment: `evaluation/suite/claim_evaluator.py` replaces continuous score→threshold judgment with narrow per-fact LLM verification plus deterministic aggregation (no confidence thresholds; every verdict returns its rule + per-claim evidence quote). Same 26 cases: 65.4% for gpt-oss-120b, 30.8% for qwen3.8-27b, 0% FALSE-CORRECT for both. Deterministic rules pin the INCORRECT/AMBIGUOUS boundary identically across models; the CORRECT boundary still depends on the verifier returning a verbatim-quoted support claim (gpt-oss does, qwen does not). Production is **not** rewired. Analysis: `a private run artifact`.
 
-The Jev row is the D-043 experiment: Jev 1.13 (TypeSafe "System One" typed noul/choice/score decisions, zero free-text output) graded the same 26 cases via `evaluation/suite/jev_adapter.py` (TypeSafe direct `/v1/systemone`, `jev-latest`). Holistic 34.6% (9/26); claim→aggregation P1 unanimity 61.5% (16/26). The accurate frame for Jev is "safely conservative," not accuracy: **0% false-CORRECT and 0% false-INCORRECT in every arm**, 61.5% confidently UNSUPPORTED (never fabricates CORRECT), 0 API/parsing failures in 108 calls, zero verdict flips across repeats, identical verdicts on OpenRouter vs TypeSafe gateways. Its verbatim-entailment semantics don't reproduce the AMBIGUOUS band, and its accuracy doesn't beat `claim_gptoss` (65.4%). Production is **not** rewired. **CAVEAT, refined by D-044:** "safely conservative" is **regime-specific** — it holds on the 26 synthetic single-claim cases, but on real multi-claim retrieval Jev turns permissive (34/43 CORRECT). Read it as a well-calibrated noul signal, not a guaranteed tripwire. Metrics: `evaluation/results/jev_metrics_report_2026-09-18.md`; memo: `jev_decision_memo_2026-09-18.md`.
+The Jev row is the D-043 experiment: Jev 1.13 (TypeSafe "System One" typed noul/choice/score decisions, zero free-text output) graded the same 26 cases via `evaluation/suite/jev_adapter.py` (TypeSafe direct `/v1/systemone`, `jev-latest`). Holistic 34.6% (9/26); claim→aggregation P1 unanimity 61.5% (16/26). The accurate frame for Jev is "safely conservative," not accuracy: **0% false-CORRECT and 0% false-INCORRECT in every arm**, 61.5% confidently UNSUPPORTED (never fabricates CORRECT), 0 API/parsing failures in 108 calls, zero verdict flips across repeats, identical verdicts on OpenRouter vs TypeSafe gateways. Its verbatim-entailment semantics don't reproduce the AMBIGUOUS band, and its accuracy doesn't beat `claim_gptoss` (65.4%). Production is **not** rewired. **CAVEAT, refined by D-044:** "safely conservative" is **regime-specific** — it holds on the 26 synthetic single-claim cases, but on real multi-claim retrieval Jev turns permissive (34/43 CORRECT). Read it as a well-calibrated noul signal, not a guaranteed tripwire. Metrics: `a private run artifact`; memo: a private run artifact.
 
-The last row is the D-044 real-retrieval gate (`evaluation/suite/books_claim_benchmark.py`): both arms run the 43 answerable books_v2 records on **real** top-10 hybrid-RRF chunks (not gold evidence), with `required_facts` as claims and `gold_chunk_ids` as tripwire. The quote-containment claim pipeline certifies only **17/43** — its verbatim-quote guard is systematically unsatisfiable across multi_hop (0/6) and cross_document (0/5) and downgrades 30 claims on paraphrase — so **the D-042 cutover bar (≥40/43) is NOT met**, and the pipeline must not become production DOC_GRADING. Jev P1 certifies **34/43**: permissive on real retrieval (not the conservative tripwire the 26-case run suggested), but its per-claim nouls stay well-separated (supported mean 0.825 vs contradicted 0.065), zero CONTRADICTED anywhere, refusals concentrated on gold-absent evidence. Neither arm fabricated; "CORRECT while gold absent" (GPT-OSS 2, Jev 6) traces to retrieval rank misses, not hallucination. Retrieval remains the binding constraint (gold in top-10 only 32/43; cross_document 1/5). Tables: `evaluation/results/books_v2_gptoss_jev_benchmark_2026-09-18.md`; memo: `books_v2_gptoss_jev_memo_2026-09-18.md`; raw: `books_claim_benchmark_gptoss_jev_2026-09-18.json`. Owner-gated follow-ups: paraphrase-tolerant guard on the 11 multi_hop/cross_document cases, and a Jev noul<0.3 escalation gate.
+The last row is the D-044 real-retrieval gate (`evaluation/suite/books_claim_benchmark.py`): both arms run the 43 answerable books_v2 records on **real** top-10 hybrid-RRF chunks (not gold evidence), with `required_facts` as claims and `gold_chunk_ids` as tripwire. The quote-containment claim pipeline certifies only **17/43** — its verbatim-quote guard is systematically unsatisfiable across multi_hop (0/6) and cross_document (0/5) and downgrades 30 claims on paraphrase — so **the D-042 cutover bar (≥40/43) is NOT met**, and the pipeline must not become production DOC_GRADING. Jev P1 certifies **34/43**: permissive on real retrieval (not the conservative tripwire the 26-case run suggested), but its per-claim nouls stay well-separated (supported mean 0.825 vs contradicted 0.065), zero CONTRADICTED anywhere, refusals concentrated on gold-absent evidence. Neither arm fabricated; "CORRECT while gold absent" (GPT-OSS 2, Jev 6) traces to retrieval rank misses, not hallucination. Retrieval remains the binding constraint (gold in top-10 only 32/43; cross_document 1/5). Tables: `a private run artifact`; memo: a private run artifact; raw: a private run artifact. Owner-gated follow-ups: paraphrase-tolerant guard on the 11 multi_hop/cross_document cases, and a Jev noul<0.3 escalation gate.
 
 ### Ablation — Does Correction Earn Its Latency?
 
@@ -422,11 +441,11 @@ Same ablation on the current index and dataset, under **both** predicates, so th
 | precision@1 (top-1 is gold) | **.409** | **.409** | .386 | .386 |
 | hit@5 (any gold in top-5) | .636 | .659 | **.727** | **.727** |
 
-- Denominators, printed as always: right-book **n = 44**; exact-chunk **n = 44** — 0 excluded. (The earlier 2026-10-18 run read n = 36 because 8 answerable CORRECT cases carried a blanked `gold_chunk_ids` block left by the 2026-10-15 projection; the same-day re-derivation restored the block and the leaderboard was re-run. n = 36 and n = 44 are **not comparable** — the superseded artifact is kept as `retrieval_leaderboard_2026-10-18_n36_superseded.json`; see `EVALUATION.md` §8.61 repair notes.)
+- Denominators, printed as always: right-book **n = 44**; exact-chunk **n = 44** — 0 excluded. (The earlier 2026-10-18 run read n = 36 because 8 answerable CORRECT cases carried a blanked `gold_chunk_ids` block left by the 2026-10-15 projection; the same-day re-derivation restored the block and the leaderboard was re-run. n = 36 and n = 44 are **not comparable** — the superseded artifact is kept as `retrieval_leaderboard_2026-10-18_n36_superseded.json`; the shipped n=44 artifact is `evaluation/results/retrieval_leaderboard_2026-10-18.json`.)
 - Predicates: right-book = first doc whose source stem contains `expected_book` (same rule as `retrieval_metrics_v2.py:72`; reproduces its RRF rows — .909/.951 here vs .907/.953 on the n=43 revision). Exact-chunk = fact-level, mean per-question fraction of gold chunks retrieved.
 - The shipped leg is `hybrid_search` verbatim (`graph.py:804`); query-type classification doesn't alter returned docs, so the shipped column is not an independent measurement of RRF.
 - Read honestly: the two families differ by design. Right-book is the ceiling; exact-chunk is the operating constraint `eval_each_doc` filters against inside the k=8–10 window (RRF recall@8 = .724; any-gold-in-top-5 = .727). Dense and BM25 tie on first-hit precision (.409 each); RRF buys deep recall — the same shape as the books_v1 run above.
-- Retrieval-leg metrics do not predict answer quality at the measured resolution (`EVALUATION.md` §8.14–§8.20, §8.34). They qualify retrieval. The precision filter is `eval_each_doc`.
+- Retrieval-leg metrics do not predict answer quality at the measured resolution (`EVALUATION.md` §8.14–§8.20). They qualify retrieval. The precision filter is `eval_each_doc`.
 
 ### Corpus-Grounded Golden Dataset (books_v2)
 
@@ -472,13 +491,13 @@ Retrieval engineering metrics at k=12 (hybrid RRF, 44 answerable, chunk-grounded
 | MRR | 0.5002 |
 | Evidence-group coverage | 0.7519 |
 
-Precision@12 is low by design: 72.2% of non-relevant slots are same-book-wrong-page chunks (right book 91.7% of the time, page-level precision missing). `eval_each_doc` is the precision filter — retrieval optimizes recall and evidence-group coverage, both strong. Full diagnosis: `EVALUATION.md` §8.25.
+Precision@12 is low by design: 72.2% of non-relevant slots are same-book-wrong-page chunks (right book 91.7% of the time, page-level precision missing). `eval_each_doc` is the precision filter — retrieval optimizes recall and evidence-group coverage, both strong. Full diagnosis: `EVALUATION.md` §8.13.
 
-Same-book rows answer "did the right book surface" — they do **not** claim the exact evidence chunk was retrieved. The gold-hash `chunk-grounded` rows (gold IDs/positions via `evaluation/suite/enrich_chunk_ids_v2.py`) answer the question CRAG actually routes on. Anchor mining is complete and frozen; **superseded for ranking decisions by the anchor table above** (110 facts vs a 41-case subset). No case is silently dropped — unmatched cases stay listed with a recorded reason.
+Same-book rows answer "did the right book surface" — they do **not** claim the exact evidence chunk was retrieved. The gold-hash `chunk-grounded` rows (gold IDs/positions via `evaluation/suite/enrich_chunk_ids_v2.py`) answer the question CRAG actually routes on. Anchor mining is complete and frozen; **superseded for ranking decisions by the anchor table above**. No case is silently dropped — unmatched cases stay listed with a recorded reason.
 
-Frozen at this configuration per the 2026-09-18 owner directive. Findings + freeze declaration: `evaluation/datasets/analysis_v2.md` §I, `evaluation/results/retrieval_investigation_2026-09-18.md`. Dominant failure mode is exact-chunk ranking (gold section in top-10 for 7/9 matched cases), not topical failure. The one confirmed cross-document gap: g059 (Géron book3 never surfaces).
+Frozen at this configuration per the 2026-09-18 owner directive. Findings + freeze declaration: `evaluation/datasets/analysis_v2.md` §I, `a private run artifact`. Dominant failure mode is exact-chunk ranking (gold section in top-10 for 7/9 matched cases), not topical failure. The one confirmed cross-document gap: g059 (Géron book3 never surfaces).
 
-**Read alongside:** [`EVALUATION.md`](EVALUATION.md) — the canonical experiment log — and [`PROBLEM_LOG.md`](PROBLEM_LOG.md) — production defects, harness errors, refuted hypotheses, and the open items this README deliberately does not present as solved.
+**Read alongside:** [`EVALUATION.md`](EVALUATION.md) — the canonical experiment log, condensed for the public build. Curated evidence artifacts live in `evaluation/results/` (five JSON files).
 
 ### Routing Authority: the Noul Router Was Measured and Denied
 
@@ -497,20 +516,17 @@ The 2–3 disagreements were run through the web path and judged as **actual ans
 | g069 | **0.500** | ABSTAIN (irrelevant results) | KB |
 | g083 | 1.000 | 1.000 | tied |
 
-**The router has no demonstrated value** — the frozen path wins 2, ties 1. g062 is the instructive one: the gate scored its web evidence at noul 0.930 (sufficient), but the answer from that evidence scored **0/3 facts**. A gate proxy is not an answer. See `EVALUATION.md` §8.34.
+**The router has no demonstrated value** — the frozen path wins 2, ties 1. g062 is the instructive one: the gate scored its web evidence at noul 0.930 (sufficient), but the answer from that evidence scored **0/3 facts**. A gate proxy is not an answer. See `EVALUATION.md` §8.21 for the gate measured at its wired placement.
 
 ### Runner UI
 
-The interactive console is served at `/ui` once the server is up — same origin as the API, zero CORS surface. It posts to `/query/stream` and renders verdicts, stage transitions, and token streaming live. The three sliders (`upper_th`, `lower_th`, `max_turns`) are per-request overrides; `max_turns` can tighten the agentic ceiling but never raise it above `config.max_agentic_turns`.
-
-**A failed request never yields an answer.** Backend unreachable, wrong key, broken stream — the console reports the real error and stops. It does not substitute text. The offline simulator is reachable only by unchecking "Real API Mode" (or the `Step (SIM)` button), everything it renders is badged `SIMULATED`, and canned demo output is prefixed as such — simulated prose can never be mistaken for a grounded answer.
+The interactive console is a local-only artifact and is **not included in the public build**: `GET /ui` returns `503` with `{"error": "ServiceUnavailable", "detail": "UI not included in public build"}` instead of serving a missing file. The API contract it consumed is documented in the API section above (`POST /query/stream` SSE; `upper_th` / `lower_th` / `max_turns` are per-request overrides, and `max_turns` can tighten but never raise the `config.max_agentic_turns` ceiling).
 
 ### Calibration & Diagnostics
 
 - `evaluation/suite/retrieval_metrics.py` — evidence-recovery benchmarking that gates ingestion-backend changes (pypdf → pymupdf_md was adopted on these numbers).
 - `evaluation/suite/evaluator_quality.py` — injected-case grading of the evaluator itself.
 - `evaluation/suite/calibration.py` — isotonic regression (PAVA) with ECE/Brier before/after; maps are grader-specific by construction.
-- `evaluation/diagnostics/` — offline retrieval probes (`retrieval_diag.py`, `phrase_probe.py`); zero LLM calls, always safe to run.
 
 ### Stage Cache
 
@@ -537,7 +553,7 @@ K-STATE/
 ├── retrieval.py         # Retriever, RRF Fusion, and Agentic Search loop
 ├── requirements.txt     # Project dependencies
 ├── evaluation/          # Retrieval benchmarks + golden datasets + diagnostics
-├── metrics/             # Golden-set run results and archives
+├── metrics/             # Local run artifacts + stage cache (gitignored)
 └── tests/               # pytest suite + golden_set evaluation harness
 ```
 

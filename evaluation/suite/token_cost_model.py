@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-R = Path(r"C:\Users\Admin\Downloads\K-STATE\evaluation\results")
+R = Path(__file__).resolve().parents[2] / "evaluation" / "results"
 PROMPT_INR = 15.12 / 1e6
 COMPL_INR = 60.49 / 1e6
 
